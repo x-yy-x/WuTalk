@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.env
+.venv/
+venv/
+
+# Large data / model assets (download instructions in README)
+work/asr.parquet
+work/full_wav/
+work/eval_wav/
+work/model/model.int8.onnx
+work/model/model.onnx
+work/model/*.onnx
+work/model/*.pt
+work/model/*.safetensors
+*.onnx
+*.pt
+*.safetensors
+*.bin
+*.ckpt
+
+# TTS models / environments
+app/tts_service/pretrained_models/
+app/tts_service/CosyVoice/
+app/tts_service/third_party/
+models/
+pretrained_models/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
