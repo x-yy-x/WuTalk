@@ -1,0 +1,178 @@
+"""Run with python -m uvicorn app.backend.understanding_service:app --port 8003."""
+import os
+import re
+import time
+from typing import Literal
+
+from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
+
+from . import wu_llm
+from .wu_knowledge import (
+    CANDIDATE, CARDS, LEXICON, PRICE, QUANTITY, entities, explain, intent_reply,
+    scene_for, translate_rules,
+)
+
+app = FastAPI(title="WuTalk · 沪语理解与翻译", version="1.0")
+Direction = Literal["wu2cmn", "cmn2wu"]
+
+
+class Turn(BaseModel):
+    text: str = Field(max_length=500)
+
+
+class Context(BaseModel):
+    history: list[str | Turn] = Field(default_factory=list)
+
+    def recent(self):
+        return [(t if isinstance(t, str) else t.text)[-300:] for t in self.history[-4:]]
+
+
+class Span(BaseModel):
+    term: str = Field(min_length=1, max_length=500)
+    confidence: float | None = None
+
+
+class Input(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    text: str = Field(min_length=1, max_length=500)
+    context: Context = Field(default_factory=Context)
+    low_conf_spans: list[Span] = Field(default_factory=list)
+
+
+class TranslateInput(Input):
+    direction: Direction | None = None
+    style: Literal["casual", "polite"] = "casual"
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_input(request, exc):
+    return JSONResponse(status_code=422, content={
+        "asr": None, "understanding": None, "generation": None,
+        "error": {"code": "BAD_REQUEST", "message": str(exc.errors()[0]["loc"][-1]) + " 参数无效"},
+    })
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "terms": len(LEXICON), "scenes": list(CARDS),
+            "llm_configured": bool(os.getenv("WUTALK_LLM_BASE_URL"))}
+
+
+def prepare(req, reverse=False):
+    history = req.context.recent()
+    scene = scene_for(req.text, history)
+    spans = [item.term for item in req.low_conf_spans if item.term in req.text]
+    cards = explain(req.text, spans, reverse)
+    doubts = list(dict.fromkeys(spans + [e["term"] for e in cards if e["confidence"] == "low"]))
+    return history, scene, cards, doubts
+
+
+def safe_translation(text, value, baseline):
+    """Reject changes to explicit prices, counts, digits and important negations."""
+    for regex in (PRICE, QUANTITY, re.compile(r"\d+")):
+        if regex.findall(text) != regex.findall(value):
+            return baseline
+    negation = r"不|勿|没|呒|覅|别放|免辣"
+    if bool(re.search(negation, text)) != bool(re.search(negation, value)):
+        return baseline
+    if value.startswith(("对方", "用户询问", "用户想", "这句话")):
+        return baseline
+    for subject in ("我", "阿姨", "爷叔", "师傅"):
+        if text.startswith(subject) and subject not in value:
+            return baseline
+    if text.startswith("阿拉") and "我们" not in value:
+        return baseline
+    value = value.strip() or baseline
+    if text[-1] in "？。！?!" and value[-1] not in "？。！?!.":
+        value += text[-1]
+    return value
+
+
+def mandarin_wording(text):
+    # 个 can be a possessive particle as well as a classifier. Limit this
+    # substitution to unambiguous building locations followed by fixtures.
+    text = re.sub(r"(楼道|走廊|楼梯间|屋里|家里|小区)个(?=灯|门|窗|水管|电梯)", r"\1的", text)
+    return text.replace("晓得", "知道")
+
+
+@app.post("/api/understand")
+async def understand(req: Input):
+    start = time.perf_counter()
+    text = req.text
+    history, scene, cards, doubts = prepare(req)
+    intent, reply = intent_reply(text, scene)
+    mandarin = translate_rules(text, False, "casual")
+    mode, model = "rules", None
+    if not doubts:
+        prompt = wu_llm.messages(text, history, scene, cards, "understand", None,
+                                 {"intent": intent, "mandarin": mandarin, "reply": reply})
+        model, mode = await wu_llm.complete(prompt, wu_llm.Interpretation)
+    if model:
+        if scene == "general":
+            scene = model.scene
+        if intent in {"陈述", "询问", "咨询办事"}:
+            intent = model.intent
+            if not re.search(r"\d|[元块侬伐搿呒勿]|有货|卖完|售罄|还有的|有的|保证|肯定", model.reply):
+                reply = model.reply
+        mandarin = safe_translation(text, model.mandarin, mandarin)
+    mandarin = mandarin_wording(mandarin)
+    data = entities(text, history, scene)
+    if model and scene == "cafeteria_ordering":
+        for field in ("food", "materials"):
+            if not data[field]:
+                data[field] = list(dict.fromkeys(s for s in getattr(model, field) if s and s in text))
+    evidence = ["scene:" + scene] if scene != "general" else []
+    if history and (scene_for(text, []) == "general" and scene != "general"
+                    or any(food not in text for food in data["food"])):
+        evidence.append("context:history")
+    if doubts:
+        reply = "请确认一下，您说的是豇豆吗？" if CANDIDATE.search(text) else f"请确认“{doubts[0]}”这部分原话。"
+        # Never promote an uncertain ASR span to an established fact.
+        for key in ("food", "materials"):
+            data[key] = [s for s in data[key] if not any(s in d or d in s for d in doubts)]
+        for key in ("price", "quantity"):
+            if data[key] and any(d in data[key] or data[key] in d for d in doubts):
+                data[key] = None
+        mandarin = text
+    result = dict(scene=scene, intent=intent, entities=data, explanations=cards,
+                  suggested_response=reply, summary=None, needs_confirmation=bool(doubts),
+                  confidence="low" if doubts else "medium", evidence=["input:text", *evidence],
+                  timing_ms=round((time.perf_counter() - start) * 1000))
+    return {"understanding": result, "asr": {"mandarin": mandarin}, "mode": mode, "error": None}
+
+
+@app.post("/api/translate")
+async def translate(req: TranslateInput, direction: Direction | None = None):
+    direction = direction or req.direction or "wu2cmn"
+    reverse = direction == "cmn2wu"
+    history, scene, cards, doubts = prepare(req, reverse)
+    value = translate_rules(req.text, reverse, req.style)
+    mode = "rules"
+    if doubts:
+        value = req.text
+    else:
+        prompt = wu_llm.messages(req.text, history, scene, cards, direction, req.style, value)
+        model, mode = await wu_llm.complete(prompt, wu_llm.Translation)
+        if model:
+            candidate = safe_translation(req.text, model.translation, value)
+            if reverse:
+                # Small models sometimes just prefix 请问 to the Mandarin input.
+                candidate = translate_rules(candidate, True, req.style)
+            value = candidate
+    if not reverse and not doubts:
+        value = mandarin_wording(value)
+    note = "礼貌表达，适合向陌生人询问或提出请求。" if req.style == "polite" else "日常口语，适合熟人交流。"
+    if doubts:
+        note = "原话有不确定的词，请确认后再翻译。"
+    response = {"direction": direction, "text": req.text, "translation": value,
+                "mode": mode, "needs_confirmation": bool(doubts), "error": None,
+                "evidence": ["input:text", *[e["evidence"][0] for e in cards]],
+                "confidence": "low" if doubts else "medium"}
+    if reverse:
+        response["generation"] = {"wu_text": value, "style": req.style, "note": note}
+    else:
+        response["asr"] = {"mandarin": value}
+    return response

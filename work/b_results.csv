@@ -1,0 +1,41 @@
+﻿task,text,history,expected,mode,output,scene,intent,entities,reply,confirm,ms
+understand,阿姨，今朝食堂有啥菜？,,cafeteria_ordering,llm,阿姨，今天食堂有什么菜？,cafeteria_ordering,询问菜品,"{""food"": [], ""materials"": [], ""quantity"": null, ""price"": null}",我帮您看看今天的菜单。,False,783
+understand,还有红烧肉伐？,,cafeteria_ordering,llm,还有红烧肉吗？,cafeteria_ordering,询问菜品,"{""food"": [""红烧肉""], ""materials"": [""肉""], ""quantity"": null, ""price"": null}",我帮您确认一下还有没有。,False,509
+understand,青椒肉丝几钿一份？,,cafeteria_ordering,llm,青椒肉丝多少钱一份？,cafeteria_ordering,询问价格,"{""food"": [""青椒肉丝""], ""materials"": [""青椒"", ""肉""], ""quantity"": ""一份"", ""price"": null}",请稍等，我帮您核对一下价格。,False,615
+understand,来两碗牛肉面，覅放香菜。,,cafeteria_ordering,llm,来两碗牛肉面，不要放香菜。,cafeteria_ordering,说明忌口,"{""food"": [""牛肉面""], ""materials"": [""牛肉"", ""香菜""], ""quantity"": ""两碗"", ""price"": null}",请再确认一下配料和做法，避免放入不能吃的食材。,False,664
+understand,小笼一笼十二块钱。,,cafeteria_ordering,llm,小笼包一笼十二块钱。,cafeteria_ordering,告知价格,"{""food"": [""小笼""], ""materials"": [], ""quantity"": ""一笼"", ""price"": ""十二块钱""}",好的，谢谢，请问在哪里付款？,False,519
+understand,我对花生过敏，搿个菜能吃伐？,,cafeteria_ordering,llm,我对花生过敏，这个菜能吃吗？,cafeteria_ordering,说明忌口,"{""food"": [], ""materials"": [""花生""], ""quantity"": null, ""price"": null}",请再确认一下配料和做法，避免放入不能吃的食材。,False,610
+understand,我要一份番茄炒蛋，打包。,,cafeteria_ordering,llm,我要一份番茄炒蛋，打包。,cafeteria_ordering,打包,"{""food"": [""番茄炒蛋""], ""materials"": [""番茄""], ""quantity"": ""一份"", ""price"": null}",请问需要餐具吗？,False,538
+understand,搿碗汤忒咸了。,,cafeteria_ordering,llm,这碗汤太咸了。,cafeteria_ordering,反馈口味,"{""food"": [""汤""], ""materials"": [], ""quantity"": null, ""price"": null}",不好意思，我帮您问问能不能调整一下口味。,False,529
+understand,请问有 gang 豆炒肉伐？,,cafeteria_ordering,rules,请问有 gang 豆炒肉伐？,cafeteria_ordering,询问菜品,"{""food"": [], ""materials"": [""肉""], ""quantity"": null, ""price"": null}",请确认一下，您说的是豇豆吗？,True,4
+understand,今朝有生煎搭小笼。,,cafeteria_ordering,llm,今天有生煎和小笼包。,cafeteria_ordering,介绍菜品,"{""food"": [""生煎"", ""小笼""], ""materials"": [], ""quantity"": null, ""price"": null}",请问这个菜多少钱一份？,False,558
+understand,搿个几钿？,窗口还有糖醋排骨。,cafeteria_ordering,llm,这个多少钱？,cafeteria_ordering,询问价格,"{""food"": [""糖醋排骨""], ""materials"": [], ""quantity"": null, ""price"": null}",请稍等，我帮您核对一下价格。,False,487
+understand,那就再来两份。,我要红烧肉。,cafeteria_ordering,llm,那就再来两份。,cafeteria_ordering,点餐,"{""food"": [""红烧肉""], ""materials"": [], ""quantity"": ""两份"", ""price"": null}",请问是堂食还是打包？,False,506
+understand,请问办理居住证需要啥证件？,,community_service,llm,请问办理居住证需要什么证件？,community_service,咨询材料,"{""food"": [], ""materials"": [], ""quantity"": null, ""price"": null}",我帮您核对一下办事指南上的材料清单。,False,539
+understand,阿拉小区的物业辣海啥地方？,,community_service,llm,我们小区的物业在哪里？,community_service,询问地点,"{""food"": [], ""materials"": [], ""quantity"": null, ""price"": null}",我帮你确认一下具体位置。,False,454
+understand,社区服务中心明朝几点开门？,,community_service,llm,社区服务中心明天几点开门？,community_service,询问时间,"{""food"": [], ""materials"": [], ""quantity"": null, ""price"": null}",我确认一下时间再告诉你。,False,430
+understand,我要报修，楼道个灯坏脱了。,,community_service,llm,我要报修，楼道的灯坏了。,community_service,报修,"{""food"": [], ""materials"": [], ""quantity"": null, ""price"": null}",麻烦说一下具体地址和故障情况。,False,862
+understand,还要带啥材料？,居委会可以办登记吗？,community_service,llm,还要带什么材料？,community_service,咨询材料,"{""food"": [], ""materials"": [], ""quantity"": null, ""price"": null}",我帮您核对一下办事指南上的材料清单。,False,473
+understand,姆妈，夜到回屋里吃饭伐？,,family,llm,妈妈，晚上回家吃饭吗？,family,询问,"{""food"": [], ""materials"": [], ""quantity"": null, ""price"": null}",我先确认一下再告诉你。,False,443
+understand,阿爸，外头落雨了，带好伞。,,family,llm,爸爸，外面下雨了，带好伞。,family,提醒带伞,"{""food"": [], ""materials"": [], ""quantity"": null, ""price"": null}",好的，我知道了。,False,516
+understand,囡囡已经困觉了。,,family,llm,孩子已经睡觉了。,family,告知休息情况,"{""food"": [], ""materials"": [], ""quantity"": null, ""price"": null}",知道了，我会轻一点。,False,421
+understand,侬啥辰光去接小囡放学？,,family,llm,你什么时候去接小囡放学？,family,询问时间,"{""food"": [], ""materials"": [], ""quantity"": null, ""price"": null}",我确认一下时间再告诉你。,False,473
+understand,明朝一道去看外婆好伐？,,family,llm,明天一起去看姥姥好吗？,family,询问明天去看外婆是否合适,"{""food"": [], ""materials"": [], ""quantity"": null, ""price"": null}",我先确认一下再告诉你。,False,492
+understand,侬晓得伊叫啥名字伐？,,general,llm,你知道他叫什么名字吗？,general,询问,"{""food"": [], ""materials"": [], ""quantity"": null, ""price"": null}",我先确认一下再告诉你。,False,471
+understand,阿拉下趟再碰头。,,general,llm,我们下次再碰头。,general,陈述约下次见面,"{""food"": [], ""materials"": [], ""quantity"": null, ""price"": null}",好的，我知道了。,False,466
+understand,搿本书蛮有意思。,,general,llm,这本书挺有意思。,general,陈述,"{""food"": [], ""materials"": [], ""quantity"": null, ""price"": null}",好的，我知道了。,False,381
+understand,多谢侬，明朝再会！,,general,llm,谢谢你，明天再见！,general,致谢,"{""food"": [], ""materials"": [], ""quantity"": null, ""price"": null}",不客气！,False,390
+wu2cmn,阿拉今朝勿去白相了。,,我们今天不去玩了,llm,我们今天不去玩了。,,,{},,False,197
+wu2cmn,侬欢喜吃生煎伐？,,你喜欢吃生煎吗,llm,你喜欢吃生煎吗？,,,{},,False,204
+wu2cmn,搿碗面几钿？,,这碗面多少钱,llm,这碗面多少钱？,,,{},,False,174
+wu2cmn,我勿晓得伊啥辰光来。,,我不知道他什么时候来,llm,我不知道他什么时候来。,,,{},,False,167
+wu2cmn,屋里向呒没牛奶了。,,家里没有牛奶了,llm,家里没有牛奶了。,,,{},,False,173
+wu2cmn,麻烦侬，辣椒少放一眼。,,麻烦你，辣椒少放一点,llm,麻烦你，辣椒少放一点。,,,{},,False,212
+casual,你明天有空吗？,,明天/疑问,llm,侬明朝有空伐？,,,{},,False,198
+casual,我们一起去吃饭吧。,,我们/一起,llm,阿拉一道去吃饭吧。,,,{},,False,194
+casual,我不知道他在哪里。,,不知道/哪里,llm,我勿晓得伊辣海啥地方。,,,{},,False,229
+casual,这个菜太辣了。,,这个/太辣,llm,搿个菜忒辣了。,,,{},,False,199
+polite,给我两份米饭，不要放葱。,,礼貌/两份/否定,llm,麻烦侬，拨我两份米饭，覅放葱。,,,{},,False,271
+polite,这个小笼多少钱一份？,,礼貌/询价,llm,请问，搿个小笼几钿一份？,,,{},,False,207
+polite,请问社区服务中心在哪里？,,礼貌/哪里,llm,请问社区服务中心辣海啥地方？,,,{},,False,218
+polite,阿姨，今天还有牛肉面吗？,,礼貌/今天/疑问,llm,阿姨，请问，今朝还有牛肉面伐？,,,{},,False,204
