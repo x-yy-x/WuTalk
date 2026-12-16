@@ -33,3 +33,11 @@ pretrained_models/
 Thumbs.db
 .idea/
 .vscode/
+
+# A module runtime / TTS env (not tracked)
+app/tts_service/upstream/
+app/tts_service/venv310/
+app/tts_service/venv313/
+app/tts_service/outputs/
+app/tts_service/out/
+app/backend/tts_outputs/

@@ -1,0 +1,5 @@
+﻿file,tag,wu_text,duration_s,synth_ms
+samples/tts_demo/food.wav,food,阿姨，今朝还有豇豆炒肉伐？,3.84,11649.0
+samples/tts_demo/daily.wav,daily,侬好，今朝天气老好额，阿拉出去白相一记好伐？,5.36,10201.6
+samples/tts_demo/family.wav,family,阿拉屋里向养了一只小猫，伊老欢喜晒太阳个。,3.68,9133.6
+samples/tts_demo/community.wav,community,侬先拿身份证过来，再去窗口登记，晓得了伐？,5.56,9563.8
