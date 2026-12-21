@@ -1,0 +1,10 @@
+# Member C - WuTalk application backend (port 8000) dependencies.
+# Versions are aligned with requirements-b.txt so demo mode can call B's rules in-process.
+# Keep this file ASCII-only: pip on Windows may decode it with the locale codec (GBK).
+fastapi==0.115.12
+uvicorn==0.34.3
+httpx==0.28.1
+pydantic==2.11.7
+python-dotenv==1.1.1
+python-multipart>=0.0.9
+pytest==8.4.1

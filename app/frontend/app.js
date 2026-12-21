@@ -1,0 +1,1366 @@
+/* WuTalk 沪语通 — 前端逻辑（原生 JS，无构建、无外部依赖） */
+(() => {
+  'use strict';
+
+  // ============================================================ 常量
+  const EXAMPLES = {
+    other: ['阿姨，今朝还有豇豆炒肉伐？', '请问有 gang 豆炒肉伐？', '搿个几钿一份？'],
+    me: ['这个小笼多少钱一份？', '来两碗牛肉面，不要放香菜。', '谢谢你！'],
+  };
+  const MODE_LABELS = { rules: '规则词典', llm: 'LLM 生成', rules_fallback: '规则兜底' };
+  const STYLE_LABELS = { polite: '礼貌', casual: '日常' };
+  const LANGUAGE_LABELS = { shanghainese: '沪语', mandarin: '普通话', code_mixed: '沪普混说' };
+  const MAX_TEXT = 500;
+  const MAX_AUDIO = 20 * 1024 * 1024;
+
+  // ============================================================ 工具
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+
+  class ApiError extends Error {
+    constructor(message, code, status, data) {
+      super(message);
+      this.name = 'ApiError';
+      this.code = code || null;
+      this.status = status || 0;
+      this.data = data || null;
+    }
+  }
+
+  async function api(path, options = {}) {
+    const init = { method: options.method || 'GET', headers: {} };
+    if (options.formData) {
+      init.body = options.formData;
+    } else if (options.body !== undefined) {
+      init.headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(options.body);
+    }
+    let response;
+    try {
+      response = await fetch(path, init);
+    } catch (err) {
+      throw new ApiError('无法连接应用服务，请确认后端（8000 端口）仍在运行。');
+    }
+    let data = null;
+    try { data = await response.json(); } catch (err) { /* 非 JSON 响应 */ }
+    if (!response.ok) {
+      const error = data && data.error ? data.error : null;
+      const message = (error && error.message)
+        || (data && typeof data.detail === 'string' ? data.detail : '')
+        || `请求失败（HTTP ${response.status}）`;
+      throw new ApiError(message, error && error.code, response.status, data);
+    }
+    return data;
+  }
+
+  function toast(message, kind = 'info') {
+    if (!message) return;
+    const stack = $('#toast-stack');
+    if (!stack) return;
+    const el = document.createElement('div');
+    el.className = `toast ${kind}`;
+    el.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+    el.textContent = message;
+    el.title = '点击关闭';
+    el.addEventListener('click', () => el.remove());
+    stack.appendChild(el);
+    while (stack.children.length > 4) stack.firstElementChild.remove();
+    setTimeout(() => el.remove(), kind === 'error' ? 6500 : 4200);
+  }
+
+  function formatClock(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+  }
+
+  function formatShortDate(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toDateString() === new Date().toDateString()
+      ? formatClock(iso)
+      : `${d.getMonth() + 1}月${d.getDate()}日`;
+  }
+
+  function confClass(value) {
+    if (value === 'high') return 'conf-high';
+    if (value === 'medium') return 'conf-medium';
+    if (value === 'low') return 'conf-low';
+    return 'conf-neutral';
+  }
+
+  function confLabel(value) {
+    if (value === null || value === undefined) return '未提供';
+    if (typeof value === 'number') return value.toFixed(2);
+    return { high: '高', medium: '中', low: '低' }[value] || String(value);
+  }
+
+  function modeTag(mode) {
+    if (!mode) return '';
+    return `<span class="mode-tag" title="该轮理解/翻译结果的生成方式">${esc(MODE_LABELS[mode] || mode)}</span>`;
+  }
+
+  function languageLabel(code) {
+    return LANGUAGE_LABELS[code] || code || '';
+  }
+
+  function displayTextOf(turn) {
+    return turn.corrected_text || turn.text || (turn.asr && turn.asr.dialect_text) || '';
+  }
+
+  function normalizeTurn(data) {
+    return {
+      id: data.turn_id, session_id: data.session_id, seq: data.seq, speaker: data.speaker,
+      input_type: data.input_type, text: data.text, asr: data.asr || null,
+      understanding: data.understanding || null, generation: data.generation || null,
+      error: data.error || null, mode: data.mode || null, corrected_text: data.corrected_text || null,
+      created_at: data.created_at, input_audio_url: data.input_audio_url || null,
+    };
+  }
+
+  // ============================================================ 状态
+  const state = {
+    mode: 'mock',
+    health: null,
+    scenarios: {},
+    activeTab: 'dialogue',
+    speaker: 'other',
+    style: 'polite',
+    sessionId: null,
+    turns: [],
+    sessions: [],
+    busy: false,
+    pendingText: '',
+    recording: false,
+    recorder: null,
+    recStream: null,
+    recChunks: [],
+    recStartedAt: 0,
+    recTimer: null,
+    favorites: [],
+    dictLoaded: false,
+    dictEntries: [],
+    dictTotal: 0,
+    dictQuery: '',
+    lexiconCache: {},
+    composeStyle: 'polite',
+    composeResult: null,
+    composeBusy: false,
+    ttsBusy: new Set(),
+    ttsErrors: {},
+    correcting: {},
+    playingKey: null,
+    currentAudio: null,
+    modalEntry: null,
+  };
+
+  let dictSearchTimer = null;
+
+  // ============================================================ 渲染：通用
+  function updateModeBadge() {
+    const badge = $('#mode-badge');
+    const label = $('#mode-text');
+    const demo = $('#demo-note');
+    const health = state.health;
+    if (!badge || !label) return;
+    if (!health) {
+      badge.dataset.mode = 'error';
+      label.textContent = '服务未连接';
+      badge.title = '无法读取 /api/health，点击重试';
+      if (demo) demo.hidden = true;
+      return;
+    }
+    const services = health.services || {};
+    const names = { asr: '语音识别', understanding: '理解/翻译', tts: '语音合成' };
+    const notes = [];
+    let down = 0;
+    Object.keys(names).forEach((key) => {
+      const svc = services[key] || {};
+      if (svc.reachable === false) down += 1;
+      let detail = '';
+      if (svc.detail && typeof svc.detail === 'object') {
+        detail = Object.entries(svc.detail)
+          .map(([a, b]) => `${a}=${b && typeof b === 'object' ? JSON.stringify(b) : b}`)
+          .join(', ');
+      }
+      notes.push(`${names[key]}：${svc.status || '未知'}${detail ? `（${detail}）` : ''}`);
+    });
+    if (state.mode === 'mock') {
+      badge.dataset.mode = 'mock';
+      label.textContent = '演示模式 · Mock';
+      badge.title = `演示模式：语音识别为固定样例，语音合成为预生成音频，理解与翻译走本地规则。\n${notes.join('\n')}\n点击重新检查。`;
+      if (demo) demo.hidden = false;
+    } else if (down > 0) {
+      badge.dataset.mode = 'warn';
+      label.textContent = `实时模式 · ${down} 个服务离线`;
+      badge.title = `${notes.join('\n')}\n点击重新检查。`;
+      if (demo) demo.hidden = true;
+    } else {
+      badge.dataset.mode = 'live';
+      label.textContent = '实时模式 · Live';
+      badge.title = `${notes.join('\n')}\n点击重新检查。`;
+      if (demo) demo.hidden = true;
+    }
+  }
+
+  function renderExamples() {
+    const list = EXAMPLES[state.speaker] || [];
+    const root = $('#example-chips');
+    if (!root) return;
+    root.innerHTML = list.map((t) => (
+      `<button type="button" class="example-chip" data-example-text="${esc(t)}">${esc(t)}</button>`
+    )).join('');
+  }
+
+  function renderSessions() {
+    const list = $('#session-list');
+    if (!list) return;
+    list.innerHTML = state.sessions.map((s) => {
+      const active = s.id === state.sessionId;
+      const meta = `${s.turn_count ? `${s.turn_count} 轮` : '暂无内容'} · ${formatShortDate(s.updated_at)}`;
+      return `<li class="session-item ${active ? 'is-active' : ''}">
+        <button type="button" class="session-load" data-session-id="${esc(s.id)}" title="${esc(s.title)}">
+          <span class="session-title">${esc(s.title || '新对话')}</span>
+          <span class="session-meta">${esc(meta)}</span>
+        </button>
+        <button type="button" class="session-delete" data-delete-session="${esc(s.id)}" aria-label="删除会话" title="删除会话">×</button>
+      </li>`;
+    }).join('');
+    const empty = $('#session-empty');
+    if (empty) empty.hidden = state.sessions.length > 0;
+  }
+
+  function highlightTerms(text, terms, turnId) {
+    const source = String(text || '');
+    const candidates = Array.from(new Set((terms || []).filter((t) => (
+      typeof t === 'string' && t.length > 0 && source.includes(t)
+    )))).sort((a, b) => b.length - a.length);
+    if (!candidates.length) return esc(source);
+    let html = '';
+    let i = 0;
+    while (i < source.length) {
+      let matched = null;
+      for (const term of candidates) {
+        if (source.startsWith(term, i)) { matched = term; break; }
+      }
+      if (matched) {
+        html += `<button type="button" class="term-link" data-open-term="${esc(matched)}"${turnId ? ` data-turn-id="${esc(turnId)}"` : ''} title="点击查看词条">${esc(matched)}</button>`;
+        i += matched.length;
+      } else {
+        html += esc(source[i]);
+        i += 1;
+      }
+    }
+    return html;
+  }
+
+  // ============================================================ 渲染：对话
+  function inputAudioButton(turn) {
+    if (!turn.input_audio_url) return '';
+    return `<button type="button" class="btn btn-ghost btn-sm" data-play-url="${esc(turn.input_audio_url)}" data-play-key="in:${esc(turn.id)}" data-label-start="▶ 原声" data-label-stop="⏸ 暂停"><span class="play-label">▶ 原声</span></button>`;
+  }
+
+  function ttsControls(turn) {
+    const gen = turn.generation;
+    if (!gen) return '';
+    const busy = state.ttsBusy.has(turn.id);
+    const error = state.ttsErrors[turn.id];
+    const key = `tts:${turn.id}`;
+    const parts = [];
+    if (gen.tts_audio_url) {
+      const playing = state.playingKey === key;
+      parts.push(`<button type="button" class="btn btn-primary btn-sm ${playing ? 'is-playing' : ''}" data-play-url="${esc(gen.tts_audio_url)}" data-play-key="${esc(key)}" data-label-start="▶ 播放沪语" data-label-stop="⏸ 暂停"><span class="play-label">${playing ? '⏸ 暂停' : '▶ 播放沪语'}</span></button>`);
+      parts.push(`<a class="btn btn-ghost btn-sm" href="${esc(gen.tts_audio_url)}" download="wutalk-${esc(turn.id)}.wav">⬇ 下载 WAV</a>`);
+    } else if (gen.needs_confirmation) {
+      parts.push('<button type="button" class="btn btn-primary btn-sm" disabled title="原话里有不确定的词，请先确认">▶ 播放沪语</button>');
+      parts.push('<span class="hint">请先确认原话，再合成语音。</span>');
+    } else if (busy) {
+      parts.push('<button type="button" class="btn btn-primary btn-sm" disabled><span class="spinner small" aria-hidden="true"></span> 合成中…</button>');
+    } else {
+      parts.push(`<button type="button" class="btn btn-primary btn-sm" data-action="tts" data-turn-id="${esc(turn.id)}">${error ? '↻ 重新合成沪语' : '▶ 合成并播放沪语'}</button>`);
+    }
+    if (busy) parts.push('<p class="hint tts-hint" style="flex-basis:100%">首次合成可能需要加载模型，通常十几秒，请稍候…</p>');
+    if (error && !busy) parts.push(`<p class="inline-error" style="flex-basis:100%">${esc(error)}</p>`);
+    if (gen.tts_audio_url) {
+      const extra = [];
+      if (gen.tts_duration_s) extra.push(`约 ${Number(gen.tts_duration_s).toFixed(1)} 秒`);
+      if (gen.tts_timing_ms) extra.push(`合成 ${Math.round(gen.tts_timing_ms)} ms`);
+      if (extra.length) parts.push(`<span class="hint" style="flex-basis:100%">${esc(extra.join(' · '))}</span>`);
+      if (state.mode === 'mock') parts.push('<p class="hint" style="flex-basis:100%">演示模式：播放的是预生成样例音频，不是当前文本的实时合成。</p>');
+    }
+    return parts.join('');
+  }
+
+  function renderUnderstanding(turn, u) {
+    const explanations = Array.isArray(u.explanations) ? u.explanations : [];
+    const entities = u.entities && typeof u.entities === 'object' ? u.entities : {};
+    const chips = [];
+    const pushChip = (label, value) => {
+      if (value) chips.push(`<span class="entity-chip"><strong>${esc(label)}</strong>${esc(value)}</span>`);
+    };
+    if (Array.isArray(entities.food) && entities.food.length) pushChip('菜品', entities.food.join('、'));
+    if (Array.isArray(entities.materials) && entities.materials.length) pushChip('食材 / 材料', entities.materials.join('、'));
+    if (entities.quantity) pushChip('数量', entities.quantity);
+    if (entities.price) pushChip('价格', entities.price);
+
+    const sceneCode = u.scene || 'general';
+    const sceneName = (state.scenarios[sceneCode] && state.scenarios[sceneCode].name) || sceneCode;
+    const expChips = explanations.map((e) => `
+      <button type="button" class="explain-chip" data-open-term="${esc(e.term)}" data-turn-id="${esc(turn.id)}" title="点击查看词条：${esc(e.term)}">
+        <span class="ec-term">${esc(e.term)}</span>
+        ${e.meaning ? `<span class="ec-meaning">${esc(e.meaning)}</span>` : ''}
+        <span class="ec-dot ${confClass(e.confidence)}" title="词条置信度：${esc(confLabel(e.confidence))}"></span>
+      </button>`).join('');
+
+    return `
+      <div class="understanding-block">
+        <div class="understanding-head">
+          <span class="scene-badge" data-scene="${esc(sceneCode)}">场景 · ${esc(sceneName)}</span>
+          <span class="intent-chip">意图 · ${esc(u.intent || '—')}</span>
+          <span class="conf-chip ${confClass(u.confidence)}" title="规则/模型给出的理解置信等级，不是声学概率">理解置信度 ${esc(confLabel(u.confidence))}</span>
+          ${modeTag(turn.mode)}
+          ${u.timing_ms != null ? `<span class="hint">耗时 ${Math.round(u.timing_ms)} ms</span>` : ''}
+        </div>
+        ${u.needs_confirmation ? '<p class="alert alert-warn">⚠ 这句话里有不确定的内容（可能是方言词或识别结果），请先向对方确认，再据此做决定。</p>' : ''}
+        ${chips.length ? `<div class="entities">${chips.join('')}</div>` : ''}
+        ${explanations.length ? `<div class="explanations"><div class="section-title">方言词语 · 点击看词条</div><div class="explain-list">${expChips}</div></div>` : ''}
+        ${u.suggested_response ? `
+          <div class="suggest-card">
+            <div class="suggest-head"><span>💬 建议这样回应</span><button type="button" class="link-btn" data-use-reply="${esc(u.suggested_response)}">用这句话回复 →</button></div>
+            <p>${esc(u.suggested_response)}</p>
+          </div>` : ''}
+        <div class="evidence-line">依据：${(Array.isArray(u.evidence) && u.evidence.length) ? u.evidence.map(esc).join(' · ') : '—'}</div>
+      </div>`;
+  }
+
+  function renderGeneration(turn) {
+    const g = turn.generation;
+    return `
+      <div class="result-block">
+        <div class="result-head">
+          <span class="result-kicker">沪语表达</span>
+          <span class="intent-chip">${esc(STYLE_LABELS[g.style] || g.style || '日常')}语气</span>
+          ${modeTag(g.mode || turn.mode)}
+          <button type="button" class="link-btn" data-copy-text="${esc(g.wu_text)}" style="margin-left:auto">复制</button>
+        </div>
+        <p class="wu-text">${esc(g.wu_text)}</p>
+        ${g.note ? `<p class="gen-note">${esc(g.note)}</p>` : ''}
+        ${g.needs_confirmation ? '<p class="alert alert-warn">⚠ 原话里有不确定的词，翻译可能不准确。请先确认原话，再合成语音。</p>' : ''}
+        ${g.confidence ? `<div class="bubble-meta"><span class="conf-chip ${confClass(g.confidence)}">翻译置信度 ${esc(confLabel(g.confidence))}</span>${(g.evidence || []).length ? `<span>依据：${esc((g.evidence || []).join(' · '))}</span>` : ''}</div>` : ''}
+        <div class="result-actions">${ttsControls(turn)}</div>
+      </div>`;
+  }
+
+  function renderCorrectionForm(turn, draft) {
+    return `
+      <form class="correction-form" data-correct-form="${esc(turn.id)}">
+        <label for="corr-${esc(turn.id)}">纠正这段转写（会作为反馈保存，并用于后续对话的上下文）</label>
+        <textarea id="corr-${esc(turn.id)}" name="corrected" rows="2" maxlength="500">${esc(draft)}</textarea>
+        <div class="correction-actions">
+          <button type="submit" class="btn btn-primary btn-sm">保存纠正</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-action="cancel-correct" data-turn-id="${esc(turn.id)}">取消</button>
+        </div>
+      </form>`;
+  }
+
+  function renderTurn(turn) {
+    const time = formatClock(turn.created_at);
+    const uid = turn.id;
+    const errorBlock = turn.error
+      ? `<p class="inline-error" role="alert">${esc(turn.error.message || '该模块暂时不可用，其余内容仍可查看。')}</p>`
+      : '';
+
+    if (turn.speaker === 'me') {
+      const gen = turn.generation;
+      return `
+        <article class="turn turn--me" data-turn="${esc(uid)}">
+          <header class="turn-head">
+            <span class="who who-me">🙋 我 · 普通话</span>
+            <span class="turn-time">${esc(time)}</span>
+            <span class="turn-tools">${inputAudioButton(turn)}</span>
+          </header>
+          <div class="bubble bubble-me">
+            <div class="bubble-label">${turn.input_type === 'audio' ? '录音识别 · 普通话' : '文字输入 · 普通话'}</div>
+            <p class="turn-text">${esc(turn.text || '')}</p>
+            ${turn.asr && turn.asr.dialect_text && turn.asr.dialect_text !== turn.text ? `<div class="bubble-meta"><span>识别原文：${esc(turn.asr.dialect_text)}</span></div>` : ''}
+          </div>
+          ${errorBlock}
+          ${gen ? renderGeneration(turn) : ''}
+        </article>`;
+    }
+
+    const text = displayTextOf(turn);
+    const exps = turn.understanding && Array.isArray(turn.understanding.explanations)
+      ? turn.understanding.explanations : [];
+    const terms = exps.map((e) => e.term).filter(Boolean);
+    const asr = turn.asr || null;
+    const metaBits = [];
+    if (asr) {
+      if (asr.source === 'text_input') {
+        metaBits.push('文字输入');
+      } else {
+        if (asr.language) metaBits.push(`语言判断：${languageLabel(asr.language)}`);
+        metaBits.push(`声学置信度：${asr.confidence === null || asr.confidence === undefined ? '模型未提供' : confLabel(asr.confidence)}`);
+        if (asr.timing_ms != null) metaBits.push(`识别 ${Math.round(asr.timing_ms)} ms`);
+        if (asr.duration_s) metaBits.push(`时长 ${Number(asr.duration_s).toFixed(1)} 秒`);
+      }
+    }
+    const mandarin = asr && typeof asr.mandarin === 'string' ? asr.mandarin.trim() : '';
+    const draft = state.correcting[uid];
+    const showCorrection = typeof draft === 'string';
+
+    return `
+      <article class="turn turn--other" data-turn="${esc(uid)}">
+        <header class="turn-head">
+          <span class="who who-other">🧑‍🍳 对方 · 沪语</span>
+          <span class="turn-time">${esc(time)}</span>
+          <span class="turn-tools">${inputAudioButton(turn)}</span>
+        </header>
+        <div class="bubble bubble-other">
+          <div class="bubble-label">听到的沪语转写 ${turn.corrected_text ? '<span class="tag tag-corrected">已纠正</span>' : ''}</div>
+          <p class="transcript">${highlightTerms(text, terms, uid)}</p>
+          ${metaBits.length ? `<div class="bubble-meta">${metaBits.map((b) => `<span>${esc(b)}</span>`).join('')}</div>` : ''}
+        </div>
+        ${mandarin ? `<div class="meaning"><span class="meaning-tag">普通话释义</span><span class="meaning-text">${esc(mandarin)}</span></div>` : ''}
+        ${errorBlock}
+        ${turn.understanding ? renderUnderstanding(turn, turn.understanding) : ''}
+        <div class="turn-foot">
+          <span class="spacer"></span>
+          <button type="button" class="link-btn" data-action="correct" data-turn-id="${esc(uid)}">✎ 纠正转写</button>
+          <button type="button" class="link-btn" data-copy-text="${esc(text)}">复制原文</button>
+        </div>
+        ${showCorrection ? renderCorrectionForm(turn, draft) : ''}
+      </article>`;
+  }
+
+  function updateChatVisibility() {
+    const welcome = $('#welcome');
+    const pending = $('#pending-card');
+    if (welcome) welcome.hidden = state.turns.length > 0 || state.busy;
+    if (pending) pending.hidden = !state.busy;
+    if (state.busy && state.pendingText) {
+      const label = $('#pending-text');
+      if (label) label.textContent = state.pendingText;
+    }
+  }
+
+  function renderTurns() {
+    const list = $('#turn-list');
+    if (!list) return;
+    list.innerHTML = state.turns.map(renderTurn).join('');
+    updateChatVisibility();
+    updatePlayButtons();
+  }
+
+  function setSpeaker(speaker) {
+    if (speaker !== 'other' && speaker !== 'me') return;
+    state.speaker = speaker;
+    for (const btn of $$('.speaker-btn')) {
+      const on = btn.dataset.speaker === speaker;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', String(on));
+    }
+    const input = $('#text-input');
+    if (input) {
+      input.placeholder = speaker === 'other'
+        ? '也可以直接把听到的沪语打在这里，例如：今朝还有豇豆炒肉伐？'
+        : '输入你想说的普通话，例如：这个小笼多少钱一份？';
+    }
+    const styleField = $('#style-field');
+    if (styleField) styleField.classList.toggle('is-dim', speaker !== 'me');
+    renderExamples();
+  }
+
+  function setComposerStatus(text, isError = false) {
+    const el = $('#composer-status');
+    if (!el) return;
+    el.textContent = text || '';
+    el.classList.toggle('is-error', !!isError);
+  }
+
+  function autoResizeTextarea() {
+    const ta = $('#text-input');
+    if (!ta) return;
+    ta.style.height = 'auto';
+    ta.style.height = `${Math.min(ta.scrollHeight, 150)}px`;
+  }
+
+  function syncComposerState() {
+    const busy = state.busy;
+    const input = $('#text-input');
+    const hasText = input && input.value.trim().length > 0;
+    const send = $('#send-btn');
+    if (send) send.disabled = busy || !hasText;
+    const record = $('#record-btn');
+    if (record) record.disabled = busy;
+    const upload = $('#upload-btn');
+    if (upload) upload.disabled = busy;
+    const style = $('#style-select');
+    if (style) style.disabled = busy;
+    for (const btn of $$('.speaker-btn')) btn.disabled = busy;
+    const newBtn = $('#new-session-btn');
+    if (newBtn) newBtn.disabled = busy;
+  }
+
+  function scrollToBottom(smooth = true) {
+    requestAnimationFrame(() => {
+      const el = $('#chat-scroll');
+      if (!el) return;
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (smooth && !reduce) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+      else el.scrollTop = el.scrollHeight;
+    });
+  }
+
+  // ============================================================ 音频播放
+  function updatePlayButtons() {
+    for (const btn of $$('[data-play-key]')) {
+      const on = state.playingKey === btn.dataset.playKey;
+      btn.classList.toggle('is-playing', on);
+      const label = btn.querySelector('.play-label');
+      if (label) label.textContent = on ? (btn.dataset.labelStop || '⏸ 暂停') : (btn.dataset.labelStart || '▶ 播放');
+    }
+  }
+
+  function stopAudio() {
+    if (state.currentAudio) {
+      try { state.currentAudio.pause(); } catch (err) { /* ignore */ }
+      state.currentAudio = null;
+    }
+    state.playingKey = null;
+    updatePlayButtons();
+  }
+
+  function playAudioFor(key, url) {
+    if (state.currentAudio && state.playingKey === key) { stopAudio(); return; }
+    if (state.currentAudio) {
+      try { state.currentAudio.pause(); } catch (err) { /* ignore */ }
+      state.currentAudio = null;
+    }
+    let audio;
+    try { audio = new Audio(url); } catch (err) {
+      state.playingKey = null; updatePlayButtons(); toast('无法播放音频。', 'error'); return;
+    }
+    state.currentAudio = audio;
+    state.playingKey = key;
+    audio.addEventListener('ended', () => {
+      if (state.currentAudio === audio) { state.currentAudio = null; state.playingKey = null; updatePlayButtons(); }
+    });
+    audio.addEventListener('error', () => {
+      if (state.currentAudio === audio) { state.currentAudio = null; state.playingKey = null; updatePlayButtons(); toast('音频播放失败，请重新合成或检查文件。', 'error'); }
+    });
+    updatePlayButtons();
+    const promise = audio.play();
+    if (promise && promise.catch) {
+      promise.catch((err) => {
+        if (state.currentAudio === audio) { state.currentAudio = null; state.playingKey = null; updatePlayButtons(); }
+        toast(`浏览器未能播放音频：${(err && err.message) || '请重试'}`, 'error');
+      });
+    }
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('已复制到剪贴板', 'success');
+    } catch (err) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); ta.remove();
+        toast('已复制到剪贴板', 'success');
+      } catch (err2) { toast('复制失败，请手动选择文本复制。', 'error'); }
+    }
+  }
+
+  // ============================================================ 会话与轮次
+  async function refreshHealth() {
+    try {
+      const health = await api('/api/health');
+      state.health = health;
+      state.mode = health.mode === 'live' ? 'live' : 'mock';
+    } catch (err) {
+      state.health = null;
+    }
+    updateModeBadge();
+  }
+
+  async function loadSessions() {
+    try {
+      const data = await api('/api/history');
+      state.sessions = Array.isArray(data.sessions) ? data.sessions : [];
+      renderSessions();
+    } catch (err) { toast('加载会话列表失败：' + err.message, 'error'); }
+  }
+
+  function closeSidebar() {
+    const sidebar = $('#sidebar');
+    const scrim = $('#sidebar-scrim');
+    if (sidebar) sidebar.classList.remove('is-open');
+    if (scrim) scrim.hidden = true;
+  }
+
+  function openSidebar() {
+    const sidebar = $('#sidebar');
+    const scrim = $('#sidebar-scrim');
+    if (sidebar) sidebar.classList.add('is-open');
+    if (scrim) scrim.hidden = false;
+  }
+
+  function resetChatState() {
+    stopAudio();
+    state.sessionId = null;
+    state.turns = [];
+    state.correcting = {};
+    state.ttsErrors = {};
+    state.ttsBusy = new Set();
+  }
+
+  function newSession() {
+    if (state.busy) { toast('正在处理上一句，请稍等…', 'info'); return; }
+    resetChatState();
+    renderTurns(); renderSessions(); closeSidebar();
+    scrollToBottom(false);
+    const input = $('#text-input');
+    if (input) input.focus();
+  }
+
+  async function openSession(id) {
+    if (state.busy) { toast('正在处理上一句，请稍等…', 'info'); return; }
+    try {
+      const data = await api('/api/history?session_id=' + encodeURIComponent(id));
+      resetChatState();
+      state.sessionId = id;
+      state.turns = Array.isArray(data.turns) ? data.turns : [];
+      renderTurns(); renderSessions(); closeSidebar();
+      scrollToBottom(false);
+    } catch (err) {
+      toast(err.message || '加载会话失败', 'error');
+      await loadSessions();
+    }
+  }
+
+  async function submitTurn({ text = null, file = null }) {
+    if (state.busy) return false;
+    state.busy = true;
+    state.pendingText = file
+      ? '正在识别语音，请稍候…'
+      : (state.speaker === 'me' ? '正在生成沪语表达…' : '正在理解这句话…');
+    updateChatVisibility();
+    syncComposerState();
+    setComposerStatus(state.pendingText);
+    scrollToBottom();
+    try {
+      let data;
+      if (file) {
+        const fd = new FormData();
+        fd.append('file', file, file.name || 'audio.webm');
+        fd.append('speaker', state.speaker);
+        fd.append('style', state.style);
+        if (state.sessionId) fd.append('session_id', state.sessionId);
+        data = await api('/api/dialogue/turn', { method: 'POST', formData: fd });
+      } else {
+        const body = { text, speaker: state.speaker, style: state.style };
+        if (state.sessionId) body.session_id = state.sessionId;
+        data = await api('/api/dialogue/turn', { method: 'POST', body });
+      }
+      if (data.session_id) state.sessionId = data.session_id;
+      if (data.turn_id) {
+        state.turns.push(normalizeTurn(data));
+        if (data.error) toast(data.error.message || '部分结果暂不可用，已保留可看的内容。', 'warn');
+        await loadSessions();
+        return true;
+      }
+      toast((data.error && data.error.message) || '没有拿到识别结果，请重试。', 'error');
+      return false;
+    } catch (err) {
+      toast(err.message || '发送失败，请重试。', 'error');
+      return false;
+    } finally {
+      state.busy = false;
+      state.pendingText = '';
+      setComposerStatus('');
+      renderTurns();
+      syncComposerState();
+      scrollToBottom();
+    }
+  }
+
+  async function sendText() {
+    if (state.busy) return;
+    const input = $('#text-input');
+    const text = input.value.trim();
+    if (!text) { toast('先说点什么，或者按「点击说话」录音。', 'info'); return; }
+    if (text.length > MAX_TEXT) { toast(`文字不能超过 ${MAX_TEXT} 个字符。`, 'error'); return; }
+    const ok = await submitTurn({ text });
+    if (ok) { input.value = ''; autoResizeTextarea(); syncComposerState(); }
+    input.focus();
+  }
+
+  async function handleFile(file) {
+    if (!file) return;
+    if (file.size === 0) { toast('这个文件是空的。', 'error'); return; }
+    if (file.size > MAX_AUDIO) { toast('音频文件不能超过 20MB。', 'error'); return; }
+    await submitTurn({ file });
+  }
+
+  async function requestTts(turnId) {
+    const turn = state.turns.find((t) => t.id === turnId);
+    if (!turn || !turn.generation) return;
+    const gen = turn.generation;
+    if (gen.needs_confirmation) { toast('原话里有不确定的词，请先确认后再合成语音。', 'info'); return; }
+    if (state.ttsBusy.has(turnId)) return;
+    state.ttsBusy.add(turnId);
+    delete state.ttsErrors[turnId];
+    renderTurns();
+    try {
+      const data = await api('/api/tts', {
+        method: 'POST',
+        body: { wu_text: gen.wu_text, style: gen.style || 'casual', turn_id: turnId },
+      });
+      gen.tts_audio_url = data.tts_audio_url;
+      if (data.duration_s != null) gen.tts_duration_s = data.duration_s;
+      if (data.timing_ms != null) gen.tts_timing_ms = data.timing_ms;
+      state.ttsBusy.delete(turnId);
+      renderTurns();
+      playAudioFor('tts:' + turnId, data.tts_audio_url);
+      if (data.mock) toast('演示模式：播放的是预生成样例音频，不是当前文本的实时合成。', 'info');
+    } catch (err) {
+      state.ttsBusy.delete(turnId);
+      state.ttsErrors[turnId] = `${err.message || '语音合成失败'} 可以先看文字，稍后再试。`;
+      renderTurns();
+      toast(state.ttsErrors[turnId], 'error');
+    }
+  }
+
+  // ============================================================ 录音 / 上传
+  function updateRecordingUI() {
+    const btn = $('#record-btn');
+    const label = $('#record-label');
+    if (!btn || !label) return;
+    btn.classList.toggle('is-recording', state.recording);
+    btn.setAttribute('aria-pressed', String(state.recording));
+    if (state.recording) {
+      const elapsed = Math.max(0, Math.floor((Date.now() - state.recStartedAt) / 1000));
+      label.textContent = `停止 · ${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`;
+      setComposerStatus('正在录音，再按一下停止并发送…');
+    } else {
+      label.textContent = '点击说话';
+      const status = $('#composer-status');
+      if (status && (status.textContent || '').startsWith('正在录音')) setComposerStatus('');
+    }
+  }
+
+  function stopRecording() {
+    const recorder = state.recorder;
+    if (recorder && recorder.state !== 'inactive') {
+      try { recorder.stop(); } catch (err) { /* ignore */ }
+    }
+  }
+
+  async function toggleRecording() {
+    if (state.busy) return;
+    if (state.recording) { stopRecording(); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof window.MediaRecorder === 'undefined') {
+      toast('当前浏览器不支持录音，请改用「上传音频」或文字输入。', 'error');
+      return;
+    }
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (err) {
+      const reason = err && err.name === 'NotAllowedError'
+        ? '你拒绝了麦克风权限，请在浏览器地址栏允许麦克风后重试。'
+        : ((err && err.message) || (err && err.name) || '未知错误');
+      toast('无法使用麦克风：' + reason, 'error');
+      return;
+    }
+    let mime = '';
+    for (const m of ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']) {
+      if (window.MediaRecorder.isTypeSupported && window.MediaRecorder.isTypeSupported(m)) { mime = m; break; }
+    }
+    let recorder;
+    try {
+      recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+    } catch (err) {
+      stream.getTracks().forEach((t) => t.stop());
+      toast('无法启动录音：' + ((err && err.message) || (err && err.name)), 'error');
+      return;
+    }
+    state.recStream = stream;
+    state.recorder = recorder;
+    state.recChunks = [];
+    state.recording = true;
+    state.recStartedAt = Date.now();
+    recorder.ondataavailable = (ev) => { if (ev.data && ev.data.size) state.recChunks.push(ev.data); };
+    recorder.onerror = () => { toast('录音过程中出现错误，请重试。', 'error'); };
+    recorder.onstop = () => {
+      if (state.recTimer) { clearInterval(state.recTimer); state.recTimer = null; }
+      stream.getTracks().forEach((t) => t.stop());
+      state.recStream = null;
+      state.recording = false;
+      state.recorder = null;
+      updateRecordingUI();
+      const blob = new Blob(state.recChunks, { type: recorder.mimeType || mime || 'audio/webm' });
+      state.recChunks = [];
+      setComposerStatus('');
+      if (blob.size < 800) { toast('录音太短了，请再说一次。', 'info'); return; }
+      if (blob.size > MAX_AUDIO) { toast('录音超过 20MB，请缩短后重试。', 'error'); return; }
+      const type = blob.type || 'audio/webm';
+      const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
+      const file = new File([blob], `recording.${ext}`, { type });
+      submitTurn({ file });
+    };
+    recorder.start();
+    state.recTimer = setInterval(() => {
+      if (!state.recording) return;
+      if (Date.now() - state.recStartedAt >= 60000) { stopRecording(); return; }
+      updateRecordingUI();
+    }, 250);
+    updateRecordingUI();
+  }
+
+  // ============================================================ 收藏
+  function favoritePayload(entry) {
+    return {
+      term: entry.term,
+      meaning: entry.meaning ?? null,
+      reading: entry.reading ?? null,
+      example: entry.example ?? null,
+      scene: entry.scene ?? null,
+      confusable: entry.confusable ?? null,
+      evidence: Array.isArray(entry.evidence) ? entry.evidence : [],
+      confidence: entry.confidence ?? null,
+      source_turn_id: entry.source_turn_id || null,
+    };
+  }
+
+  async function loadFavorites() {
+    try {
+      const data = await api('/api/favorites');
+      state.favorites = Array.isArray(data.favorites) ? data.favorites : [];
+      renderFavorites();
+      renderDictResults();
+      if ($('#word-modal') && !$('#word-modal').hidden) renderWordModal();
+    } catch (err) { toast('加载收藏失败：' + err.message, 'error'); }
+  }
+
+  function renderFavorites() {
+    const list = $('#fav-list');
+    if (!list) return;
+    const count = $('#fav-count');
+    if (count) count.textContent = String(state.favorites.length);
+    const empty = $('#fav-empty');
+    if (empty) empty.hidden = state.favorites.length > 0;
+    list.innerHTML = state.favorites.map((f) => `
+      <article class="fav-item">
+        <div class="fav-main">
+          <button type="button" class="fav-term" data-open-fav-term="${esc(f.term)}">${esc(f.term)}${f.reading ? `<small>${esc(f.reading)}</small>` : ''}</button>
+          <p class="fav-meaning">${esc(f.meaning || '暂无释义')}</p>
+          ${f.example ? `<p class="fav-example">例：${esc(f.example)}</p>` : ''}
+        </div>
+        <button type="button" class="star-btn is-active" data-fav-remove="${f.id}" title="取消收藏" aria-label="取消收藏 ${esc(f.term)}">★</button>
+      </article>`).join('');
+  }
+
+  async function toggleFavorite(entry) {
+    if (!entry || !entry.term) return;
+    const existing = state.favorites.find((f) => f.term === entry.term);
+    try {
+      if (existing) {
+        await api('/api/favorites/' + existing.id, { method: 'DELETE' });
+        toast(`已取消收藏「${entry.term}」`, 'info');
+      } else {
+        await api('/api/favorites', { method: 'POST', body: favoritePayload(entry) });
+        toast(`已收藏「${entry.term}」`, 'success');
+      }
+      await loadFavorites();
+    } catch (err) { toast('收藏操作失败：' + (err.message || '请重试'), 'error'); }
+  }
+
+  async function removeFavoriteById(id) {
+    try {
+      await api('/api/favorites/' + id, { method: 'DELETE' });
+      toast('已取消收藏', 'info');
+      await loadFavorites();
+    } catch (err) { toast(err.message || '取消收藏失败', 'error'); }
+  }
+
+  // ============================================================ 词条弹窗
+  function renderWordModal() {
+    const e = state.modalEntry;
+    const body = $('#word-modal-body');
+    if (!e || !body) return;
+    const fav = state.favorites.some((f) => f.term === e.term);
+    const badges = [];
+    if (e.confidence) badges.push(`<span class="conf-chip ${confClass(e.confidence)}" title="词条置信等级，不是声学概率">词条置信度 ${esc(confLabel(e.confidence))}</span>`);
+    if (e.scene) badges.push(`<span class="intent-chip">场景 · ${esc(e.scene)}</span>`);
+    const evidence = Array.isArray(e.evidence) && e.evidence.length ? e.evidence.map(esc).join(' · ') : '—';
+    body.innerHTML = `
+      <div class="word-head">
+        <div class="word-title-row">
+          <h2 id="word-modal-title">${esc(e.term)}</h2>
+          ${e.reading ? `<span class="reading">读音 /${esc(e.reading)}/</span>` : ''}
+        </div>
+        ${badges.length ? `<div class="word-badges">${badges.join('')}</div>` : ''}
+      </div>
+      <p class="word-meaning">${esc(e.meaning || '暂无释义')}</p>
+      <dl class="word-facts">
+        <div><dt>例句</dt><dd>${e.example ? `「${esc(e.example)}」` : '<span class="hint">词典暂未提供例句</span>'}</dd></div>
+        <div><dt>使用场景</dt><dd>${esc(e.scene || '—')}</dd></div>
+        <div><dt>易混淆词</dt><dd>${esc(e.confusable || '—')}</dd></div>
+      </dl>
+      <div class="word-evidence">依据：${evidence}</div>
+      <div class="word-modal-actions">
+        <button type="button" class="btn ${fav ? 'btn-ghost' : 'btn-primary'} btn-sm" id="modal-fav-btn" data-modal-fav>${fav ? '★ 已收藏（点击取消）' : '☆ 收藏这个词'}</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal>关闭</button>
+      </div>`;
+  }
+
+  function openWordModal(entry, turnId = null) {
+    if (!entry || !entry.term) return;
+    const modalEntry = { ...entry };
+    if (turnId && !modalEntry.source_turn_id) modalEntry.source_turn_id = turnId;
+    if (!Array.isArray(modalEntry.evidence)) {
+      modalEntry.evidence = modalEntry.evidence ? [String(modalEntry.evidence)] : [];
+    }
+    state.modalEntry = modalEntry;
+    renderWordModal();
+    const modal = $('#word-modal');
+    modal.hidden = false;
+    document.body.classList.add('modal-open');
+    const closeBtn = modal.querySelector('.modal-close');
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function closeWordModal() {
+    $('#word-modal').hidden = true;
+    document.body.classList.remove('modal-open');
+    state.modalEntry = null;
+  }
+
+  async function openLexiconTerm(term) {
+    const cached = (state.lexiconCache && state.lexiconCache[term])
+      || (state.dictEntries || []).find((e) => e.term === term);
+    if (cached) { openWordModal(cached); return; }
+    try {
+      const data = await api('/api/lexicon/' + encodeURIComponent(term));
+      state.lexiconCache[term] = data.entry;
+      openWordModal(data.entry);
+    } catch (err) { toast(err.message || '查词失败', 'error'); }
+  }
+
+  // ============================================================ 词典检索
+  function renderDictResults() {
+    const list = $('#dict-results');
+    const meta = $('#dict-search-meta');
+    if (!list || !meta) return;
+    if (!state.dictLoaded) return;
+    const entries = state.dictEntries || [];
+    const total = state.dictTotal || 0;
+    meta.textContent = state.dictQuery
+      ? `「${state.dictQuery}」找到 ${total} 条词条${total > entries.length ? `，显示前 ${entries.length} 条` : ''}`
+      : `共 ${total} 条词条，按常用程度排序${total > entries.length ? `，显示前 ${entries.length} 条` : ''}`;
+    if (!entries.length) {
+      list.innerHTML = '<li class="empty-hint">没有找到相关词条，换个关键词试试。</li>';
+      return;
+    }
+    const favTerms = new Set(state.favorites.map((f) => f.term));
+    list.innerHTML = entries.map((e) => {
+      const fav = favTerms.has(e.term);
+      return `<li class="dict-item">
+        <button type="button" class="dict-open" data-dict-term="${esc(e.term)}">
+          <span class="dict-term">${esc(e.term)}${e.reading ? `<small>${esc(e.reading)}</small>` : ''}</span>
+          <span class="dict-meaning">${esc(e.meaning || '')}</span>
+        </button>
+        <button type="button" class="star-btn ${fav ? 'is-active' : ''}" data-fav-term="${esc(e.term)}" aria-label="${fav ? '取消收藏' : '收藏'} ${esc(e.term)}" title="${fav ? '已收藏，点击取消' : '收藏这个词'}">${fav ? '★' : '☆'}</button>
+      </li>`;
+    }).join('');
+  }
+
+  async function runDictSearch(q) {
+    state.dictQuery = String(q || '').trim();
+    try {
+      const query = state.dictQuery ? '?q=' + encodeURIComponent(state.dictQuery) : '';
+      const data = await api('/api/lexicon' + query);
+      state.dictEntries = Array.isArray(data.entries) ? data.entries : [];
+      state.dictTotal = typeof data.total === 'number' ? data.total : state.dictEntries.length;
+      state.dictLoaded = true;
+      state.lexiconCache = {};
+      state.dictEntries.forEach((e) => { state.lexiconCache[e.term] = e; });
+      renderDictResults();
+    } catch (err) { toast('词典搜索失败：' + err.message, 'error'); }
+  }
+
+  function scheduleDictSearch() {
+    clearTimeout(dictSearchTimer);
+    dictSearchTimer = setTimeout(() => runDictSearch($('#dict-search-input').value), 260);
+  }
+
+  // ============================================================ 普→沪表达
+  async function runCompose() {
+    if (state.composeBusy) return;
+    const input = $('#compose-input');
+    const text = input.value.trim();
+    if (!text) { toast('请先输入一句普通话。', 'info'); input.focus(); return; }
+    if (text.length > MAX_TEXT) { toast(`文字不能超过 ${MAX_TEXT} 个字符。`, 'error'); return; }
+    state.composeBusy = true;
+    const btn = $('#compose-go');
+    btn.disabled = true;
+    btn.textContent = '生成中…';
+    try {
+      const data = await api('/api/translate', {
+        method: 'POST',
+        body: { text, direction: 'cmn2wu', style: state.composeStyle },
+      });
+      const translation = data.translation || (data.generation && data.generation.wu_text) || '';
+      state.composeResult = {
+        text,
+        translation,
+        note: (data.generation && data.generation.note) || '',
+        style: state.composeStyle,
+        mode: data.mode || null,
+        confidence: data.confidence || null,
+        evidence: data.evidence || [],
+        needs_confirmation: !!data.needs_confirmation,
+        tts: { url: null, busy: false, error: null, duration: null },
+      };
+      renderComposeResult();
+    } catch (err) { toast(err.message || '生成失败，请重试。', 'error'); }
+    finally {
+      state.composeBusy = false;
+      btn.disabled = false;
+      btn.textContent = '生成沪语表达';
+    }
+  }
+
+  function renderComposeResult() {
+    const card = $('#compose-result-card');
+    const r = state.composeResult;
+    if (!card) return;
+    if (!r) { card.hidden = true; return; }
+    const playing = state.playingKey === 'compose';
+    let actions = '';
+    if (r.tts.url) {
+      actions += `<button type="button" class="btn btn-primary btn-sm ${playing ? 'is-playing' : ''}" data-play-url="${esc(r.tts.url)}" data-play-key="compose" data-label-start="▶ 播放沪语" data-label-stop="⏸ 暂停"><span class="play-label">${playing ? '⏸ 暂停' : '▶ 播放沪语'}</span></button>`;
+      actions += `<a class="btn btn-ghost btn-sm" href="${esc(r.tts.url)}" download="wutalk-compose.wav">⬇ 下载 WAV</a>`;
+    } else if (r.needs_confirmation) {
+      actions += '<button type="button" class="btn btn-primary btn-sm" disabled>▶ 播放沪语</button>';
+    } else if (r.tts.busy) {
+      actions += '<button type="button" class="btn btn-primary btn-sm" disabled><span class="spinner small" aria-hidden="true"></span> 合成中…</button>';
+    } else {
+      actions += `<button type="button" class="btn btn-primary btn-sm" data-action="compose-tts">${r.tts.error ? '↻ 重新合成沪语' : '▶ 合成并播放沪语'}</button>`;
+    }
+    actions += `<button type="button" class="btn btn-ghost btn-sm" data-copy-text="${esc(r.translation)}">复制沪语</button>`;
+    card.innerHTML = `
+      <div class="result-head">
+        <span class="result-kicker">沪语表达建议</span>
+        <span class="intent-chip">${esc(STYLE_LABELS[r.style] || r.style)}</span>
+        ${modeTag(r.mode)}
+      </div>
+      <p class="wu-text">${esc(r.translation || '（没有得到译文）')}</p>
+      ${r.note ? `<p class="gen-note">${esc(r.note)}</p>` : ''}
+      ${r.needs_confirmation ? '<p class="alert alert-warn">⚠ 原话里有不确定的词，翻译可能不准确。请先确认原话再合成语音。</p>' : ''}
+      ${r.confidence ? `<div class="bubble-meta"><span class="conf-chip ${confClass(r.confidence)}">翻译置信度 ${esc(confLabel(r.confidence))}</span>${r.evidence && r.evidence.length ? `<span>依据：${esc(r.evidence.join(' · '))}</span>` : ''}</div>` : ''}
+      <div class="result-actions">${actions}</div>
+      ${r.tts.busy ? '<p class="hint tts-hint">首次合成可能需要加载模型，通常十几秒，请稍候…</p>' : ''}
+      ${r.tts.error && !r.tts.busy ? `<p class="inline-error">${esc(r.tts.error)} 可以先复制文字，稍后再试。</p>` : ''}
+      ${r.tts.url && state.mode === 'mock' ? '<p class="hint">演示模式：播放的是预生成样例音频，不是当前文本的实时合成。</p>' : ''}
+      ${r.tts.url && r.tts.duration ? `<p class="hint">音频时长约 ${Number(r.tts.duration).toFixed(1)} 秒</p>` : ''}
+    `;
+    card.hidden = false;
+    updatePlayButtons();
+  }
+
+  async function requestComposeTts() {
+    const r = state.composeResult;
+    if (!r || r.tts.busy) return;
+    if (r.needs_confirmation) { toast('原话里有不确定的词，请先确认后再合成语音。', 'info'); return; }
+    r.tts.busy = true;
+    r.tts.error = null;
+    renderComposeResult();
+    try {
+      const data = await api('/api/tts', { method: 'POST', body: { wu_text: r.translation, style: r.style } });
+      r.tts.url = data.tts_audio_url;
+      r.tts.duration = data.duration_s || null;
+      r.tts.busy = false;
+      renderComposeResult();
+      playAudioFor('compose', r.tts.url);
+      if (data.mock) toast('演示模式：播放的是预生成样例音频。', 'info');
+    } catch (err) {
+      r.tts.busy = false;
+      r.tts.error = err.message || '语音合成失败';
+      renderComposeResult();
+      toast(r.tts.error, 'error');
+    }
+  }
+
+  // ============================================================ 顶部标签
+  function switchTab(tab) {
+    if (!['dialogue', 'compose', 'dictionary'].includes(tab)) return;
+    state.activeTab = tab;
+    for (const btn of $$('.tab-btn')) {
+      const on = btn.dataset.tab === tab;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-selected', String(on));
+    }
+    for (const view of $$('.panel-view')) view.hidden = view.dataset.view !== tab;
+    closeSidebar();
+    if (tab === 'dictionary') {
+      if (!state.dictLoaded) runDictSearch($('#dict-search-input').value);
+      loadFavorites();
+    }
+  }
+
+  // ============================================================ 事件
+  function bindEvents() {
+    for (const btn of $$('.tab-btn')) btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    for (const el of $$('[data-tab-jump]')) {
+      el.addEventListener('click', (e) => { e.preventDefault(); switchTab(el.dataset.tabJump); });
+    }
+
+    $('#mode-badge').addEventListener('click', async () => {
+      await refreshHealth();
+      if (!state.health) toast('仍然无法连接应用服务，请确认 8000 端口。', 'error');
+      else if (state.mode === 'mock') toast('当前是演示模式（mock）：语音为模拟数据，理解与翻译走本地规则。', 'info');
+      else toast('当前是实时模式（live），正在调用真实服务。', 'info');
+    });
+    $('#sidebar-toggle').addEventListener('click', () => {
+      const sidebar = $('#sidebar');
+      if (sidebar.classList.contains('is-open')) closeSidebar(); else openSidebar();
+    });
+    $('#sidebar-scrim').addEventListener('click', closeSidebar);
+    $('#new-session-btn').addEventListener('click', newSession);
+
+    for (const btn of $$('.speaker-btn')) btn.addEventListener('click', () => setSpeaker(btn.dataset.speaker));
+
+    const textInput = $('#text-input');
+    textInput.addEventListener('input', () => { syncComposerState(); autoResizeTextarea(); });
+    textInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+        e.preventDefault();
+        sendText();
+      }
+    });
+    $('#send-btn').addEventListener('click', sendText);
+    $('#record-btn').addEventListener('click', toggleRecording);
+    $('#upload-btn').addEventListener('click', () => $('#file-input').click());
+    $('#file-input').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      await handleFile(file);
+    });
+    $('#style-select').addEventListener('change', (e) => { state.style = e.target.value; });
+
+    $('#example-chips').addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-example-text]');
+      if (!chip) return;
+      const input = $('#text-input');
+      input.value = chip.dataset.exampleText;
+      syncComposerState();
+      autoResizeTextarea();
+      input.focus();
+    });
+
+    $('#session-list').addEventListener('click', async (e) => {
+      const del = e.target.closest('[data-delete-session]');
+      if (del) {
+        e.stopPropagation();
+        const id = del.dataset.deleteSession;
+        const session = state.sessions.find((x) => x.id === id);
+        if (!window.confirm(`删除会话「${(session && session.title) || ''}」？聊天记录会一并删除，且不可恢复。`)) return;
+        try {
+          await api('/api/history/' + encodeURIComponent(id), { method: 'DELETE' });
+          toast('已删除会话', 'info');
+          if (state.sessionId === id) {
+            resetChatState();
+            renderTurns();
+            renderSessions();
+          }
+          await loadSessions();
+        } catch (err) { toast(err.message || '删除失败', 'error'); }
+        return;
+      }
+      const load = e.target.closest('[data-session-id]');
+      if (load) await openSession(load.dataset.sessionId);
+    });
+
+    const turnList = $('#turn-list');
+    turnList.addEventListener('click', async (e) => {
+      const termBtn = e.target.closest('[data-open-term]');
+      if (termBtn) {
+        const term = termBtn.dataset.openTerm;
+        const tid = termBtn.dataset.turnId;
+        let found = null;
+        if (tid) {
+          const t = state.turns.find((x) => x.id === tid);
+          if (t && t.understanding && Array.isArray(t.understanding.explanations)) {
+            const ex = t.understanding.explanations.find((x) => x.term === term);
+            if (ex) found = { ...ex };
+          }
+        }
+        if (found) openWordModal(found, tid); else await openLexiconTerm(term);
+        return;
+      }
+      const ttsBtn = e.target.closest('[data-action="tts"]');
+      if (ttsBtn) { await requestTts(ttsBtn.dataset.turnId); return; }
+      const correctBtn = e.target.closest('[data-action="correct"]');
+      if (correctBtn) {
+        const t = state.turns.find((x) => x.id === correctBtn.dataset.turnId);
+        if (t) {
+          state.correcting[t.id] = displayTextOf(t);
+          renderTurns();
+          const ta = turnList.querySelector(`[data-correct-form="${t.id}"] textarea`);
+          if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+        }
+        return;
+      }
+      const cancelBtn = e.target.closest('[data-action="cancel-correct"]');
+      if (cancelBtn) { delete state.correcting[cancelBtn.dataset.turnId]; renderTurns(); return; }
+      const useReply = e.target.closest('[data-use-reply]');
+      if (useReply) {
+        setSpeaker('me');
+        const input = $('#text-input');
+        input.value = useReply.dataset.useReply;
+        syncComposerState();
+        autoResizeTextarea();
+        input.focus();
+        scrollToBottom();
+        toast('已填入建议回应，点「发送」即可生成沪语表达。', 'info');
+        return;
+      }
+    });
+
+    turnList.addEventListener('input', (e) => {
+      const form = e.target.closest('[data-correct-form]');
+      if (form && e.target.name === 'corrected') state.correcting[form.dataset.correctForm] = e.target.value;
+    });
+
+    turnList.addEventListener('submit', async (e) => {
+      const form = e.target.closest('[data-correct-form]');
+      if (!form) return;
+      e.preventDefault();
+      const id = form.dataset.correctForm;
+      const t = state.turns.find((x) => x.id === id);
+      if (!t) return;
+      const ta = form.querySelector('textarea[name="corrected"]');
+      const after = ((ta && ta.value) || '').trim();
+      if (!after) { toast('纠正后的文本不能为空。', 'error'); return; }
+      if (after.length > 500) { toast('纠正后的文本不能超过 500 个字符。', 'error'); return; }
+      if (after === displayTextOf(t)) { delete state.correcting[id]; renderTurns(); return; }
+      try {
+        const data = await api('/api/feedback', { method: 'POST', body: { turn_id: id, before: t.text || '', after } });
+        if (data.turn) Object.assign(t, data.turn);
+        delete state.correcting[id];
+        renderTurns();
+        toast('已记录纠正，后续对话会使用纠正后的文本。', 'success');
+      } catch (err) { toast(err.message || '保存纠正失败', 'error'); }
+    });
+
+    // 普→沪表达
+    $('#compose-form').addEventListener('submit', (e) => { e.preventDefault(); runCompose(); });
+    for (const btn of $$('[data-compose-style]')) {
+      btn.addEventListener('click', () => {
+        state.composeStyle = btn.dataset.composeStyle;
+        for (const x of $$('[data-compose-style]')) x.classList.toggle('is-active', x === btn);
+      });
+    }
+    $('#view-compose').addEventListener('click', async (e) => {
+      const example = e.target.closest('[data-compose-example]');
+      if (example) {
+        const input = $('#compose-input');
+        input.value = example.dataset.composeExample;
+        input.focus();
+        return;
+      }
+      if (e.target.closest('[data-action="compose-tts"]')) await requestComposeTts();
+    });
+
+    // 词典 / 收藏
+    $('#dict-search-btn').addEventListener('click', () => runDictSearch($('#dict-search-input').value));
+    $('#dict-search-input').addEventListener('input', scheduleDictSearch);
+    $('#dict-search-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        clearTimeout(dictSearchTimer);
+        runDictSearch(e.target.value);
+      }
+    });
+    $('#dict-results').addEventListener('click', async (e) => {
+      const favBtn = e.target.closest('[data-fav-term]');
+      if (favBtn) {
+        const entry = state.dictEntries.find((x) => x.term === favBtn.dataset.favTerm)
+          || state.lexiconCache[favBtn.dataset.favTerm];
+        if (entry) await toggleFavorite(entry);
+        return;
+      }
+      const open = e.target.closest('[data-dict-term]');
+      if (open) await openLexiconTerm(open.dataset.dictTerm);
+    });
+    $('#fav-list').addEventListener('click', async (e) => {
+      const del = e.target.closest('[data-fav-remove]');
+      if (del) { await removeFavoriteById(Number(del.dataset.favRemove)); return; }
+      const open = e.target.closest('[data-open-fav-term]');
+      if (open) {
+        const fav = state.favorites.find((f) => f.term === open.dataset.openFavTerm);
+        if (fav) openWordModal(fav);
+      }
+    });
+
+    // 词条弹窗
+    $('#word-modal').addEventListener('click', async (e) => {
+      if (e.target.closest('[data-close-modal]')) { closeWordModal(); return; }
+      if (e.target.closest('[data-modal-fav]') && state.modalEntry) await toggleFavorite(state.modalEntry);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && $('#word-modal') && !$('#word-modal').hidden) closeWordModal();
+    });
+
+    // 全局：播放 / 复制
+    document.addEventListener('click', (e) => {
+      const playBtn = e.target.closest('[data-play-url]');
+      if (playBtn) {
+        e.preventDefault();
+        playAudioFor(playBtn.dataset.playKey, playBtn.dataset.playUrl);
+        return;
+      }
+      const copyBtn = e.target.closest('[data-copy-text]');
+      if (copyBtn) { e.preventDefault(); copyText(copyBtn.dataset.copyText); }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (state.recStream) state.recStream.getTracks().forEach((t) => t.stop());
+      if (state.currentAudio) { try { state.currentAudio.pause(); } catch (err) { /* ignore */ } }
+    });
+  }
+
+  // ============================================================ 启动
+  async function init() {
+    bindEvents();
+    setSpeaker('other');
+    state.style = $('#style-select').value || 'polite';
+    updateRecordingUI();
+    updateModeBadge();
+    await refreshHealth();
+    try {
+      const data = await api('/api/scenarios');
+      state.scenarios = data.scenarios || {};
+    } catch (err) { /* 场景名称拿不到时退回显示场景代码 */ }
+    await loadFavorites();
+    await loadSessions();
+    renderTurns();
+    renderSessions();
+    renderExamples();
+    syncComposerState();
+    updatePlayButtons();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

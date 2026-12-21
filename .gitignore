@@ -41,3 +41,7 @@ app/tts_service/venv313/
 app/tts_service/outputs/
 app/tts_service/out/
 app/backend/tts_outputs/
+
+# C module runtime: SQLite database + uploaded audio (not tracked)
+app/backend/runtime/
+.pytest_cache/

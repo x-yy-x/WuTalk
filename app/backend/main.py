@@ -1,0 +1,668 @@
+# -*- coding: utf-8 -*-
+"""WuTalk 应用后端（成员 C）：FastAPI 编排 + SQLite + 静态前端，端口 8000。
+
+启动（默认演示/离线模式，不依赖 A 的模型文件）:
+    .venv\\Scripts\\python.exe -m uvicorn app.backend.main:app --host 127.0.0.1 --port 8000
+
+环境变量:
+    WUTALK_APP_MODE        mock（默认，演示模式）| live（调用 A/B 的真实服务）
+    WUTALK_DB_PATH         SQLite 文件（默认 app/backend/runtime/wutalk.db）
+    WUTALK_RUNTIME_DIR     运行期目录，保存上传音频（默认 app/backend/runtime）
+    WUTALK_ASR_URL         默认 http://127.0.0.1:8001
+    WUTALK_UNDERSTAND_URL  默认 http://127.0.0.1:8003
+    WUTALK_TTS_URL         默认 http://127.0.0.1:8002
+    WUTALK_ASR_TIMEOUT     默认 30 秒
+    WUTALK_B_TIMEOUT       默认 10 秒（理解/翻译）
+    WUTALK_TTS_TIMEOUT     默认 65 秒
+    WUTALK_MAX_AUDIO_MB    默认 20 MB
+
+接口一览（详见 docs/API_SCHEMA.md 与 app/README.md）:
+    GET  /api/health
+    POST /api/dialogue/turn        录音/上传/文字 -> asr + understanding + generation
+    POST /api/tts, GET /api/tts/files/{name}
+    GET  /api/history?session_id=, DELETE /api/history/{session_id}
+    GET|POST /api/favorites, DELETE /api/favorites/{id}
+    POST /api/feedback
+    GET  /api/lexicon, GET /api/lexicon/{term}
+    GET  /api/scenarios
+    GET  /api/media/{turn_id}      该轮上传/录制的原始音频
+"""
+from __future__ import annotations
+
+import base64
+import binascii
+import csv
+import json
+import logging
+import mimetypes
+import os
+import re
+import uuid
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+
+from .db import Database, utc_now
+from .providers import ProviderError, build_provider
+
+logger = logging.getLogger("wutalk.app")
+
+BACKEND_DIR = Path(__file__).resolve().parent
+ROOT = BACKEND_DIR.parents[1]
+FRONTEND_DIR = ROOT / "app" / "frontend"
+DATA_DIR = ROOT / "data"
+
+MAX_TEXT = 500
+SPEAKER_ALIASES = {
+    "other": "other", "wu": "other", "counterpart": "other", "对方": "other",
+    "me": "me", "mandarin": "me", "self": "me", "我": "me",
+}
+AUDIO_SUFFIXES = {".wav", ".mp3", ".m4a", ".webm", ".ogg", ".flac", ".mp4", ".aac", ".opus", ".amr", ".wma"}
+TTS_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}")
+ID_RE = re.compile(r"[A-Za-z0-9_]{1,64}")
+
+
+@dataclass
+class Settings:
+    mode: str = "mock"
+    db_path: Path = BACKEND_DIR / "runtime" / "wutalk.db"
+    runtime_dir: Path = BACKEND_DIR / "runtime"
+    frontend_dir: Path = FRONTEND_DIR
+    asr_url: str = "http://127.0.0.1:8001"
+    b_url: str = "http://127.0.0.1:8003"
+    tts_url: str = "http://127.0.0.1:8002"
+    asr_timeout: float = 30.0
+    b_timeout: float = 10.0
+    tts_timeout: float = 65.0
+    max_audio_mb: float = 20.0
+
+    @classmethod
+    def from_env(cls) -> "Settings":
+        runtime = Path(os.environ.get("WUTALK_RUNTIME_DIR") or (BACKEND_DIR / "runtime"))
+        mode = (os.environ.get("WUTALK_APP_MODE") or "mock").strip().lower()
+        if mode not in ("mock", "live"):
+            raise RuntimeError(f"WUTALK_APP_MODE 只能是 mock 或 live，当前为 {mode!r}")
+
+        def num(name: str, default: float) -> float:
+            raw = os.environ.get(name)
+            if raw is None or raw.strip() == "":
+                return default
+            try:
+                return float(raw)
+            except ValueError:
+                logger.warning("环境变量 %s=%r 不是数字，使用默认值 %s", name, raw, default)
+                return default
+
+        return cls(
+            mode=mode,
+            runtime_dir=runtime,
+            db_path=Path(os.environ.get("WUTALK_DB_PATH") or (runtime / "wutalk.db")),
+            frontend_dir=Path(os.environ.get("WUTALK_FRONTEND_DIR") or FRONTEND_DIR),
+            asr_url=os.environ.get("WUTALK_ASR_URL") or "http://127.0.0.1:8001",
+            b_url=os.environ.get("WUTALK_UNDERSTAND_URL") or "http://127.0.0.1:8003",
+            tts_url=os.environ.get("WUTALK_TTS_URL") or "http://127.0.0.1:8002",
+            asr_timeout=num("WUTALK_ASR_TIMEOUT", 30.0),
+            b_timeout=num("WUTALK_B_TIMEOUT", 10.0),
+            tts_timeout=num("WUTALK_TTS_TIMEOUT", 65.0),
+            max_audio_mb=num("WUTALK_MAX_AUDIO_MB", 20.0),
+        )
+
+
+# ------------------------------------------------------------------ helpers
+def _json_error(code: str, message: str, status: int = 400) -> JSONResponse:
+    return JSONResponse(status_code=status, content={"error": {"code": code, "message": message}})
+
+
+def _tts_error(code: str, message: str, status: int = 400) -> JSONResponse:
+    return JSONResponse(
+        status_code=status,
+        content={"tts_audio_url": None, "timing_ms": None, "duration_s": None,
+                 "error": {"code": code, "message": message}},
+    )
+
+
+def _clean_spans(value: Any) -> list[dict]:
+    """把 ASR 返回的 low_conf_spans 收敛成 B 的 Span 结构（term / confidence）。"""
+    if not isinstance(value, list):
+        return []
+    spans: list[dict] = []
+    for item in value[:20]:
+        if not isinstance(item, dict):
+            continue
+        term = str(item.get("term") or "").strip()
+        if not term:
+            continue
+        span: dict[str, Any] = {"term": term[:200]}
+        conf = item.get("confidence")
+        if isinstance(conf, (int, float)) and not isinstance(conf, bool):
+            span["confidence"] = float(conf)
+        spans.append(span)
+    return spans
+
+
+def _load_lexicon() -> dict[str, dict]:
+    path = DATA_DIR / "lexicon" / "shanghai.csv"
+    if not path.is_file():
+        return {}
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        return {row["term"]: row for row in csv.DictReader(f) if row.get("term")}
+
+
+def _load_scenarios() -> dict:
+    path = DATA_DIR / "scenarios" / "cards.json"
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _lexicon_public(row: dict) -> dict:
+    entry = {k: v for k, v in row.items() if k != "bench_count"}
+    entry["evidence"] = [f"lexicon:{entry.get('term', '')}"]
+    entry["confidence"] = "high"
+    return entry
+
+
+# ------------------------------------------------------------------ app
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or Settings.from_env()
+    runtime_dir = Path(settings.runtime_dir)
+    (runtime_dir / "uploads").mkdir(parents=True, exist_ok=True)
+    db = Database(settings.db_path)
+    provider = build_provider(settings)
+    lexicon = _load_lexicon()
+    scenarios = _load_scenarios()
+
+    @asynccontextmanager
+    async def _lifespan(_app: FastAPI):
+        yield
+        await provider.aclose()
+        db.close()
+
+    app = FastAPI(
+        title="WuTalk 沪语通 · 应用后端",
+        version="1.0.0",
+        description="成员 C：对话编排、历史/收藏/纠错持久化，并托管 Web 前端。默认演示模式（mock）。",
+        lifespan=_lifespan,
+    )
+    app.state.settings = settings
+    app.state.db = db
+    app.state.provider = provider
+    app.state.lexicon = lexicon
+    app.state.scenarios = scenarios
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    @app.exception_handler(RequestValidationError)
+    async def _validation_handler(_request: Request, _exc: RequestValidationError):
+        return _json_error("BAD_REQUEST", "请求参数不合法。", 422)
+
+    # ------------------------------------------------------------- health
+    @app.get("/api/health")
+    async def health(request: Request):
+        state = request.app.state
+        services = await state.provider.health()
+        try:
+            db_ok = state.db.ping()
+        except Exception:  # noqa: BLE001
+            db_ok = False
+        return {
+            "status": "ok" if db_ok else "degraded",
+            "mode": state.settings.mode,
+            "database": "ok" if db_ok else "error",
+            "services": services,
+            "time": utc_now(),
+        }
+
+    # ----------------------------------------------------------- dialogue
+    @app.post("/api/dialogue/turn")
+    async def dialogue_turn(request: Request):
+        state = request.app.state
+        s: Settings = state.settings
+        db_: Database = state.db
+        provider_ = state.provider
+
+        content_type = (request.headers.get("content-type") or "").lower()
+        audio: bytes | None = None
+        audio_name: str | None = None
+        audio_mime: str | None = None
+        text = ""
+        speaker_raw = "other"
+        session_id: str | None = None
+        style = "polite"
+
+        if content_type.startswith("multipart/form-data"):
+            try:
+                form = await request.form()
+            except Exception:  # noqa: BLE001
+                return _json_error("BAD_REQUEST", "无法解析表单数据。", 400)
+            upload = form.get("file")
+            speaker_raw = str(form.get("speaker") or "other")
+            session_id = str(form.get("session_id") or "").strip() or None
+            style = str(form.get("style") or "polite").strip().lower()
+            text = str(form.get("text") or "").strip()
+            if upload is not None and not isinstance(upload, str):
+                audio = await upload.read()
+                audio_name = getattr(upload, "filename", None) or "audio.webm"
+                audio_mime = getattr(upload, "content_type", None)
+        else:
+            try:
+                body = await request.json()
+            except Exception:  # noqa: BLE001
+                return _json_error("BAD_REQUEST", "请求体必须是 JSON 或 multipart/form-data。", 400)
+            if not isinstance(body, dict):
+                return _json_error("BAD_REQUEST", "JSON 请求体必须是一个对象。", 400)
+            text = str(body.get("text") or "").strip()
+            speaker_raw = str(body.get("speaker") or "other")
+            session_id = str(body.get("session_id") or "").strip() or None
+            style = str(body.get("style") or "polite").strip().lower()
+            b64 = body.get("audio_base64")
+            if isinstance(b64, str) and b64.strip():
+                if b64.strip().startswith("data:") and "," in b64:
+                    b64 = b64.split(",", 1)[1]
+                try:
+                    audio = base64.b64decode(b64)
+                except (binascii.Error, ValueError):
+                    return _json_error("BAD_AUDIO_BASE64", "audio_base64 不是合法的 base64 数据。", 400)
+                audio_name = str(body.get("filename") or "audio.webm")
+                audio_mime = str(body.get("audio_mime") or "")
+
+        speaker = SPEAKER_ALIASES.get(speaker_raw.strip().lower())
+        if speaker is None:
+            return _json_error("BAD_SPEAKER", "speaker 只能是 other（对方/沪语使用者）或 me（我/普通话使用者）。", 422)
+        if style not in ("casual", "polite"):
+            return _json_error("BAD_STYLE", "style 只能是 casual 或 polite。", 422)
+        if session_id is not None and len(session_id) > 64:
+            return _json_error("BAD_SESSION_ID", "session_id 过长。", 422)
+        if audio is not None:
+            text = ""  # 有音频时以音频为准
+        if audio is None and not text:
+            return _json_error("EMPTY_INPUT", "请提供音频文件，或输入文字。", 400)
+        if len(text) > MAX_TEXT:
+            return _json_error("TEXT_TOO_LONG", f"文字不能超过 {MAX_TEXT} 个字符。", 422)
+        if audio is not None:
+            if len(audio) == 0:
+                return _json_error("EMPTY_AUDIO", "上传的音频是空的。", 400)
+            if len(audio) > s.max_audio_mb * 1024 * 1024:
+                return _json_error("AUDIO_TOO_LARGE", f"音频不能超过 {s.max_audio_mb:g} MB。", 413)
+        if session_id is not None and db_.get_session(session_id) is None:
+            return _json_error("SESSION_NOT_FOUND", "会话不存在，可能已被删除。", 404)
+
+        request_id = uuid.uuid4().hex
+        input_type = "audio" if audio is not None else "text"
+        envelope: dict[str, Any] = {
+            "request_id": request_id, "input_type": input_type, "speaker": speaker,
+            "session_id": session_id, "turn_id": None, "text": text or None,
+            "asr": None, "understanding": None, "generation": None, "error": None, "mode": None,
+        }
+        history = db_.recent_texts(session_id, 4) if session_id else []
+
+        asr: dict | None = None
+        understanding: dict | None = None
+        generation: dict | None = None
+        error: dict | None = None
+        mode: str | None = None
+
+        # 1) 有音频先做 ASR（A 的 8001 或演示转写）
+        if audio is not None:
+            try:
+                asr = await provider_.asr(audio_name or "audio.wav", audio)
+            except ProviderError as exc:
+                envelope["error"] = exc.to_dict()
+                logger.info("turn %s ASR failed: %s", request_id, exc.code)
+                return JSONResponse(status_code=200, content=envelope)
+            text = str(asr.get("dialect_text") or "").strip()
+            if not text:
+                envelope["asr"] = asr
+                envelope["error"] = {
+                    "code": "ASR_EMPTY_TRANSCRIPT",
+                    "message": "没有识别出语音内容，请靠近麦克风重试，或改用文字输入。",
+                    "stage": "asr",
+                }
+                return JSONResponse(status_code=200, content=envelope)
+        envelope["text"] = text
+        spans = _clean_spans(asr.get("low_conf_spans")) if isinstance(asr, dict) else []
+
+        if speaker == "other":
+            # 2a) 对方（沪语使用者）：B 的理解 -> understanding（内含普通话释义、词条、建议回复）
+            try:
+                result = await provider_.understand(text, history, spans)
+                understanding = result["understanding"]
+                mode = result.get("mode")
+                mandarin = result.get("mandarin")
+                if asr is None:
+                    # 文字输入的沪语：补一个轻量 asr 块，前端与接口消费者可以统一读取普通话释义
+                    asr = {
+                        "dialect_text": text, "normalized_text": text,
+                        "mandarin": mandarin or "", "language": None, "confidence": None,
+                        "low_conf_spans": [], "timing_ms": None, "source": "text_input",
+                    }
+                elif mandarin:
+                    # 按 B 的接入说明：把 B 返回的 asr.mandarin 合并进已有 ASR 对象
+                    asr["mandarin"] = mandarin
+            except ProviderError as exc:
+                error = exc.to_dict()
+        else:
+            # 2b) 我（普通话使用者）：B 的翻译 cmn2wu -> generation.wu_text（稍后由 /api/tts 合成沪语音频）
+            try:
+                result = await provider_.translate(text, "cmn2wu", style, history, spans)
+                gen_src = result.get("generation") if isinstance(result.get("generation"), dict) else {}
+                wu_text = str(gen_src.get("wu_text") or result.get("translation") or "").strip()
+                if not wu_text:
+                    raise ProviderError("TRANSLATE_EMPTY", "翻译服务返回了空的沪语表达。", "generation")
+                generation = {
+                    "wu_text": wu_text,
+                    "style": gen_src.get("style") or style,
+                    "note": gen_src.get("note") or "",
+                    "tts_audio_url": None,
+                    "needs_confirmation": bool(result.get("needs_confirmation")),
+                    "confidence": result.get("confidence"),
+                    "evidence": result.get("evidence") or [],
+                    "mode": result.get("mode") or mode,
+                }
+                mode = result.get("mode") or mode
+            except ProviderError as exc:
+                error = exc.to_dict()
+
+        # 3) 落库（新建会话或续写）
+        if session_id is None:
+            session_id = db_.create_session()["id"]
+        turn_id = "t_" + uuid.uuid4().hex[:16]
+        audio_file: str | None = None
+        saved_mime: str | None = None
+        if audio is not None:
+            suffix = Path(audio_name or "").suffix.lower()
+            if suffix not in AUDIO_SUFFIXES:
+                suffix = ".bin"
+            audio_file = f"{turn_id}{suffix}"
+            try:
+                (runtime_dir / "uploads" / audio_file).write_bytes(audio)
+                saved_mime = (audio_mime or "").strip() or None
+            except OSError:
+                logger.exception("failed to save uploaded audio for %s", turn_id)
+                audio_file = None
+        try:
+            turn = db_.add_turn(
+                turn_id=turn_id, session_id=session_id, speaker=speaker, input_type=input_type,
+                text=text, asr=asr, understanding=understanding, generation=generation,
+                error=error, mode=mode, audio_file=audio_file, audio_mime=saved_mime,
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("failed to persist turn")
+            return _json_error("DB_ERROR", f"保存对话失败：{exc}", 500)
+
+        response = dict(envelope)
+        response.update({
+            "session_id": session_id, "turn_id": turn["id"], "seq": turn["seq"],
+            "created_at": turn["created_at"], "text": text, "asr": asr,
+            "understanding": understanding, "generation": generation, "error": error,
+            "mode": mode, "input_audio_url": turn.get("input_audio_url"),
+        })
+        logger.info(
+            "turn %s saved (session=%s speaker=%s error=%s)", turn["id"], session_id, speaker,
+            (error or {}).get("code"),
+        )
+        return JSONResponse(status_code=200, content=response)
+
+    # ---------------------------------------------------------- translate
+    @app.post("/api/translate")
+    async def translate_proxy(request: Request):
+        """独立翻译接口（不写入会话历史），供“普→沪表达”工具与接口调用方使用。"""
+        state = request.app.state
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001
+            return _json_error("BAD_REQUEST", "请求体必须是 JSON。", 400)
+        if not isinstance(body, dict):
+            return _json_error("BAD_REQUEST", "JSON 请求体必须是一个对象。", 400)
+        text = str(body.get("text") or "").strip()
+        direction = str(body.get("direction") or "wu2cmn").strip().lower()
+        style = str(body.get("style") or "casual").strip().lower()
+        if not text:
+            return _json_error("EMPTY_TEXT", "text 不能为空。", 400)
+        if len(text) > MAX_TEXT:
+            return _json_error("TEXT_TOO_LONG", f"文字不能超过 {MAX_TEXT} 个字符。", 422)
+        if direction not in ("wu2cmn", "cmn2wu"):
+            return _json_error("BAD_DIRECTION", "direction 只能是 wu2cmn 或 cmn2wu。", 422)
+        if style not in ("casual", "polite"):
+            return _json_error("BAD_STYLE", "style 只能是 casual 或 polite。", 422)
+        history: list[str] = []
+        context = body.get("context")
+        if isinstance(context, dict) and isinstance(context.get("history"), list):
+            for item in context["history"][-4:]:
+                if isinstance(item, str):
+                    history.append(item[-300:])
+                elif isinstance(item, dict) and isinstance(item.get("text"), str):
+                    history.append(item["text"][-300:])
+        spans = _clean_spans(body.get("low_conf_spans"))
+        try:
+            data = await state.provider.translate(text, direction, style, history, spans)
+        except ProviderError as exc:
+            status = 504 if "TIMEOUT" in exc.code else 502
+            return JSONResponse(status_code=status, content={"error": exc.to_dict()})
+        return JSONResponse(status_code=200, content=data)
+
+    # -------------------------------------------------------------- TTS
+    @app.post("/api/tts")
+    async def synthesize(request: Request):
+        state = request.app.state
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001
+            return _tts_error("BAD_REQUEST", "请求体必须是 JSON。", 400)
+        if not isinstance(body, dict):
+            return _tts_error("BAD_REQUEST", "JSON 请求体必须是一个对象。", 400)
+        text = str(body.get("wu_text") or body.get("text") or "").strip()
+        style = str(body.get("style") or "casual").strip().lower()
+        turn_id = str(body.get("turn_id") or "").strip() or None
+        if not text:
+            return _tts_error("EMPTY_TEXT", "wu_text 不能为空。", 400)
+        if len(text) > MAX_TEXT:
+            return _tts_error("TEXT_TOO_LONG", f"文字不能超过 {MAX_TEXT} 个字符。", 422)
+        if style not in ("casual", "polite"):
+            return _tts_error("BAD_STYLE", "style 只能是 casual 或 polite。", 422)
+        try:
+            result = await state.provider.tts(text, style)
+        except ProviderError as exc:
+            status = 504 if "TIMEOUT" in exc.code else 503
+            return _tts_error(exc.code, exc.message, status)
+        if turn_id:
+            turn = state.db.get_turn(turn_id)
+            if turn and isinstance(turn.get("generation"), dict):
+                state.db.update_turn_tts(
+                    turn_id, result["tts_audio_url"], result.get("duration_s"), result.get("timing_ms")
+                )
+        content = {
+            "tts_audio_url": result["tts_audio_url"], "timing_ms": result.get("timing_ms"),
+            "duration_s": result.get("duration_s"), "error": None,
+        }
+        if result.get("mock"):
+            content["mock"] = True
+            content["note"] = result.get("note")
+        return content
+
+    @app.get("/api/tts/files/{name}")
+    async def tts_file(name: str, request: Request):
+        if not TTS_NAME_RE.fullmatch(name) or ".." in name:
+            return _json_error("BAD_NAME", "非法的文件名。", 400)
+        try:
+            content, media = await request.app.state.provider.tts_file(name)
+        except FileNotFoundError:
+            return _json_error("NOT_FOUND", "音频文件不存在。", 404)
+        except ProviderError as exc:
+            return _json_error(exc.code, exc.message, 503)
+        media_type = (media or "audio/wav").split(";")[0].strip() or "audio/wav"
+        return Response(
+            content=content, media_type=media_type,
+            headers={"Content-Disposition": f'inline; filename="{name}"'},
+        )
+
+    @app.get("/api/media/{turn_id}")
+    async def input_media(turn_id: str, request: Request):
+        if not ID_RE.fullmatch(turn_id):
+            return _json_error("BAD_ID", "非法的轮次 ID。", 400)
+        state = request.app.state
+        info = state.db.get_turn_audio(turn_id)
+        if not info:
+            return _json_error("NOT_FOUND", "该轮次没有保存的原始音频。", 404)
+        audio_file, audio_mime = info
+        uploads = (Path(state.settings.runtime_dir) / "uploads").resolve()
+        path = (uploads / audio_file).resolve()
+        try:
+            path.relative_to(uploads)
+        except ValueError:
+            return _json_error("BAD_PATH", "非法的音频路径。", 400)
+        if not path.is_file():
+            return _json_error("NOT_FOUND", "原始音频文件不存在。", 404)
+        media_type = audio_mime or mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        return FileResponse(path, media_type=media_type)
+
+    # ---------------------------------------------------------- history
+    @app.get("/api/history")
+    async def history(request: Request, session_id: str | None = None):
+        state = request.app.state
+        session_id = (session_id or "").strip() or None
+        if session_id:
+            session = state.db.get_session(session_id)
+            if session is None:
+                return _json_error("SESSION_NOT_FOUND", "会话不存在。", 404)
+            return {"session": session, "turns": state.db.get_turns(session_id)}
+        return {"sessions": state.db.list_sessions()}
+
+    @app.delete("/api/history/{session_id}")
+    async def history_delete(session_id: str, request: Request):
+        state = request.app.state
+        files = state.db.session_audio_files(session_id)
+        ok = state.db.delete_session(session_id)
+        if not ok:
+            return _json_error("SESSION_NOT_FOUND", "会话不存在。", 404)
+        uploads = (Path(state.settings.runtime_dir) / "uploads").resolve()
+        for fname in files:
+            try:
+                target = (uploads / fname).resolve()
+                target.relative_to(uploads)
+                target.unlink(missing_ok=True)
+            except (OSError, ValueError):
+                logger.warning("could not remove uploaded file %s", fname)
+        return {"ok": True}
+
+    # --------------------------------------------------------- favorites
+    @app.get("/api/favorites")
+    async def favorites_list(request: Request):
+        return {"favorites": request.app.state.db.list_favorites()}
+
+    @app.post("/api/favorites")
+    async def favorites_add(request: Request):
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001
+            return _json_error("BAD_REQUEST", "请求体必须是 JSON。", 400)
+        if not isinstance(body, dict):
+            return _json_error("BAD_REQUEST", "JSON 请求体必须是一个对象。", 400)
+        term = str(body.get("term") or "").strip()
+        if not term:
+            return _json_error("EMPTY_TERM", "term 不能为空。", 400)
+        if len(term) > 100:
+            return _json_error("TERM_TOO_LONG", "term 过长。", 422)
+        favorite, created = request.app.state.db.add_favorite(body)
+        return JSONResponse(
+            status_code=201 if created else 200,
+            content={"favorite": favorite, "created": created},
+        )
+
+    @app.delete("/api/favorites/{favorite_id}")
+    async def favorites_delete(favorite_id: int, request: Request):
+        if request.app.state.db.delete_favorite(favorite_id):
+            return {"ok": True}
+        return _json_error("FAVORITE_NOT_FOUND", "收藏不存在。", 404)
+
+    # ---------------------------------------------------------- feedback
+    @app.post("/api/feedback")
+    async def feedback(request: Request):
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001
+            return _json_error("BAD_REQUEST", "请求体必须是 JSON。", 400)
+        if not isinstance(body, dict):
+            return _json_error("BAD_REQUEST", "JSON 请求体必须是一个对象。", 400)
+        turn_id = str(body.get("turn_id") or body.get("utt_id") or "").strip() or None
+        before = str(body.get("before") or "").strip()
+        after = str(body.get("after") or "").strip()
+        if not turn_id:
+            return _json_error("MISSING_UTT_ID", "缺少 turn_id / utt_id。", 422)
+        if not after:
+            return _json_error("EMPTY_CORRECTION", "纠错后的文本不能为空。", 400)
+        if len(after) > 2000 or len(before) > 2000:
+            return _json_error("TEXT_TOO_LONG", "文本不能超过 2000 个字符。", 422)
+        state = request.app.state
+        if state.db.get_turn(turn_id) is None:
+            return _json_error("TURN_NOT_FOUND", "对应轮次不存在。", 404)
+        record = state.db.add_feedback(turn_id, before, after)
+        return {"ok": True, "feedback_id": record["id"], "turn": state.db.get_turn(turn_id)}
+
+    # ---------------------------------------------------------- lexicon
+    @app.get("/api/lexicon")
+    async def lexicon_search(request: Request, q: str = "", limit: int = 50):
+        limit = max(1, min(int(limit), 200))
+        q_norm = q.strip().lower()
+        rows = []
+        for row in request.app.state.lexicon.values():
+            if q_norm:
+                hay = " ".join(str(row.get(k) or "") for k in
+                               ("term", "meaning", "reading", "example", "scene", "confusable")).lower()
+                if q_norm not in hay:
+                    continue
+            rows.append(row)
+        rows.sort(key=lambda r: -int(r.get("bench_count") or 0))
+        entries = [_lexicon_public(r) for r in rows[:limit]]
+        return {"entries": entries, "total": len(rows), "q": q}
+
+    @app.get("/api/lexicon/{term}")
+    async def lexicon_entry(term: str, request: Request):
+        term = term.strip()
+        row = request.app.state.lexicon.get(term)
+        if row is None:
+            key = re.sub(r"\s+", "", term).lower()
+            for t, candidate in request.app.state.lexicon.items():
+                if re.sub(r"\s+", "", t).lower() == key:
+                    row = candidate
+                    break
+        if row is None:
+            return _json_error("LEXICON_NOT_FOUND", f"词典里没有收录「{term}」。", 404)
+        entry = _lexicon_public(row)
+        return {"entry": entry, "favorited": request.app.state.db.is_favorite(entry["term"])}
+
+    # ---------------------------------------------------------- scenarios
+    @app.get("/api/scenarios")
+    async def scenarios(request: Request):
+        return {"scenarios": request.app.state.scenarios}
+
+    # ---------------------------------------------------------- frontend
+    frontend = Path(settings.frontend_dir)
+    if frontend.is_dir() and (frontend / "index.html").is_file():
+        app.mount("/", StaticFiles(directory=str(frontend), html=True), name="frontend")
+    else:
+        @app.get("/")
+        async def root_info():
+            return {"name": "WuTalk 应用后端", "docs": "/docs", "message": "前端文件未找到"}
+
+    return app
+
+
+app = create_app()

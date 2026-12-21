@@ -1,0 +1,377 @@
+# -*- coding: utf-8 -*-
+"""成员 C 的 SQLite 持久化层：会话、轮次、收藏、纠错反馈。
+
+设计要点：
+- 只用标准库 sqlite3，数据库文件默认放在 app/backend/runtime/wutalk.db（已 gitignore）；
+- 轮次的 asr / understanding / generation / error 以 JSON 文本原样保存，读取时还原；
+- 同一个 Database 实例可被多个线程调用（单连接 + 可重入锁）。
+"""
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+DEFAULT_TITLE = "新对话"
+TITLE_MAX = 24
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS sessions (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS turns (
+    id TEXT PRIMARY KEY,
+    session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    seq INTEGER NOT NULL,
+    speaker TEXT NOT NULL,
+    input_type TEXT NOT NULL,
+    text TEXT,
+    asr_json TEXT,
+    understanding_json TEXT,
+    generation_json TEXT,
+    error_json TEXT,
+    mode TEXT,
+    audio_file TEXT,
+    audio_mime TEXT,
+    corrected_text TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_turns_session_seq ON turns(session_id, seq);
+CREATE TABLE IF NOT EXISTS favorites (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    term TEXT NOT NULL UNIQUE,
+    meaning TEXT,
+    reading TEXT,
+    example TEXT,
+    scene TEXT,
+    confusable TEXT,
+    evidence_json TEXT,
+    confidence TEXT,
+    source_turn_id TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS feedback (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    turn_id TEXT,
+    before TEXT NOT NULL,
+    after TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+"""
+
+FAVORITE_TEXT_FIELDS = ("meaning", "reading", "example", "scene", "confusable", "confidence")
+
+
+def utc_now() -> str:
+    """UTC 时间，形如 2026-12-21T15:30:00Z。"""
+    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def _dumps(value: Any) -> str | None:
+    if value is None:
+        return None
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
+def _loads(raw: str | None) -> Any:
+    if not raw:
+        return None
+    try:
+        return json.loads(raw)
+    except (TypeError, ValueError):
+        return None
+
+
+def _make_title(text: str | None) -> str:
+    line = " ".join((text or "").split())
+    if not line:
+        return DEFAULT_TITLE
+    if len(line) > TITLE_MAX:
+        return line[:TITLE_MAX] + "…"
+    return line
+
+
+class Database:
+    def __init__(self, path: str | Path):
+        self.path = str(path)
+        Path(self.path).parent.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.RLock()
+        self._conn = sqlite3.connect(self.path, check_same_thread=False, timeout=15)
+        self._conn.row_factory = sqlite3.Row
+        with self._lock:
+            self._conn.execute("PRAGMA journal_mode=WAL")
+            self._conn.execute("PRAGMA foreign_keys=ON")
+            self._conn.executescript(_SCHEMA)
+            self._conn.commit()
+
+    # ------------------------------------------------------------------ util
+    def close(self) -> None:
+        with self._lock:
+            self._conn.close()
+
+    def ping(self) -> bool:
+        with self._lock:
+            row = self._conn.execute("SELECT 1 AS ok").fetchone()
+            return bool(row and row["ok"] == 1)
+
+    # -------------------------------------------------------------- sessions
+    def create_session(self, session_id: str | None = None, title: str = DEFAULT_TITLE) -> dict:
+        sid = session_id or "s_" + uuid.uuid4().hex[:16]
+        now = utc_now()
+        with self._lock:
+            with self._conn:
+                self._conn.execute(
+                    "INSERT INTO sessions(id, title, created_at, updated_at) VALUES(?,?,?,?)",
+                    (sid, title or DEFAULT_TITLE, now, now),
+                )
+        return self.get_session(sid)  # type: ignore[return-value]
+
+    def get_session(self, session_id: str) -> dict | None:
+        with self._lock:
+            row = self._conn.execute("SELECT * FROM sessions WHERE id=?", (session_id,)).fetchone()
+        return dict(row) if row else None
+
+    def list_sessions(self) -> list[dict]:
+        sql = """
+            SELECT s.id, s.title, s.created_at, s.updated_at,
+                   (SELECT COUNT(*) FROM turns t WHERE t.session_id = s.id) AS turn_count,
+                   (SELECT COALESCE(t.corrected_text, t.text) FROM turns t
+                     WHERE t.session_id = s.id ORDER BY t.seq DESC LIMIT 1) AS preview
+            FROM sessions s
+            ORDER BY s.updated_at DESC, s.created_at DESC
+        """
+        with self._lock:
+            rows = self._conn.execute(sql).fetchall()
+        return [dict(r) for r in rows]
+
+    def delete_session(self, session_id: str) -> bool:
+        with self._lock:
+            with self._conn:
+                cur = self._conn.execute("DELETE FROM sessions WHERE id=?", (session_id,))
+        return cur.rowcount > 0
+
+    def session_audio_files(self, session_id: str) -> list[str]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT audio_file FROM turns WHERE session_id=? AND audio_file IS NOT NULL",
+                (session_id,),
+            ).fetchall()
+        return [r["audio_file"] for r in rows if r["audio_file"]]
+
+    # ----------------------------------------------------------------- turns
+    @staticmethod
+    def _turn_from_row(row: sqlite3.Row) -> dict:
+        d = {
+            "id": row["id"],
+            "session_id": row["session_id"],
+            "seq": row["seq"],
+            "speaker": row["speaker"],
+            "input_type": row["input_type"],
+            "text": row["text"],
+            "asr": _loads(row["asr_json"]),
+            "understanding": _loads(row["understanding_json"]),
+            "generation": _loads(row["generation_json"]),
+            "error": _loads(row["error_json"]),
+            "mode": row["mode"],
+            "corrected_text": row["corrected_text"],
+            "created_at": row["created_at"],
+            "input_audio_url": f"/api/media/{row['id']}" if row["audio_file"] else None,
+        }
+        return d
+
+    def add_turn(
+        self,
+        *,
+        session_id: str,
+        speaker: str,
+        input_type: str,
+        text: str | None,
+        asr: Any = None,
+        understanding: Any = None,
+        generation: Any = None,
+        error: Any = None,
+        mode: str | None = None,
+        audio_file: str | None = None,
+        audio_mime: str | None = None,
+        turn_id: str | None = None,
+        created_at: str | None = None,
+    ) -> dict:
+        tid = turn_id or "t_" + uuid.uuid4().hex[:16]
+        now = created_at or utc_now()
+        with self._lock:
+            with self._conn:
+                row = self._conn.execute(
+                    "SELECT COALESCE(MAX(seq), 0) + 1 AS n FROM turns WHERE session_id=?",
+                    (session_id,),
+                ).fetchone()
+                seq = int(row["n"])
+                self._conn.execute(
+                    """INSERT INTO turns(id, session_id, seq, speaker, input_type, text,
+                                         asr_json, understanding_json, generation_json, error_json,
+                                         mode, audio_file, audio_mime, corrected_text, created_at)
+                       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    (
+                        tid, session_id, seq, speaker, input_type, text,
+                        _dumps(asr), _dumps(understanding), _dumps(generation), _dumps(error),
+                        mode, audio_file, audio_mime, None, now,
+                    ),
+                )
+                self._conn.execute(
+                    """UPDATE sessions
+                          SET updated_at=?,
+                              title = CASE WHEN title=? OR title IS NULL OR title=''
+                                           THEN ? ELSE title END
+                        WHERE id=?""",
+                    (now, DEFAULT_TITLE, _make_title(text), session_id),
+                )
+        turn = self.get_turn(tid)
+        assert turn is not None
+        return turn
+
+    def get_turn(self, turn_id: str) -> dict | None:
+        with self._lock:
+            row = self._conn.execute("SELECT * FROM turns WHERE id=?", (turn_id,)).fetchone()
+        return self._turn_from_row(row) if row else None
+
+    def get_turns(self, session_id: str) -> list[dict]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM turns WHERE session_id=? ORDER BY seq ASC", (session_id,)
+            ).fetchall()
+        return [self._turn_from_row(r) for r in rows]
+
+    def recent_texts(self, session_id: str, limit: int = 4) -> list[str]:
+        """最近 N 轮文本（时间顺序），供 B 的 context.history 使用。"""
+        with self._lock:
+            rows = self._conn.execute(
+                """SELECT COALESCE(corrected_text, text) AS txt FROM turns
+                    WHERE session_id=? AND COALESCE(corrected_text, text) IS NOT NULL
+                          AND COALESCE(corrected_text, text) <> ''
+                    ORDER BY seq DESC LIMIT ?""",
+                (session_id, limit),
+            ).fetchall()
+        return [r["txt"] for r in reversed(rows)]
+
+    def get_turn_audio(self, turn_id: str) -> tuple[str, str | None] | None:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT audio_file, audio_mime FROM turns WHERE id=?", (turn_id,)
+            ).fetchone()
+        if not row or not row["audio_file"]:
+            return None
+        return row["audio_file"], row["audio_mime"]
+
+    def update_turn_tts(
+        self, turn_id: str, tts_audio_url: str, duration_s: Any = None, timing_ms: Any = None
+    ) -> dict | None:
+        with self._lock:
+            with self._conn:
+                row = self._conn.execute(
+                    "SELECT generation_json FROM turns WHERE id=?", (turn_id,)
+                ).fetchone()
+                if row is None:
+                    return None
+                gen = _loads(row["generation_json"])
+                if not isinstance(gen, dict):
+                    return self.get_turn(turn_id)
+                gen["tts_audio_url"] = tts_audio_url
+                if duration_s is not None:
+                    gen["tts_duration_s"] = duration_s
+                if timing_ms is not None:
+                    gen["tts_timing_ms"] = timing_ms
+                self._conn.execute(
+                    "UPDATE turns SET generation_json=? WHERE id=?", (_dumps(gen), turn_id)
+                )
+        return self.get_turn(turn_id)
+
+    def set_corrected_text(self, turn_id: str, corrected: str) -> dict | None:
+        with self._lock:
+            with self._conn:
+                cur = self._conn.execute(
+                    "UPDATE turns SET corrected_text=? WHERE id=?", (corrected, turn_id)
+                )
+        return self.get_turn(turn_id) if cur.rowcount else None
+
+    # -------------------------------------------------------------- favorites
+    @staticmethod
+    def _favorite_from_row(row: sqlite3.Row) -> dict:
+        d = dict(row)
+        d["evidence"] = _loads(d.pop("evidence_json")) or []
+        return d
+
+    def add_favorite(self, data: dict) -> tuple[dict, bool]:
+        term = str(data.get("term") or "").strip()
+        now = utc_now()
+        fields = {k: (str(data[k]).strip() if data.get(k) is not None else None)
+                  for k in FAVORITE_TEXT_FIELDS}
+        for k in ("meaning", "reading", "example", "scene", "confusable"):
+            if fields.get(k) == "":
+                fields[k] = None
+        evidence = data.get("evidence")
+        if not isinstance(evidence, list):
+            evidence = [evidence] if evidence else []
+        evidence = [str(e) for e in evidence][:20]
+        source_turn_id = data.get("source_turn_id")
+        with self._lock:
+            row = self._conn.execute("SELECT * FROM favorites WHERE term=?", (term,)).fetchone()
+            if row:
+                return self._favorite_from_row(row), False
+            with self._conn:
+                self._conn.execute(
+                    """INSERT INTO favorites(term, meaning, reading, example, scene, confusable,
+                                             evidence_json, confidence, source_turn_id, created_at)
+                       VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                    (
+                        term, fields["meaning"], fields["reading"], fields["example"],
+                        fields["scene"], fields["confusable"], _dumps(evidence),
+                        fields["confidence"], source_turn_id, now,
+                    ),
+                )
+            row = self._conn.execute("SELECT * FROM favorites WHERE term=?", (term,)).fetchone()
+        return self._favorite_from_row(row), True
+
+    def list_favorites(self) -> list[dict]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM favorites ORDER BY created_at DESC, id DESC"
+            ).fetchall()
+        return [self._favorite_from_row(r) for r in rows]
+
+    def is_favorite(self, term: str) -> bool:
+        with self._lock:
+            row = self._conn.execute("SELECT 1 FROM favorites WHERE term=?", (term,)).fetchone()
+        return row is not None
+
+    def delete_favorite(self, favorite_id: int) -> bool:
+        with self._lock:
+            with self._conn:
+                cur = self._conn.execute("DELETE FROM favorites WHERE id=?", (favorite_id,))
+        return cur.rowcount > 0
+
+    # --------------------------------------------------------------- feedback
+    def add_feedback(self, turn_id: str | None, before: str, after: str) -> dict:
+        now = utc_now()
+        with self._lock:
+            with self._conn:
+                cur = self._conn.execute(
+                    "INSERT INTO feedback(turn_id, before, after, created_at) VALUES(?,?,?,?)",
+                    (turn_id, before, after, now),
+                )
+                if turn_id:
+                    self._conn.execute(
+                        "UPDATE turns SET corrected_text=? WHERE id=?", (after, turn_id)
+                    )
+        return {"id": cur.lastrowid, "turn_id": turn_id, "before": before, "after": after,
+                "created_at": now}
+
+    def list_feedback(self) -> list[dict]:
+        with self._lock:
+            rows = self._conn.execute("SELECT * FROM feedback ORDER BY id DESC").fetchall()
+        return [dict(r) for r in rows]

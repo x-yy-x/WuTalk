@@ -239,7 +239,16 @@ py work/run_full2.py
 
 ### 7.3 应用启动
 
-成员 A 的语音模块已完成并实测，详细说明见 [app/backend/README.md](app/backend/README.md)，进展记录见 [docs/A_PROGRESS.md](docs/A_PROGRESS.md)。
+#### 先跑演示模式（默认，不需要任何模型文件）
+
+在仓库根目录双击 [`start_app.cmd`](start_app.cmd)，会自动创建/复用 `.venv`、安装 `app/backend/requirements-app.txt` 并启动应用：
+
+- Web 界面：<http://127.0.0.1:8000>
+- 接口文档：<http://127.0.0.1:8000/docs>
+
+演示模式（`WUTALK_APP_MODE=mock`，默认）下，ASR 返回固定样例转写、TTS 播放 `samples/tts_demo/` 的预生成音频，理解与翻译调用成员 B 的规则引擎（真实规则结果）；界面会明确标注「演示模式」。应用层说明见 [app/README.md](app/README.md)，进展与验证记录见 [docs/C_PROGRESS.md](docs/C_PROGRESS.md)。
+
+#### 实时模式（先启动 A/B 的真实服务，再 `start_app.cmd live`）
 
 ```bash
 # ASR 服务（端口 8001，CPU 即可，模型加载 0.6s，约 110–126ms/句）
@@ -247,9 +256,13 @@ python -m uvicorn app.backend.asr_service:app --host 0.0.0.0 --port 8001
 
 # TTS 服务（端口 8002，需用 app/tts_service/venv313 的 python，4060 GPU fp16）
 app/tts_service/venv313/Scripts/python.exe -m uvicorn app.backend.tts_service:app --host 0.0.0.0 --port 8002
+
+# 理解与翻译（端口 8003，成员 B；规则模式即可）
+.venv\Scripts\python.exe -m uvicorn app.backend.understanding_service:app --host 127.0.0.1 --port 8003
 ```
 
-- 后端编排（8000，成员 C）：待开发；
+- 应用后端（端口 8000，成员 C）已完成：接口编排 + SQLite 历史/收藏/纠错反馈 + Web 前端（`app/frontend/`，原生 HTML/CSS/JS 无构建），详见 [app/README.md](app/README.md)；
+- 成员 A 的语音模块说明见 [app/backend/README.md](app/backend/README.md)、[docs/A_PROGRESS.md](docs/A_PROGRESS.md)；ASR 模型（133MB）与 TTS 模型（约 3.8GB）未入 Git，获取方式见 [work/model/README.md](work/model/README.md) 与 [app/backend/README.md](app/backend/README.md) 第 2 节，未下载前请先用演示模式；
 - 沪语 TTS 演示音频已生成在 [samples/tts_demo/](samples/tts_demo/)。
 
 ---

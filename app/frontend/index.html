@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f0e7">
+  <title>WuTalk 沪语通 · 沪语 × 普通话双向沟通助手</title>
+  <meta name="description" content="WuTalk 沪语通：听得懂、讲得清、有回应的沪语与普通话双向沟通助手。">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23b43b2c'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle' fill='%23fff7ea' font-family='serif'%3E沪%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" data-tab-jump="dialogue" aria-label="WuTalk 沪语通">
+        <span class="brand-seal" aria-hidden="true">沪</span>
+        <span class="brand-text">
+          <strong>WuTalk</strong>
+          <span class="brand-sub">沪语通</span>
+        </span>
+      </a>
+
+      <nav class="main-tabs" role="tablist" aria-label="主要功能">
+        <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="dialogue">对话</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="compose">普→沪表达</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="dictionary">词典 · 收藏</button>
+      </nav>
+
+      <div class="topbar-side">
+        <button type="button" class="mode-badge" id="mode-badge" title="点击重新检查服务状态">
+          <span class="mode-dot" aria-hidden="true"></span>
+          <span id="mode-text">连接中…</span>
+        </button>
+        <button type="button" class="ghost-btn only-mobile" id="sidebar-toggle" aria-label="打开会话历史">☰ 历史</button>
+      </div>
+    </header>
+
+    <div class="sidebar-scrim" id="sidebar-scrim" hidden></div>
+
+    <main class="main-area">
+      <!-- ============================== 对话 ============================== -->
+      <section class="panel-view" id="view-dialogue" data-view="dialogue" role="tabpanel" aria-label="对话">
+        <div class="chat-layout">
+          <aside class="sidebar" id="sidebar" aria-label="会话历史">
+            <button type="button" class="btn btn-primary btn-block" id="new-session-btn"><span aria-hidden="true">＋</span> 新建对话</button>
+            <h2 class="sidebar-title">会话历史</h2>
+            <ul class="session-list" id="session-list"></ul>
+            <p class="empty-hint" id="session-empty" hidden>还没有会话。开始第一句对话吧。</p>
+            <div class="sidebar-foot">
+              <p>对话自动保存在本机 SQLite。<br>切换说话人，就能一来一回地聊。</p>
+            </div>
+          </aside>
+
+          <section class="chat-column" aria-label="对话区">
+            <div class="chat-scroll" id="chat-scroll">
+              <div class="welcome" id="welcome">
+                <div class="welcome-hero">
+                  <span class="eyebrow">沪语 × 普通话 · 双向沟通助手</span>
+                  <h1>听得懂，<em>讲得清</em>，有回应。</h1>
+                  <p class="welcome-desc">对方讲上海话，这里帮你看懂意思、解释方言词、给出回应建议；你想说普通话，这里帮你换成自然的沪语，并读给对方听。</p>
+                </div>
+
+                <div class="steps">
+                  <div class="step">
+                    <span class="step-no">1</span>
+                    <div><strong>选谁在说</strong><p>「对方说沪语」或「我说普通话」</p></div>
+                  </div>
+                  <div class="step">
+                    <span class="step-no">2</span>
+                    <div><strong>录音 / 上传 / 打字</strong><p>按一下开始，再按一下结束</p></div>
+                  </div>
+                  <div class="step">
+                    <span class="step-no">3</span>
+                    <div><strong>看释义，听沪语</strong><p>点方言词看词条，点播放听合成</p></div>
+                  </div>
+                </div>
+
+                <div class="demo-note" id="demo-note" hidden>
+                  <strong>演示模式已开启</strong>
+                  <span>语音识别返回固定样例转写，沪语语音播放的是预生成示例音频；理解与翻译使用本地规则词典。用 live 模式启动即可接入真实服务。</span>
+                </div>
+
+                <div class="welcome-examples">
+                  <h2>不妨从这些句子开始</h2>
+                  <div class="example-chips" id="example-chips"></div>
+                </div>
+              </div>
+
+              <div class="turn-list" id="turn-list" aria-live="polite"></div>
+
+              <div class="pending-card" id="pending-card" hidden>
+                <span class="spinner" aria-hidden="true"></span>
+                <span id="pending-text">正在识别…</span>
+              </div>
+            </div>
+
+            <div class="composer" id="composer">
+              <div class="speaker-switch" role="group" aria-label="选择说话人">
+                <button type="button" class="speaker-btn is-active" id="speaker-other" data-speaker="other" aria-pressed="true">
+                  <span class="speaker-emoji" aria-hidden="true">🧑‍🍳</span>
+                  <span><strong>对方说沪语</strong><small>转写 · 普通话释义 · 场景理解</small></span>
+                </button>
+                <button type="button" class="speaker-btn" id="speaker-me" data-speaker="me" aria-pressed="false">
+                  <span class="speaker-emoji" aria-hidden="true">🙋</span>
+                  <span><strong>我说普通话</strong><small>转换成沪语 · 播放给对方听</small></span>
+                </button>
+              </div>
+
+              <div class="input-row">
+                <textarea id="text-input" rows="2" maxlength="500" placeholder="也可以直接把听到的沪语打在这里，例如：今朝还有豇豆炒肉伐？" aria-label="输入文字"></textarea>
+                <button type="button" class="send-btn" id="send-btn" aria-label="发送文字">发送</button>
+              </div>
+
+              <div class="composer-tools">
+                <button type="button" class="tool-btn record-btn" id="record-btn" aria-pressed="false" title="点击开始录音，再点一下停止">
+                  <span class="rec-dot" aria-hidden="true"></span><span id="record-label">点击说话</span>
+                </button>
+                <button type="button" class="tool-btn" id="upload-btn"><span aria-hidden="true">📎</span> 上传音频</button>
+                <input type="file" id="file-input" accept="audio/*,.wav,.mp3,.m4a,.webm,.ogg,.flac" hidden>
+                <label class="style-field is-dim" id="style-field" for="style-select">语气
+                  <select id="style-select">
+                    <option value="polite" selected>礼貌</option>
+                    <option value="casual">日常</option>
+                  </select>
+                </label>
+                <span class="composer-status" id="composer-status" role="status"></span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ============================== 普→沪表达 ============================== -->
+      <section class="panel-view page-view" id="view-compose" data-view="compose" role="tabpanel" aria-label="普通话转沪语表达" hidden>
+        <div class="page-head">
+          <span class="eyebrow">普通话 → 沪语</span>
+          <h1>把你想说的，换成上海话</h1>
+          <p>输入一句普通话，选择语气，生成沪语表达建议，并可以直接播放沪语语音。</p>
+        </div>
+
+        <div class="compose-grid">
+          <form class="card compose-card" id="compose-form">
+            <label class="field-label" for="compose-input">你想说的普通话</label>
+            <textarea id="compose-input" rows="4" maxlength="500" placeholder="例如：这个小笼多少钱一份？"></textarea>
+            <div class="compose-controls">
+              <div class="segmented" role="group" aria-label="语气">
+                <button type="button" class="seg-btn is-active" data-compose-style="polite">礼貌</button>
+                <button type="button" class="seg-btn" data-compose-style="casual">日常</button>
+              </div>
+              <button type="submit" class="btn btn-primary" id="compose-go">生成沪语表达</button>
+            </div>
+            <div class="example-row">
+              <span>试试：</span>
+              <button type="button" class="example-chip small" data-compose-example="这个小笼多少钱一份？">这个小笼多少钱一份？</button>
+              <button type="button" class="example-chip small" data-compose-example="来两碗牛肉面，不要放香菜。">来两碗牛肉面，不要放香菜。</button>
+              <button type="button" class="example-chip small" data-compose-example="谢谢你！">谢谢你！</button>
+            </div>
+          </form>
+
+          <div class="card result-card" id="compose-result-card" aria-live="polite" hidden></div>
+        </div>
+      </section>
+
+      <!-- ============================== 词典 · 收藏 ============================== -->
+      <section class="panel-view page-view" id="view-dictionary" data-view="dictionary" role="tabpanel" aria-label="词典与收藏" hidden>
+        <div class="page-head">
+          <span class="eyebrow">沪语词典</span>
+          <h1>查词 · 收藏 · 随时复习</h1>
+          <p>词典来自本地沪语词表。在对话里点方言词，也能看到同样的词条卡。</p>
+        </div>
+
+        <div class="dictionary-grid">
+          <div class="card">
+            <h2 class="card-title">词典检索</h2>
+            <div class="search-row">
+              <input id="dict-search-input" type="search" placeholder="搜词、释义、例句…" autocomplete="off" aria-label="搜索词典">
+              <button type="button" class="btn btn-ghost" id="dict-search-btn">搜索</button>
+            </div>
+            <p class="hint" id="dict-search-meta" style="margin-top:10px"></p>
+            <ul class="dict-results" id="dict-results"></ul>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">我的收藏 <span class="count-pill" id="fav-count">0</span></h2>
+            <div id="fav-list"></div>
+            <p class="empty-hint" id="fav-empty">在对话或词典里点「收藏」，生词就会出现在这里。</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal" id="word-modal" role="dialog" aria-modal="true" aria-labelledby="word-modal-title" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card" role="document">
+      <button type="button" class="modal-close" data-close-modal aria-label="关闭词条卡">✕</button>
+      <div id="word-modal-body"></div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack" aria-live="assertive"></div>
+  <noscript><p style="padding:24px">WuTalk 需要启用 JavaScript 才能使用。</p></noscript>
+  <script src="app.js"></script>
+</body>
+</html>
