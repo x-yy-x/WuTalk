@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import pathlib
+import time
 from urllib.parse import quote
 
 import pytest
@@ -259,6 +260,22 @@ def test_delete_session_cleans_audio(client, settings):
     assert client.get("/api/history").json()["sessions"] == []
     assert not any(uploads.iterdir()), "删除会话应同时清理上传的音频"
     assert client.delete(f"/api/history/{sid}").status_code == 404
+
+
+def test_live_tts_fails_fast_when_service_down(tmp_path):
+    """TTS 读超时很长（65s）时，连接超时仍应收紧，避免按钮空转一分钟。"""
+    s = Settings(
+        mode="live", db_path=tmp_path / "fast.db", runtime_dir=tmp_path / "runtime",
+        asr_url="http://127.0.0.1:9", b_url="http://127.0.0.1:9", tts_url="http://127.0.0.1:9",
+        tts_timeout=65.0,
+    )
+    with TestClient(create_app(s)) as c:
+        started = time.perf_counter()
+        r = c.post("/api/tts", json={"wu_text": "谢谢侬"})
+        elapsed = time.perf_counter() - started
+        assert r.status_code in {503, 504}
+        assert r.json()["error"]["code"].startswith("TTS_")
+        assert elapsed < 10.0, f"TTS 连接超时没有收紧，耗时 {elapsed:.1f}s"
 
 
 def test_live_mode_degrades_when_services_down(tmp_path):

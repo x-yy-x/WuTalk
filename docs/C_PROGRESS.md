@@ -41,21 +41,51 @@
 - `start_app.cmd`：默认演示模式；缺 `.venv` 时用 `py -3.13` 创建并安装 `app/backend/requirements-app.txt`，再启动 8000。`start_app.cmd live` 为实时模式（需先启动三个下游服务）。
 - `app/backend/requirements-app.txt`：fastapi/uvicorn/httpx/pydantic/python-dotenv/python-multipart/pytest（版本与 B 的 requirements-b 对齐，便于进程内调用 B 规则引擎）。
 
-### 6. 自动化测试（`tests/test_app.py`，10 个）
+### 6. 自动化测试（`tests/test_app.py` 11 个 + `tests/test_app_live.py` 1 个 + B 原有用例 6 个 = 18 个）
 
-覆盖：健康检查；沪语文字轮次与历史；候选词 `gang 豆` 低置信确认；multipart 音频轮次 + 原声媒体；普通话→沪语 + TTS 回写 + 历史；独立翻译；收藏/查词/纠错反馈；输入校验与路径安全；删除会话清理音频；live 模式下游不可用降级。
+覆盖：健康检查；沪语文字轮次与历史；候选词 `gang 豆` 低置信确认；multipart 音频轮次 + 原声媒体；普通话→沪语 + TTS 回写 + 历史；独立翻译；收藏/查词/纠错反馈；输入校验与路径安全；删除会话清理音频；live 模式下游不可用降级；live 替身/真 B 全链路；TTS 连接超时收紧。
 
 ## 本机验证记录
 
 - 环境：Windows，RTX 4060 Laptop 8GB；E 盘约 797GB 可用；`E:\Projects\WuTalk\.venv`（Python 3.13，应用依赖已装）。
-- 测试：`.venv\Scripts\python.exe -m pytest -q tests\test_app.py tests\test_app_live.py tests\test_b.py` → **17 passed**（应用 10 + live 联调 1 + B 原有用例 6）。
+- 测试：`.venv\Scripts\python.exe -m pytest -q tests\test_app.py tests\test_app_live.py tests\test_b.py` → **18 passed**（应用 11 + live 联调 1 + B 原有用例 6）。
 - 浏览器：用无头 Edge（1440×1000 桌面、390×844 移动）实际操作界面并截图：首页 → 示例句发送 → 词条弹窗 → 收藏 → 词典检索 → 切「我说普通话」→ 生成沪语 → 合成播放（结束后按钮复位）→ 纠正转写 → 用建议回复 → 普→沪表达 → 刷新后会话/收藏/纠错仍在 → 新建会话 → 上传音频与原声播放。全程无 console error；移动端无横向溢出。
 - live 链路：`tests/test_app_live.py` 通过 uvicorn 线程启动替身 ASR / 替身 TTS / 真正的 B 服务，经真实 HTTP 验证了 multipart 上传、`low_conf_spans` 透传、候选词确认、普通话→沪语、TTS 地址重写与 wav 代理；另用不可达地址验证了下游失败时的降级。
 
+## 真实服务联调（2026-12-22 补记）
+
+本机（RTX 4060 Laptop 8GB）已把三套服务都准备成真实可用的，并在 `live` 模式完成联调：
+
+| 服务 | 端口 | 结果 |
+| --- | --- | --- |
+| ASR（Conformer-U2pp-Wu int8） | 8001 | `work/model/model.int8.onnx`（133,299,736 字节，从 hf-mirror 下载）+ 仓内 `tokens.txt`；样本 5.9s 音频识别 88.8ms（首次）、RTF≈0.0151，转写与 A 的记录一致 |
+| 理解与翻译（成员 B，规则模式） | 8003 | `.venv` 直接启动 `understanding_service`；158 词条 / 4 场景，无 `.env` → `mode=rules` |
+| TTS（CosyVoice2-Wu-SFT，fp16） | 8002 | `venv313` + torch 2.11.0+cu126（`torch.cuda.is_available()=True`）；12 个模型文件共 3.79GB；首次加载模型 10.5–15.1s，合成 3.1–3.8s 语音约 3.9–6.1s（RTF≈1.0–1.6） |
+
+### 新机器重建 live 环境的要点（本次实际操作）
+
+- `.venv`：`pip install -r app/backend/requirements.txt`（本次装了 sherpa-onnx 2.0.4、soundfile 0.14.0、scipy 1.18.1 等）。
+- ASR 模型：按 `work/model/README.md` 从 hf-mirror 下载到 `work/model/model.int8.onnx`。
+- TTS 代码：`FunAudioLLM/CosyVoice @ c93d3dda01ae69fde8a4b2372f0e4260135599c3` 与 `Matcha-TTS @ dd9105b34bf2be2230f4aa1e4769fb586a3c824e`。本次直接下载 codeload 的 commit zip 解压到 `app/tts_service/upstream/Generation/CosyVoice` 与 `.../third_party/Matcha-TTS`（github.com 连接不稳定；`upstream/` 已 gitignore）。
+- TTS 模型：按 `app/tts_service/download_models.py` 的 12 个文件清单从 hf-mirror 下载到 `app/tts_service/pretrained_models/CosyVoice2-Wu-SFT/`（共 3.79GB，已 gitignore）。
+- `venv313`：`py -3.13 -m venv --system-site-packages app/tts_service/venv313`，然后：
+  - `torch==2.11.0+cu126`、`torchaudio==2.11.0+cu126`（PyTorch cu126 索引；本机经系统代理下载大轮子会卡，最终用 curl 断点/分段下载到 `E:\DevCache\wutalk_wheels` 并校验 sha256 后本地安装）；
+  - A 的依赖清单：`transformers==4.51.3 diffusers==0.29.0 conformer==0.3.2 einops hyperpyyaml==1.2.2 omegaconf==2.3.0 inflect==7.3.1 modelscope librosa==0.10.2 ruamel.yaml==0.18.6 hydra-core==1.3.2 lightning==2.2.4 gdown wget pyworld rich==13.7.1`；
+  - 另外补齐（新 venv 无 system-site 包）：`fastapi==0.115.12 uvicorn==0.34.3`、`onnxruntime 1.32.0`、`x-transformers==2.11.24`、`openai-whisper 20250625`（旧 pin 20231117 在 py3.13 构建失败）、`tiktoken`、`matplotlib 3.11.2`、`pyarrow 27.0.0`、`pandas 3.1.2`、`numpy 2.5.5`、`soundfile` 及 torch 的基础依赖（filelock/typing-extensions/sympy/networkx/jinja2/fsspec）。
+- 启动：`venv313\Scripts\python.exe -m uvicorn app.backend.tts_service:app --host 127.0.0.1 --port 8002`（建议 `PYTHONIOENCODING=utf-8`）；`start_app.cmd live` 启动 8000。
+
+### 联调结果
+
+- `GET /api/health`（live）→ asr/understanding/tts 三项 `reachable=true`。
+- 通过 8000 上传 `samples/tts_demo/food.wav`（真实音频）→ 真 ASR「阿姨今朝还有缸头炒肉伐」→ B 规则释义「阿姨今天还有缸头炒肉吗」；0.7s 内完成首轮。
+- 「我说普通话：这个小笼多少钱一份？」→ 真 B 翻译「请问，搿个小笼几钿一份？」（0.1s）。
+- `POST /api/tts` → 真 CosyVoice 返回 `tts_2dd53b0b28.wav`，3.12s 音频，`timing_ms=3890.6`，`/api/tts/files/...` 走 8000 代理取回 149,804 字节 RIFF wav；音频地址回写历史。浏览器 live 模式下实测点「合成并播放沪语」：4.1s 合成 3.4s 音频并自动播放成功；截图 `docs/screenshots/app-live.png`。
+- 联调中发现并修复：live 模式 TTS 读超时 65s，下游未启动时 connect 会等满 65s → LiveProvider 把 connect 超时收紧到 ≤3s、health 探测 0.8s；新增 `test_live_tts_fails_fast_when_service_down`（全套 18 passed）。
+- 说明：真实 ASR 把「豇豆」识别为「缸头」是模型误差（A 的记录里回环也有类似错字），B 因此没命中食堂场景；系统如实展示模型未提供声学置信度，源文本可纠错，不归因于编排。
+
 ## 仍未完成 / 依赖外部资源
 
-- **真实 ASR**：缺 `work/model/model.int8.onnx`（133MB，gitignore）。下载方式见 `work/model/README.md`；A 的 `requirements.txt` 还需装进运行环境（`.venv\Scripts\python.exe -m pip install -r app\backend\requirements.txt`）。
-- **真实 TTS**：缺 `app/tts_service/pretrained_models/CosyVoice2-Wu-SFT`（约 3.8GB）、upstream CosyVoice 代码与 `venv313` 环境（均 gitignore，按 `app/backend/README.md` 第 2 节重建）。
-- **LLM 增强**：仓库根目录无 `.env`，B 走规则模式（`mode=rules`）。要 LLM 参与，按 `docs/B_PROGRESS.md` 配置 `WUTALK_LLM_BASE_URL` 等（云端 B 未实测）或准备本地 Qwen + llama.cpp。
-- 以上模型到位后：按 `docs/C_PROGRESS.md` 上方启动三个服务，再 `start_app.cmd live` 做一次真实音频的端到端联调；目前演示模式（mock）全流程可用。
-- 可选项：UC-06 摘要/待办、TTS 缓存、会话搜索、导出。
+- **LLM 增强**：仓库根目录无 `.env`，B 仍为规则模式（`mode=rules`）。要 LLM 参与，按 `docs/B_PROGRESS.md` 配置 `WUTALK_LLM_BASE_URL` 等（云端 B 未实测）或准备本地 Qwen + llama.cpp。
+- 真实 ASR 的 `confidence`/`low_conf_spans` 仍为空（A 的导出不暴露 log-prob），界面按「模型未提供」展示。
+- 可选项：UC-06 摘要/待办、TTS 缓存去重、会话搜索、导出；对话录音的流式逐字识别为 UC 非目标。
+- 模型与 venv 均未入 Git（.gitignore），新机器按上面的要点重建即可。

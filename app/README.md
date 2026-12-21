@@ -52,7 +52,7 @@ start_app.cmd
 | 普→沪表达 | 独立工具页：普通话文本 + 礼貌/日常语气 → 沪语表达、说明、置信度、依据；可合成播放、复制。不写入会话历史。 |
 | 词典 · 收藏 | 本地沪语词典 158 条，可按词/释义/例句/读音搜索；词条卡收藏/取消；收藏列表持久化在 SQLite。 |
 
-> 演示模式截图（1440×1000）：`docs/screenshots/app-dialog.png`、`app-word-card.png`、`app-dictionary.png`、`app-compose.png`。
+> 截图（1440×1000）：`docs/screenshots/app-dialog.png`、`app-word-card.png`、`app-dictionary.png`、`app-compose.png` 为演示模式；`app-live.png` 为 live 模式（真实 ASR / B / CosyVoice TTS）下的实际运行画面。
 
 ## 两种运行模式
 
@@ -75,8 +75,8 @@ start_app.cmd
 
 - 三个服务与 8000 的地址都可以用环境变量覆盖（见下表），默认都是 `127.0.0.1`。
 - 下游失败不会让整轮请求 500：能保留的块照常返回，失败块为 `null`，顶层 `error = {code, message, stage}`；校验类错误返回 4xx JSON `{error:{code,message}}`。
-- 超时：ASR 30s、理解/翻译 10s（沿 B 的建议）、TTS 65s（A 实测 3.8–5.6s 语音需 9–12s 合成），音频大小上限 20MB。都可用环境变量调整。
-- 演示模式与实时模式的下游接口约定完全一致；本机未安装模型时也能用 `mock` 走通全部页面。真实 ASR/TTS 的 live 联调仍待下载模型后进行。
+- 超时：ASR 30s、理解/翻译 10s（沿 B 的建议）、TTS 65s，音频大小上限 20MB。都可用环境变量调整。**连接超时单独收紧到 ≤3s**（health 探测 0.8s）：下游没启动时快速失败并在卡片内提示，不会让按钮空等整个读超时。
+- 演示模式与实时模式的下游接口约定完全一致；本机（2026-12-22）已下载 ASR/TTS 模型并搭好 `venv313`，**live 全链路已实测通过**：上传 `samples/tts_demo/food.wav` → 真 ASR「阿姨今朝还有缸头炒肉伐」→ B 释义；「我说普通话」→ 真 B 翻译「请问，搿个小笼几钿一份？」→ CosyVoice 真合成 3.12s 沪语 wav（约 3.9s）。无模型环境仍可用 `mock` 走通全部页面。详见 `docs/C_PROGRESS.md` 的「真实服务联调」。
 
 ## 环境变量
 
@@ -156,9 +156,9 @@ start_app.cmd
 .\.venv\Scripts\python.exe -m pytest -q tests\test_app.py tests\test_app_live.py tests\test_b.py
 ```
 
-- `tests/test_app.py`（10 个）：演示模式健康检查；文字/音频对话；候选词确认；普通话→沪语 + TTS 落库；独立翻译；收藏/查词/纠错；输入校验；删除会话清理音频；live 模式下游不可用时的降级。
+- `tests/test_app.py`（11 个）：演示模式健康检查；文字/音频对话；候选词确认；普通话→沪语 + TTS 落库；独立翻译；收藏/查词/纠错；输入校验；删除会话清理音频；live 模式下游不可用时的降级；TTS 连接超时收紧（长读超时下仍快速失败）。
 - `tests/test_app_live.py`（1 个）：用本地替身 ASR/TTS 服务 + 真实的 B 规则服务，经真实 HTTP 走 live 链路（multipart 上传、`low_conf_spans` 透传与 `needs_confirmation`、B 的 `asr.mandarin` 合并、`cmn2wu` 翻译、TTS 地址重写与 wav 代理）。
-- `tests/test_b.py`（6 个，成员 B 原有）：确认应用层没有破坏 B 的模块。合计 17 个通过。
+- `tests/test_b.py`（6 个，成员 B 原有）：确认应用层没有破坏 B 的模块。合计 18 个通过。
 
 ## 前端实现说明
 
@@ -170,8 +170,9 @@ start_app.cmd
 
 ## 已知限制 / 后续
 
-- 演示模式的 ASR 文本与 TTS 音频是固定样例，不代表当前说话/当前输入；界面上已有明确标注。真实语音效果需要 live 模式与模型文件。
-- ASR 的 `confidence` 仍为 `null`、`low_conf_spans` 为空（成员 A 模型导出的现状），界面显示「模型未提供」，不伪造数值。
+- 演示模式的 ASR 文本与 TTS 音频是固定样例，不代表当前说话/当前输入；界面上已有明确标注。真实语音效果需要 live 模式与模型文件（本机现已就绪）。
+- ASR 的 `confidence` 仍为 `null`、`low_conf_spans` 为空（成员 A 模型导出的现状），界面显示「模型未提供」，不伪造数值。真实识别也会有误差：如 `samples/tts_demo/food.wav` 中的「豇豆」被识别成「缸头」，因此 B 没有命中食堂场景——这是模型效果，不是编排问题；源文本会原样保留供纠错。
+- B 的 LLM 增强尚未配置（`.env` 缺失 → `mode=rules`），释义/翻译为规则结果。
 - 未做真正的流式逐字识别、说话人分离、多用户并发压测；按 UC 规格为非目标。
-- 真实 TTS 合成较慢（约 10 秒/句）且当前机器尚未准备模型；live 模式下若 8002 未启动，界面会在对应卡片提示失败并保留文字。
+- 真实 TTS 有一定耗时：本机实测已加载模型后，3.1–3.8s 语音合成约 3.9–6.1s（RTF≈1.0–1.6），首次加载模型另需 10–15s；live 模式下若 8002 未启动，界面会在对应卡片提示失败并保留文字。
 - 可选扩展：本地 TTS 缓存去重、对话摘要/待办（UC-06）、会话搜索、导出等。

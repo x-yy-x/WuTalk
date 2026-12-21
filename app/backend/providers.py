@@ -109,7 +109,9 @@ class LiveProvider:
         prefix = _PREFIX[stage]
         base = url.split("/api/", 1)[0]
         try:
-            async with httpx.AsyncClient(trust_env=False, timeout=timeout) as client:
+            # 连接超时单独收紧：下游没启动时尽快失败，而不是让用户等满整个读超时（例如 TTS 65s）。
+            http_timeout = httpx.Timeout(timeout, connect=min(3.0, float(timeout)))
+            async with httpx.AsyncClient(trust_env=False, timeout=http_timeout) as client:
                 response = await client.request(method, url, **kwargs)
         except httpx.TimeoutException as exc:
             raise ProviderError(
@@ -200,7 +202,7 @@ class LiveProvider:
 
     async def tts_file(self, name: str) -> tuple[bytes, str]:
         try:
-            async with httpx.AsyncClient(trust_env=False, timeout=30) as client:
+            async with httpx.AsyncClient(trust_env=False, timeout=httpx.Timeout(30.0, connect=3.0)) as client:
                 response = await client.get(f"{self.tts_url}/api/tts/files/{quote(name)}")
         except httpx.HTTPError as exc:
             raise ProviderError(
@@ -216,7 +218,7 @@ class LiveProvider:
     @staticmethod
     async def _probe(base_url: str, keys: tuple[str, ...]) -> dict:
         try:
-            async with httpx.AsyncClient(trust_env=False, timeout=1.5) as client:
+            async with httpx.AsyncClient(trust_env=False, timeout=httpx.Timeout(1.5, connect=0.8)) as client:
                 response = await client.get(base_url.rstrip("/") + "/health")
             try:
                 data = response.json()

@@ -1127,9 +1127,18 @@
 
     $('#mode-badge').addEventListener('click', async () => {
       await refreshHealth();
-      if (!state.health) toast('仍然无法连接应用服务，请确认 8000 端口。', 'error');
-      else if (state.mode === 'mock') toast('当前是演示模式（mock）：语音为模拟数据，理解与翻译走本地规则。', 'info');
-      else toast('当前是实时模式（live），正在调用真实服务。', 'info');
+      if (!state.health) {
+        toast('仍然无法连接应用服务，请确认 8000 端口。', 'error');
+      } else if (state.mode === 'mock') {
+        toast('当前是演示模式（mock）：语音为模拟数据，理解与翻译走本地规则。', 'info');
+      } else {
+        const names = { asr: '语音识别', understanding: '理解/翻译', tts: '语音合成' };
+        const down = Object.entries(state.health.services || {})
+          .filter(([, svc]) => svc && svc.reachable === false)
+          .map(([key]) => names[key] || key);
+        if (down.length) toast(`实时模式：${down.join('、')}暂不可用，其余模块仍可使用。`, 'warn');
+        else toast('当前是实时模式（live），三个下游服务均在线。', 'success');
+      }
     });
     $('#sidebar-toggle').addEventListener('click', () => {
       const sidebar = $('#sidebar');

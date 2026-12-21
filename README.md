@@ -263,6 +263,7 @@ app/tts_service/venv313/Scripts/python.exe -m uvicorn app.backend.tts_service:ap
 
 - 应用后端（端口 8000，成员 C）已完成：接口编排 + SQLite 历史/收藏/纠错反馈 + Web 前端（`app/frontend/`，原生 HTML/CSS/JS 无构建），详见 [app/README.md](app/README.md)；
 - 成员 A 的语音模块说明见 [app/backend/README.md](app/backend/README.md)、[docs/A_PROGRESS.md](docs/A_PROGRESS.md)；ASR 模型（133MB）与 TTS 模型（约 3.8GB）未入 Git，获取方式见 [work/model/README.md](work/model/README.md) 与 [app/backend/README.md](app/backend/README.md) 第 2 节，未下载前请先用演示模式；
+- 2026-12-22 补记：本机已下载 ASR/TTS 模型、搭好 `venv313` 并**跑通 live 全链路**（真实 ASR → B 理解/翻译 → CosyVoice TTS），新机器重建步骤与实测数据见 [docs/C_PROGRESS.md](docs/C_PROGRESS.md) 的「真实服务联调」；
 - 沪语 TTS 演示音频已生成在 [samples/tts_demo/](samples/tts_demo/)。
 
 ---
