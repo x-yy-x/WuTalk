@@ -2,9 +2,11 @@
 """ASR engine wrapper around the released WenetSpeech-Wu Conformer-U2pp-Wu
 (sherpa-onnx int8 CTC export). CPU inference, ~110-130 ms per utterance."""
 import io
+import logging
 import os
 import subprocess
 import tempfile
+import threading
 import time
 
 import numpy as np
@@ -16,6 +18,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DEFAULT_MODEL = os.path.join(ROOT, "work", "model", "model.int8.onnx")
 DEFAULT_TOKENS = os.path.join(ROOT, "work", "model", "tokens.txt")
 SAMPLE_RATE = 16000
+
+logger = logging.getLogger(__name__)
 
 
 def _read_audio_bytes(data: bytes):
@@ -88,6 +92,9 @@ class ASREngine:
         self.num_threads = int(os.environ.get("WUTALK_ASR_THREADS", num_threads))
         self._rec = None
         self.model_load_ms = None
+        self._confidence_scorer = None
+        self._confidence_lock = threading.Lock()
+        self._confidence_disabled = False
 
     def _ensure(self):
         if self._rec is None:
@@ -109,6 +116,27 @@ class ASREngine:
             )
             self.model_load_ms = round((time.perf_counter() - t0) * 1000, 1)
         return self._rec
+
+    def _score_confidence(self, samples, tokens, text):
+        """Second pass: CTC forced alignment on the ONNX logits -> token posteriors.
+
+        sherpa-onnx's Wenet CTC export does not populate ys_log_probs, so we use
+        onnxruntime + the same model file. Any failure keeps confidence=None / [].
+        """
+        if self._confidence_disabled:
+            return None
+        try:
+            with self._confidence_lock:
+                if self._confidence_scorer is None:
+                    from .asr_confidence import CtcConfidenceScorer
+
+                    self._confidence_scorer = CtcConfidenceScorer(self.model_path, self.tokens_path)
+                scorer = self._confidence_scorer
+            return scorer.score(samples, tokens, text)
+        except Exception:  # noqa: BLE001 - confidence is best-effort, never break ASR
+            logger.warning("ASR confidence scoring unavailable; keeping confidence=null", exc_info=True)
+            self._confidence_disabled = True
+            return None
 
     def recognize(self, audio_bytes: bytes, include_mandarin: bool = True) -> dict:
         """Recognize audio bytes and return the `asr` block of the API schema."""
@@ -133,6 +161,11 @@ class ASREngine:
             "rtf": round(elapsed_ms / 1000.0 / duration, 4) if duration > 0 else None,
             "tokens": tokens,
         }
+        scored = self._score_confidence(samples, tokens, text)
+        if scored:
+            if scored.get("confidence") is not None:
+                asr["confidence"] = scored["confidence"]
+            asr["low_conf_spans"] = scored.get("low_conf_spans") or []
         if include_mandarin:
             asr["mandarin"] = wu_to_mandarin(text)
         return asr

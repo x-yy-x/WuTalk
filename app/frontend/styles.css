@@ -590,6 +590,14 @@ button:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visib
 .evidence-ref { border: 1px solid var(--line-strong); background: var(--card); color: var(--ink-mute); border-radius: 999px; padding: 1px 8px; font: inherit; font-size: 11px; cursor: pointer; white-space: nowrap; }
 .evidence-ref:hover { border-color: var(--vermilion); color: var(--vermilion-deep); }
 .summary-note { margin: 0; }
+
+/* 低置信片段（声学 token 后验） */
+.term-link.lowconf { background: #fff2d9; border-bottom-color: #c5922f; color: #7a5310; }
+.lowconf-token { display: inline; background: #fff2d9; color: #7a5310; border-bottom: 2px dotted #c5922f; border-radius: 4px; padding: 0 2px; }
+.lowconf-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font-size: 11.5px; color: #7a5310; }
+.lowconf-title { font-weight: 700; }
+.lowconf-pill { background: #fff2d9; border: 1px solid #eed29d; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+.lowconf-hint { color: var(--ink-mute); }
 .turn.flash .bubble, .turn.flash .result-block, .turn.flash .understanding-block { box-shadow: 0 0 0 3px rgba(180, 59, 44, .35), var(--shadow); transition: box-shadow .25s; }
 
 /* ============================== 响应式 ============================== */

@@ -45,6 +45,7 @@ start_app.cmd
 | 录音 / 上传 / 文字 | 点击说话（MediaRecorder，再点一下停止并发送，最长 60 秒）；上传 wav/mp3/m4a/webm/ogg 等音频（≤20MB）；文字直接输入回车发送。输入区可切换「礼貌 / 日常」语气（对普→沪生效）。 |
 | 方言词条卡 | 转写中命中的方言词带下划线，点击（或点词条 chip）弹出词条卡：释义、读音、例句、使用场景、易混淆词、置信度、依据；可收藏。 |
 | 场景理解卡 | 场景徽章（食堂点餐 / 社区服务 / 家庭交流 / 日常交流）、意图、关键实体（菜品/食材/数量/价格）、词条证据、理解置信度；`needs_confirmation` 时高亮提示先确认。 |
+| 声学置信度 | 转写显示 `声学置信度：92%`；低于阈值（默认 0.40）的 token 在转写中琥珀色高亮，并列出「低置信片段 是 · 30% / 咾 · 39%…」提示行，请用户核对或确认；这些 spans 原样传给 B，会触发 `needs_confirmation`（先确认原话再翻译/合成 TTS）。 |
 | 建议回应 | 「用这句话回复 →」会把建议回应填进输入框并切到「我说普通话」，一键生成沪语表达。 |
 | 沪语 TTS | 合成按钮在有结果后才出现；合成中显示进度，成功后自动播放并给出下载 WAV；失败时在卡片内提示并保留文字。`needs_confirmation` 为真时按钮禁用，必须先确认原话。 |
 | 纠错转写 | 对方轮次可「✎ 纠正转写」：保存为反馈并回写该轮 `corrected_text`，后续上下文使用纠正后的文本（原始 `text` 保留）。 |
@@ -56,7 +57,7 @@ start_app.cmd
 | 词典 · 收藏 | 本地沪语词典 158 条，可按词/释义/例句/读音搜索；词条卡收藏/取消；收藏列表持久化在 SQLite。 |
 | TTS 缓存 | 相同（语气, 文本）的沪语合成只真正调用一次 TTS；结果地址写入 SQLite `tts_cache`，跨重启复用（`/api/tts` 返回 `cached: true`）。本机 live 实测：首次 6.44s，重复请求 0.00s。 |
 
-> 截图（1440×1000）：`docs/screenshots/app-dialog.png`、`app-word-card.png`、`app-dictionary.png`、`app-compose.png` 为演示模式；`app-live.png` 为 live 模式（真实 ASR / B / CosyVoice TTS）下的实际运行画面；`app-live-llm.png` 为接入本地 Qwen 后（结果标签「LLM 生成」）的实际画面；`app-summary.png` 为 LLM 对话小结面板。
+> 截图（1440×1000）：`docs/screenshots/app-dialog.png`、`app-word-card.png`、`app-dictionary.png`、`app-compose.png` 为演示模式；`app-live.png` 为 live 模式（真实 ASR / B / CosyVoice TTS）下的实际运行画面；`app-live-llm.png` 为接入本地 Qwen 后（结果标签「LLM 生成」）的实际画面；`app-summary.png` 为 LLM 对话小结面板；`app-confidence.png` 为声学置信度与低置信片段高亮的实际画面。
 
 ## 两种运行模式
 
@@ -132,7 +133,7 @@ start_app.cmd
   "request_id": "…", "turn_id": "t_…", "session_id": "s_…", "seq": 1,
   "input_type": "audio | text", "speaker": "other | me",
   "text": "本轮文本（audio 时为转写结果）",
-  "asr": { "dialect_text": "…", "mandarin": "…", "confidence": null, "low_conf_spans": [], "…": "…" },
+  "asr": { "dialect_text": "…", "mandarin": "…", "confidence": 0.92, "low_conf_spans": [{"term": "咾", "confidence": 0.39}], "…": "…" },
   "understanding": { "scene": "cafeteria_ordering", "intent": "询问菜品", "entities": {}, "explanations": [],
                      "suggested_response": "…", "needs_confirmation": false, "confidence": "medium", "evidence": [], "timing_ms": 1 },
   "generation": { "wu_text": "…", "style": "polite", "note": "…", "tts_audio_url": null,
@@ -144,6 +145,7 @@ start_app.cmd
 ```
 
 - **对方说沪语（other）**：音频 → A `/api/asr`；把 `asr.dialect_text`、最近 4 轮历史、`asr.low_conf_spans` 传给 B `/api/understand`；把 B 返回的 `asr.mandarin` 合并进已有 `asr`，`understanding` 原样保留（含 `needs_confirmation`、`explanations` 的 evidence/confidence）。文字输入的沪语会补一个轻量 `asr` 块（`source: "text_input"`），以便统一读取普通话释义。
+- **声学置信度（C 补充）**：`asr.confidence` 为 0..1 的 token 后验均值，`asr.low_conf_spans` 形如 `[{"term":"咾","confidence":0.39}]`（连续低后验 token 合并，默认阈值 0.40，`WUTALK_ASR_LOW_CONF` 可调）。由 `app/backend/asr_confidence.py` 在同一 `model.int8.onnx` 上二次计算（onnxruntime `log_probs` + kaldi-native-fbank 特征 + CTC Viterbi 强制对齐 sherpa 的 tokens）；失败/超长音频自动退回 `confidence:null` / 空列表，不影响转写。**它是模型后验，不代表正确率**：模型可能高置信地写错字（如真实样本把「豇豆」识别成「缸头」，`confidence` 0.93 且没有低置信片段）。
 - **我说普通话（me）**：音频 → A `/api/asr` 得到文本；B `/api/translate`（`direction: cmn2wu, style`）→ `generation.wu_text/style/note`。TTS 不在这一请求里自动触发，而由前端在用户点「合成并播放」时调用 `/api/tts`（因为真实 TTS 需 9–12 秒）；`/api/tts` 成功后会把 `tts_audio_url` 写回该轮。
 - **失败降级**：任意下游失败只把对应块置 `null` 并填 `error`，已得到的 ASR 转写仍会入库、仍可看与纠正。ASR 整体失败/空转写时不创建轮次，直接返回带 `error` 的响应（HTTP 200），前端 toast 提示。
 - **待确认**：`needs_confirmation=true` 时前端显示黄色警示并禁用 TTS 合成按钮；服务端 `/api/tts` 仍可独立对任意文本合成（该标记是交互约束，不是安全边界）。
@@ -159,12 +161,13 @@ start_app.cmd
 ## 测试
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q tests\test_app.py tests\test_app_live.py tests\test_b.py
+.\.venv\Scripts\python.exe -m pytest -q tests\test_app.py tests\test_app_live.py tests\test_b.py tests\test_asr_confidence.py
 ```
 
 - `tests/test_app.py`（13 个）：演示模式健康检查；文字/音频对话；候选词确认；普通话→沪语 + TTS 落库；独立翻译；收藏/查词/纠错；输入校验；删除会话清理音频；live 模式下游不可用时的降级；TTS 连接超时收紧；**会话搜索（跨轮次正文 / 通配符转义）+ 导出 MD/JSON + 小结规则兜底**；**TTS 缓存去重（同文本/不同语气/跨重启）**。
 - `tests/test_app_live.py`（1 个）：用本地替身 ASR/TTS 服务 + 真实的 B 规则服务，经真实 HTTP 走 live 链路（multipart 上传、`low_conf_spans` 透传与 `needs_confirmation`、B 的 `asr.mandarin` 合并、`cmn2wu` 翻译、TTS 地址重写与 wav 代理、缓存命中不重复调用 TTS、`/api/summary` 与导出）。
-- `tests/test_b.py`（6 个，成员 B 原有）：确认应用层没有破坏 B 的模块。合计 20 个通过。
+- `tests/test_b.py`（6 个，成员 B 原有）：确认应用层没有破坏 B 的模块。
+- `tests/test_asr_confidence.py`（5 个）：合成 logits 验证 CTC Viterbi 强制对齐（含 argmax 与 sherpa tokens 不一致的情形）、低置信 span 合并与阈值、未知 token/超长音频降级；有 `work/model/model.int8.onnx` 时再跑真实模型测试（缺模型自动 skip）。合计 **25 个通过**。
 
 ## 前端实现说明
 
@@ -177,7 +180,7 @@ start_app.cmd
 ## 已知限制 / 后续
 
 - 演示模式的 ASR 文本与 TTS 音频是固定样例，不代表当前说话/当前输入；界面上已有明确标注。真实语音效果需要 live 模式与模型文件（本机现已就绪）。
-- ASR 的 `confidence` 仍为 `null`、`low_conf_spans` 为空（成员 A 模型导出的现状），界面显示「模型未提供」，不伪造数值。真实识别也会有误差：如 `samples/tts_demo/food.wav` 中的「豇豆」被识别成「缸头」，因此 B 没有命中食堂场景——这是模型效果，不是编排问题；源文本会原样保留供纠错。
+- ASR 声学置信度已补：`app/backend/asr_confidence.py` 用同一 ONNX 的 `log_probs` 做 CTC 对齐（默认阈值 0.40）。**置信度是模型后验、不等于正确率**：真实样本 `samples/tts_demo/food.wav` 把「豇豆」识别成「缸头」时 `confidence≈0.93` 且无低置信片段，B 因此未命中食堂场景——这是模型效果，不是编排问题；源文本可纠正。极少数长句边界 token 与 sherpa 的 argmax 有差异时仍用强制对齐给出该 token 的后验。
 - B 的 LLM 增强已在本机通过**本地 Qwen2.5-3B-Instruct q4_k_m + llama.cpp Vulkan** 接入（B 的 `start_b.cmd`，`mode=llm`，与 TTS 同驻 8GB 显存实测 used≈4.96GB；详见 `docs/C_PROGRESS.md` 的「LLM 增强」）。换机器需准备 `E:\Projects` 下的 `llama-runtime`、Qwen GGUF、`.venv-b`，或在 `.env` 配云端 API；未配置时 B 自动回退规则模式（`mode=rules`）。
 - LLM 也不是万能的：如实测中真实 ASR 把「豇豆」识别成「缸头」时，即便 `mode=llm` 仍只给出 general 场景与通用回应；低置信候选（如 `gang 豆`）按规则跳过 LLM 并走确认。
 - 未做真正的流式逐字识别、说话人分离、多用户并发压测；按 UC 规格为非目标。

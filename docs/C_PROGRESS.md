@@ -48,7 +48,7 @@
 ## 本机验证记录
 
 - 环境：Windows，RTX 4060 Laptop 8GB；E 盘约 797GB 可用；`E:\Projects\WuTalk\.venv`（Python 3.13，应用依赖已装）。
-- 测试：`.venv\Scripts\python.exe -m pytest -q tests\test_app.py tests\test_app_live.py tests\test_b.py` → **20 passed**（应用 13 + live 联调 1 + B 原有用例 6）。
+- 测试：`.venv\Scripts\python.exe -m pytest -q tests\test_app.py tests\test_app_live.py tests\test_b.py tests\test_asr_confidence.py` → **25 passed**（应用 13 + live 联调 1 + B 原有用例 6 + ASR 置信度 5）。
 - 浏览器：用无头 Edge（1440×1000 桌面、390×844 移动）实际操作界面并截图：首页 → 示例句发送 → 词条弹窗 → 收藏 → 词典检索 → 切「我说普通话」→ 生成沪语 → 合成播放（结束后按钮复位）→ 纠正转写 → 用建议回复 → 普→沪表达 → 刷新后会话/收藏/纠错仍在 → 新建会话 → 上传音频与原声播放。全程无 console error；移动端无横向溢出。
 - live 链路：`tests/test_app_live.py` 通过 uvicorn 线程启动替身 ASR / 替身 TTS / 真正的 B 服务，经真实 HTTP 验证了 multipart 上传、`low_conf_spans` 透传、候选词确认、普通话→沪语、TTS 地址重写与 wav 代理；另用不可达地址验证了下游失败时的降级。
 
@@ -80,8 +80,8 @@
 - 通过 8000 上传 `samples/tts_demo/food.wav`（真实音频）→ 真 ASR「阿姨今朝还有缸头炒肉伐」→ B 规则释义「阿姨今天还有缸头炒肉吗」；0.7s 内完成首轮。
 - 「我说普通话：这个小笼多少钱一份？」→ 真 B 翻译「请问，搿个小笼几钿一份？」（0.1s）。
 - `POST /api/tts` → 真 CosyVoice 返回 `tts_2dd53b0b28.wav`，3.12s 音频，`timing_ms=3890.6`，`/api/tts/files/...` 走 8000 代理取回 149,804 字节 RIFF wav；音频地址回写历史。浏览器 live 模式下实测点「合成并播放沪语」：4.1s 合成 3.4s 音频并自动播放成功；截图 `docs/screenshots/app-live.png`。
-- 联调中发现并修复：live 模式 TTS 读超时 65s，下游未启动时 connect 会等满 65s → LiveProvider 把 connect 超时收紧到 ≤3s、health 探测 0.8s；新增 `test_live_tts_fails_fast_when_service_down`（当时全套 18 passed，收尾后 20 passed）。
-- 说明：真实 ASR 把「豇豆」识别为「缸头」是模型误差（A 的记录里回环也有类似错字），B 因此没命中食堂场景；系统如实展示模型未提供声学置信度，源文本可纠错，不归因于编排。
+- 联调中发现并修复：live 模式 TTS 读超时 65s，下游未启动时 connect 会等满 65s → LiveProvider 把 connect 超时收紧到 ≤3s、health 探测 0.8s；新增 `test_live_tts_fails_fast_when_service_down`（当时全套 18 passed，最终 25 passed）。
+- 说明：真实 ASR 把「豇豆」识别为「缸头」是模型误差（A 的记录里回环也有类似错字），B 因此没命中食堂场景；当时声学置信度尚未实现（后由 C 补上，见下文「ASR 声学置信度」），源文本可纠错，不归因于编排。
 
 ## LLM 增强（2026-12-22 补记）
 
@@ -110,12 +110,23 @@
 - **TTS 缓存去重**：SQLite 新表 `tts_cache(cache_key = sha256(style+"\n"+wu_text), wu_text, style, result_json, created_at)`；`/api/tts` 命中即返回原 `tts_audio_url` 并带 `cached: true`，不再调用 TTS；不同语气/文本为不同键。live 实测：首次合成 4.28s 音频 6.44s，第二次请求 0.00s（cached=true）。
 - **会话搜索**：`GET /api/history?q=` 按标题或任意轮次正文匹配（LIKE，转义 `%` `_` `\`）；前端侧栏搜索框 250ms 防抖。测试覆盖跨轮次正文命中、无结果、通配符按字面匹配。
 - **导出**：`GET /api/history/{session_id}/export?format=md|json`（附件下载）；Markdown 含原文/纠正后/普通话释义/场景意图/关键信息/方言词语/建议回应/沪语表达/TTS 地址，JSON 为 `{exported_at, session, turns}`（含完整结构化数据）。前端侧栏有「导出 MD」「JSON」按钮，随当前会话启用/禁用。
-- 测试：新增 `test_session_search_export_and_summary`、`test_tts_cache_dedupe`，并在 live 替身测试里加入缓存命中不重复调 TTS、`/api/summary` 与导出断言；全套 **20 passed**（应用 13 + live 1 + B 6）。浏览器实测搜索、小结、依据回跳、导出链接，均无 console error；截图 `docs/screenshots/app-summary.png`。
+- 测试：新增 `test_session_search_export_and_summary`、`test_tts_cache_dedupe`，并在 live 替身测试里加入缓存命中不重复调 TTS、`/api/summary` 与导出断言；当时全套 20 passed（加置信度测试后 **25 passed**）。浏览器实测搜索、小结、依据回跳、导出链接，均无 console error；截图 `docs/screenshots/app-summary.png`。
+
+## ASR 声学置信度与低置信片段（2026-12-22 第三批）
+
+- 背景：sherpa-onnx 2.0.4 的 `OfflineRecognitionResult` 有 `ys_log_probs` 字段，但在 Wenet CTC 导出中为空；模型 ONNX 本身输出 `log_probs [N,T,5949]`。
+- 新增 `app/backend/asr_confidence.py`：`kaldi-native-fbank` 按 sherpa 的 `FeatureExtractorConfig` 复算 80 维 fbank（16k、low_freq=20、high_freq=7600（=-400 等价）、dither=0、snip_edges=False、normalize_samples=True→波形×32768、povey 窗）→ `onnxruntime` CPU 跑同一个 `model.int8.onnx` 取 `log_probs` → 对 sherpa 输出的 token 序列做 **CTC Viterbi 强制对齐** → 每个 token 对齐帧上的最大后验概率。
+- 输出：`asr.confidence` = 对齐 token 后验均值（0..1，四位小数）；`asr.low_conf_spans` = 连续低于阈值的 token 合并（`term` + 取最小的 `confidence`，最多 12 个），默认阈值 **0.40**，`WUTALK_ASR_LOW_CONF` 可调。空 tokens / 失败 / 超长音频（>8000 fbank 帧，约 80s）安全返回 `confidence=null / low_conf_spans=[]`，绝不影响 sherpa 转写。
+- 验证：6 个样本的 greedy decode 复算与 sherpa tokens 4 个完全一致，2 个长句有边界差异（因此用强制对齐而非 argmax 对比）；合成 logits 测试验证对齐与 span 合并；真实模型测试用噪声样本（`tests/test_asr_confidence.py`，缺模型时 skip）。29 个样本 / 808 tokens 校准：后验均值 0.891，低于 0.40 约 4.6%，低于 0.60 约 11%（太激进，不采用）。
+- 真实联调：`food.wav` →「阿姨今朝还有缸头炒肉伐」、`confidence=0.9317`、`low_conf_spans=[]`（模型对错字“缸头”很自信——置信度不等于正确性）；噪声样本 → `confidence=0.921`、`low_conf_spans=[{是,0.3019},{咾,0.3929},{哪,0.0557}]`，B 的 `needs_confirmation=true`、`suggested_response="请确认“是”这部分原话。"`、置信度 `low` 并跳过 LLM（`mode=rules`）。ASR 每句多一次 onnxruntime 推理（约 74–157ms CPU）用于置信度（首个请求还会初始化 ORT session）。
+- 前端：`声学置信度：92%` 百分比显示；低置信 token 在转写里琥珀色高亮（若同时是词条仍可点击）；bubble 内增加「低置信片段 是 · 30% / 咾 · 39% / 哪 · 6%」提示行 +「请核对原话或向对方确认」。B 仍输出黄色待确认 alert、相关词条置信度 low、`needs_confirmation` 时禁用 TTS 合成。
+- 测试：新增 `tests/test_asr_confidence.py` 5 个（4 个合成 + 1 个真实模型），全套 **25 passed**（应用 13 + live 1 + B 6 + 置信度 5）。浏览器实测截图 `docs/screenshots/app-confidence.png`，无 console error。
+- 依赖：`app/backend/requirements.txt` 增加 `onnxruntime>=1.20`、`kaldi-native-fbank>=1.20`（装在 E 盘 `.venv`：onnxruntime 1.32.0 / knf 1.24.0；均无大模型下载）。
 
 ## 仍未完成 / 依赖外部资源
 
 - LLM 增强已按上面的本地 Qwen 方式接入（`start_b.cmd`，`mode=llm`）；若换机器没有 `E:\Projects` 下的 `llama-runtime`、Qwen GGUF、`.venv-b`，请按本节准备，或按 `docs/B_PROGRESS.md` 在 `.env` 配云端 API（云端 B 未实测）。没有这些时 B 自动回退规则模式（`mode=rules`），应用仍可用。
-- 真实 ASR 的 `confidence` 与 `low_conf_spans` 仍为空（A 的导出不暴露 log-prob），界面按「模型未提供」展示；要补需要换/改识别引擎的置信度导出，本仓库当前拿不到 token log-prob。
-- UC-06 小结 / TTS 缓存去重 / 会话搜索 / 导出 **均已补齐**。真正未做的仅剩：对话录音的流式逐字识别（UC 非目标）、说话人分离（非目标）、会话重命名、批量导出全部会话、摘要结果持久化/编辑等可选打磨。
+- ASR 声学置信度 / 低置信片段已补齐（见上节）；它的局限是「后验 != 正确率」：错字仍可能高置信（`food.wav` 的“缸头” confidence 0.93 无低置信），阈值默认 0.40 可调。
+- UC-06 小结 / TTS 缓存去重 / 会话搜索 / 导出 / 声学置信度 **均已补齐**。真正未做的仅剩非目标与可选打磨：对话录音的流式逐字识别、说话人分离（均为 UC 非目标）、会话重命名、批量导出全部会话、摘要结果持久化/编辑等。
 - 小结由 3B 模型生成，措辞可能重复（如把「对方确认」写成重复主语）、把疑问句当确认，偶发 `todos` 为空——界面已统一标「待确认」并要求回看原文；摘要只读原始文本，不采用 LLM 释义。
 - 模型、运行时与 venv 均未入 Git（`.gitignore`），新机器按上面的要点重建即可。

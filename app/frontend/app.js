@@ -96,7 +96,7 @@
 
   function confLabel(value) {
     if (value === null || value === undefined) return '未提供';
-    if (typeof value === 'number') return value.toFixed(2);
+    if (typeof value === 'number') return Number.isFinite(value) ? `${Math.round(value * 100)}%` : '未提供';
     return { high: '高', medium: '中', low: '低' }[value] || String(value);
   }
 
@@ -330,11 +330,16 @@
     }
   }
 
-  function highlightTerms(text, terms, turnId) {
+  function highlightTerms(text, terms, turnId, lowSpans) {
     const source = String(text || '');
-    const candidates = Array.from(new Set((terms || []).filter((t) => (
-      typeof t === 'string' && t.length > 0 && source.includes(t)
-    )))).sort((a, b) => b.length - a.length);
+    const explain = new Set((terms || []).filter((t) => typeof t === 'string' && t.length > 0));
+    const lowMap = new Map();
+    for (const span of (lowSpans || [])) {
+      if (span && typeof span.term === 'string' && span.term.length > 0) lowMap.set(span.term, span.confidence);
+    }
+    const candidates = Array.from(new Set([...explain, ...lowMap.keys()]))
+      .filter((t) => source.includes(t))
+      .sort((a, b) => b.length - a.length);
     if (!candidates.length) return esc(source);
     let html = '';
     let i = 0;
@@ -344,7 +349,14 @@
         if (source.startsWith(term, i)) { matched = term; break; }
       }
       if (matched) {
-        html += `<button type="button" class="term-link" data-open-term="${esc(matched)}"${turnId ? ` data-turn-id="${esc(turnId)}"` : ''} title="点击查看词条">${esc(matched)}</button>`;
+        const low = lowMap.has(matched);
+        const conf = low ? confLabel(lowMap.get(matched)) : '';
+        if (explain.has(matched)) {
+          const title = low ? `低置信片段（声学后验 ${conf}），点击查看词条` : '点击查看词条';
+          html += `<button type="button" class="term-link${low ? ' lowconf' : ''}" data-open-term="${esc(matched)}"${turnId ? ` data-turn-id="${esc(turnId)}"` : ''} title="${esc(title)}">${esc(matched)}</button>`;
+        } else {
+          html += `<span class="lowconf-token" title="低置信片段（声学后验 ${esc(conf)}），请核对原话或与对方确认">${esc(matched)}</span>`;
+        }
         i += matched.length;
       } else {
         html += esc(source[i]);
@@ -494,6 +506,7 @@
       ? turn.understanding.explanations : [];
     const terms = exps.map((e) => e.term).filter(Boolean);
     const asr = turn.asr || null;
+    const lowSpans = asr && Array.isArray(asr.low_conf_spans) ? asr.low_conf_spans.filter((s) => s && s.term) : [];
     const metaBits = [];
     if (asr) {
       if (asr.source === 'text_input') {
@@ -518,8 +531,9 @@
         </header>
         <div class="bubble bubble-other">
           <div class="bubble-label">听到的沪语转写 ${turn.corrected_text ? '<span class="tag tag-corrected">已纠正</span>' : ''}</div>
-          <p class="transcript">${highlightTerms(text, terms, uid)}</p>
+          <p class="transcript">${highlightTerms(text, terms, uid, lowSpans)}</p>
           ${metaBits.length ? `<div class="bubble-meta">${metaBits.map((b) => `<span>${esc(b)}</span>`).join('')}</div>` : ''}
+          ${lowSpans.length ? `<div class="lowconf-row"><span class="lowconf-title">低置信片段</span>${lowSpans.map((s) => `<span class="lowconf-pill" title="声学后验概率，不是词条/理解置信度">${esc(s.term)} · ${esc(confLabel(s.confidence))}</span>`).join('')}<span class="lowconf-hint">声学后验偏低，请核对原话或向对方确认</span></div>` : ''}
         </div>
         ${mandarin ? `<div class="meaning"><span class="meaning-tag">普通话释义</span><span class="meaning-text">${esc(mandarin)}</span></div>` : ''}
         ${errorBlock}

@@ -45,7 +45,7 @@ curl -X POST http://127.0.0.1:8001/api/translate -H "Content-Type: application/j
     "normalized_text": "侬覅讲搿种店价啥三十六块侬吃吃鱼我吃吃了侬只要讲",
     "mandarin": "你不要讲这种店价什么三十六块你吃吃鱼我吃吃了你只要讲",
     "language": "shanghainese",
-    "confidence": null,
+    "confidence": 0.93,
     "low_conf_spans": [],
     "duration_s": 5.9,
     "timing_ms": 159.3,
@@ -60,7 +60,7 @@ curl -X POST http://127.0.0.1:8001/api/translate -H "Content-Type: application/j
 ```
 
 **已实测**：全量 4851 条 / 9.75h CER **14.17%**（论文 Conformer-U2pp-Wu 15.14%）；平均时延 110–126ms/句，RTF≈0.016，模型加载 0.61s，内存约 325MB（CPU 6 线程）。
-**已知限制**：sherpa-onnx 的 int8 CTC 导出不返回 token log-prob，`confidence` 暂为 `null`、`low_conf_spans` 为空（前端按“无置信度”处理即可；后续可升级为自算 logits 置信度）；`mandarin` 为规则词典基线，正式效果由成员 B 的 LLM 模块替换/增强。
+**已知限制**：sherpa-onnx 2.0.4 的 `OfflineRecognitionResult.ys_log_probs` 在这个 int8 CTC 导出里为空。成员 C 已补 `app/backend/asr_confidence.py` 做第二遍置信度计算（`onnxruntime` 跑同一 ONNX 的 `log_probs` + `kaldi-native-fbank` 复算与 sherpa 对齐的 fbank 特征 + CTC Viterbi 强制对齐 sherpa 的 tokens）：现在 `confidence` 为 0..1 的对齐 token 后验均值，`low_conf_spans` 为连续低后验 token 合并（默认阈值 0.40，`WUTALK_ASR_LOW_CONF` 可调）；任何失败会自动退回 `confidence=null` / `low_conf_spans=[]`。`mandarin` 为规则词典基线，正式效果由成员 B 的 LLM 模块替换/增强；`confidence` 是模型后验、不等于正确率（模型可能高置信地写错字）。
 
 ## 2. 启动沪语 TTS 服务（端口 8002）
 
