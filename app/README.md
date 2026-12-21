@@ -52,7 +52,7 @@ start_app.cmd
 | 普→沪表达 | 独立工具页：普通话文本 + 礼貌/日常语气 → 沪语表达、说明、置信度、依据；可合成播放、复制。不写入会话历史。 |
 | 词典 · 收藏 | 本地沪语词典 158 条，可按词/释义/例句/读音搜索；词条卡收藏/取消；收藏列表持久化在 SQLite。 |
 
-> 截图（1440×1000）：`docs/screenshots/app-dialog.png`、`app-word-card.png`、`app-dictionary.png`、`app-compose.png` 为演示模式；`app-live.png` 为 live 模式（真实 ASR / B / CosyVoice TTS）下的实际运行画面。
+> 截图（1440×1000）：`docs/screenshots/app-dialog.png`、`app-word-card.png`、`app-dictionary.png`、`app-compose.png` 为演示模式；`app-live.png` 为 live 模式（真实 ASR / B / CosyVoice TTS）下的实际运行画面；`app-live-llm.png` 为接入本地 Qwen 后（结果标签「LLM 生成」）的实际画面。
 
 ## 两种运行模式
 
@@ -71,7 +71,7 @@ start_app.cmd
 | --- | --- | --- |
 | ASR（成员 A） | 8001 | 按 `work/model/README.md` 下载 `work/model/model.int8.onnx`（133MB，未入 Git），安装 `app/backend/requirements.txt` 后：`.venv\Scripts\python.exe -m uvicorn app.backend.asr_service:app --host 127.0.0.1 --port 8001` |
 | TTS（成员 A） | 8002 | 按 `app/backend/README.md` 第 2 节准备 `app/tts_service/venv313`、CosyVoice 代码与 `pretrained_models/CosyVoice2-Wu-SFT`（约 3.8GB）后：`app/tts_service/venv313/Scripts/python.exe -m uvicorn app.backend.tts_service:app --host 127.0.0.1 --port 8002` |
-| 理解与翻译（成员 B） | 8003 | `.venv\Scripts\python.exe -m uvicorn app.backend.understanding_service:app --host 127.0.0.1 --port 8003`（规则模式即可；要接 LLM 见 `docs/B_PROGRESS.md` 的 `.env` 配置，或使用 B 的本地 Qwen 启动脚本 `start_b.cmd`） |
+| 理解与翻译（成员 B） | 8003 | 推荐用 B 的 `start_b.cmd`（本地 Qwen + llama-server，会同时起 18083 与 8003；配置见 `docs/B_PROGRESS.md`）；或 `.venv\Scripts\python.exe -m uvicorn app.backend.understanding_service:app --host 127.0.0.1 --port 8003`（未配置 `.env` 时自动走规则模式）。本机现已用 `start_b.cmd` 接入本地 Qwen，`llm_configured=true`，结果标签为「LLM 生成」。 |
 
 - 三个服务与 8000 的地址都可以用环境变量覆盖（见下表），默认都是 `127.0.0.1`。
 - 下游失败不会让整轮请求 500：能保留的块照常返回，失败块为 `null`，顶层 `error = {code, message, stage}`；校验类错误返回 4xx JSON `{error:{code,message}}`。
@@ -172,7 +172,8 @@ start_app.cmd
 
 - 演示模式的 ASR 文本与 TTS 音频是固定样例，不代表当前说话/当前输入；界面上已有明确标注。真实语音效果需要 live 模式与模型文件（本机现已就绪）。
 - ASR 的 `confidence` 仍为 `null`、`low_conf_spans` 为空（成员 A 模型导出的现状），界面显示「模型未提供」，不伪造数值。真实识别也会有误差：如 `samples/tts_demo/food.wav` 中的「豇豆」被识别成「缸头」，因此 B 没有命中食堂场景——这是模型效果，不是编排问题；源文本会原样保留供纠错。
-- B 的 LLM 增强尚未配置（`.env` 缺失 → `mode=rules`），释义/翻译为规则结果。
+- B 的 LLM 增强已在本机通过**本地 Qwen2.5-3B-Instruct q4_k_m + llama.cpp Vulkan** 接入（B 的 `start_b.cmd`，`mode=llm`，与 TTS 同驻 8GB 显存实测 used≈4.96GB；详见 `docs/C_PROGRESS.md` 的「LLM 增强」）。换机器需准备 `E:\Projects` 下的 `llama-runtime`、Qwen GGUF、`.venv-b`，或在 `.env` 配云端 API；未配置时 B 自动回退规则模式（`mode=rules`）。
+- LLM 也不是万能的：如实测中真实 ASR 把「豇豆」识别成「缸头」时，即便 `mode=llm` 仍只给出 general 场景与通用回应；低置信候选（如 `gang 豆`）按规则跳过 LLM 并走确认。
 - 未做真正的流式逐字识别、说话人分离、多用户并发压测；按 UC 规格为非目标。
 - 真实 TTS 有一定耗时：本机实测已加载模型后，3.1–3.8s 语音合成约 3.9–6.1s（RTF≈1.0–1.6），首次加载模型另需 10–15s；live 模式下若 8002 未启动，界面会在对应卡片提示失败并保留文字。
 - 可选扩展：本地 TTS 缓存去重、对话摘要/待办（UC-06）、会话搜索、导出等。

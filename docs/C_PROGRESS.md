@@ -59,7 +59,7 @@
 | 服务 | 端口 | 结果 |
 | --- | --- | --- |
 | ASR（Conformer-U2pp-Wu int8） | 8001 | `work/model/model.int8.onnx`（133,299,736 字节，从 hf-mirror 下载）+ 仓内 `tokens.txt`；样本 5.9s 音频识别 88.8ms（首次）、RTF≈0.0151，转写与 A 的记录一致 |
-| 理解与翻译（成员 B，规则模式） | 8003 | `.venv` 直接启动 `understanding_service`；158 词条 / 4 场景，无 `.env` → `mode=rules` |
+| 理解与翻译（成员 B，当时为规则模式） | 8003 | `.venv` 直接启动 `understanding_service`；158 词条 / 4 场景，无 `.env` → `mode=rules`（LLM 接入见下一节） |
 | TTS（CosyVoice2-Wu-SFT，fp16） | 8002 | `venv313` + torch 2.11.0+cu126（`torch.cuda.is_available()=True`）；12 个模型文件共 3.79GB；首次加载模型 10.5–15.1s，合成 3.1–3.8s 语音约 3.9–6.1s（RTF≈1.0–1.6） |
 
 ### 新机器重建 live 环境的要点（本次实际操作）
@@ -83,9 +83,27 @@
 - 联调中发现并修复：live 模式 TTS 读超时 65s，下游未启动时 connect 会等满 65s → LiveProvider 把 connect 超时收紧到 ≤3s、health 探测 0.8s；新增 `test_live_tts_fails_fast_when_service_down`（全套 18 passed）。
 - 说明：真实 ASR 把「豇豆」识别为「缸头」是模型误差（A 的记录里回环也有类似错字），B 因此没命中食堂场景；系统如实展示模型未提供声学置信度，源文本可纠错，不归因于编排。
 
+## LLM 增强（2026-12-22 补记）
+
+采用成员 B 的本地 Qwen 路线（无需 API Key），按 `docs/B_PROGRESS.md` 的约定准备在仓库上一级 `E:\Projects`：
+
+| 组件 | 位置 / 版本 | 说明 |
+| --- | --- | --- |
+| llama.cpp 运行时 | `E:\Projects\llama-runtime\`（b13368, Windows Vulkan x64） | `llama-server.exe --list-devices` → `Vulkan1: NVIDIA GeForce RTX 4060 Laptop GPU` |
+| 模型 | `E:\Projects\qwen2.5-3b-instruct-q4_k_m.gguf` | 2,104,932,768 字节，sha256 `626b4a66…15c62d`，hf-mirror `Qwen/Qwen2.5-3B-Instruct-GGUF` |
+| B 运行环境 | `E:\Projects\.venv-b` | `py -3.13 -m venv` + `requirements-b.txt` |
+
+- 启动：`start_b.cmd` → `work.start_b` 启动 llama-server（`--device Vulkan1 -ngl 99 -c 4096 -np 1`，127.0.0.1:18083，随机 API key）并起 B 8003。**没有写 `.env`**，密钥只在进程内；`GET 8003/health` 的 `llm_configured=true`。app 8000 无需重启，`/api/health` 自动显示 `llm_configured: true`。
+- **冷启动问题与修复**：llama-server 初始 4-token 的预热之后，首个真实 understand 请求仍需 8.14s，超过 `wu_llm` 的 8s 上限，回退 `rules_fallback`。在 `work/start_b.py` 用 B 自己的 `messages()` 构造真实结构 prompt 再预热一次（`max_tokens=384`, `response_format=json_object`）。重启后**第一句** 0.92s、`mode=llm`；随后 understand 0.56–0.94s、translate 0.24–0.34s。
+- 实测（本地 Qwen 与 TTS 同时加载，RTX 4060 8GB：used 4.96GB / free 3.0GB）：
+  - B understand：「阿姨，今朝还有豇豆炒肉伐？」→ mode=llm，食堂点餐/询问菜品；「姆妈，侬啥辰光回屋里？」→ family/询问时间；「办居住证要带啥材料？」的普通话释义为自然语言清单。
+  - B cmn2wu：「这个小笼多少钱一份？」→「请问，搿个小笼几钿一份？」；「来两碗牛肉面，不要放香菜。」→「麻烦侬，来两碗牛肉面，覅放香菜。」；「谢谢你！」→「麻烦侬了！」（均 mode=llm）。
+  - 经 app 8000：文字沪语轮次 0.83s、mode=llm；普通话→沪语 0.43s、mode=llm；真音频轮次 1.28s、mode=llm；同时调真 TTS 仍成功（6.23s → 3.16s wav，status 200）。浏览器里重测：两个轮次的标签都显示「LLM 生成」，无 console error；截图 `docs/screenshots/app-live-llm.png`。
+- 仍需注意：真实 ASR 把「豇豆」识别为「缸头」时，即便用了 LLM，理解仍给 general/询问 + 通用回应（输入本身有错字，模型无法纠正）；`gang 豆` 这类低置信候选按 B 的规则跳过 LLM、走确认流程。LLM 输出仍受 B 的 evidence/数字/否定校验约束。
+
 ## 仍未完成 / 依赖外部资源
 
-- **LLM 增强**：仓库根目录无 `.env`，B 仍为规则模式（`mode=rules`）。要 LLM 参与，按 `docs/B_PROGRESS.md` 配置 `WUTALK_LLM_BASE_URL` 等（云端 B 未实测）或准备本地 Qwen + llama.cpp。
-- 真实 ASR 的 `confidence`/`low_conf_spans` 仍为空（A 的导出不暴露 log-prob），界面按「模型未提供」展示。
+- LLM 增强已按上面的本地 Qwen 方式接入（`start_b.cmd`，`mode=llm`）；若换机器没有 `E:\Projects` 下的 `llama-runtime`、Qwen GGUF、`.venv-b`，请按本节准备，或按 `docs/B_PROGRESS.md` 在 `.env` 配云端 API（云端 B 未实测）。没有这些时 B 自动回退规则模式（`mode=rules`），应用仍可用。
+- 真实 ASR 的 `confidence` 与 `low_conf_spans` 仍为空（A 的导出不暴露 log-prob），界面按「模型未提供」展示。
 - 可选项：UC-06 摘要/待办、TTS 缓存去重、会话搜索、导出；对话录音的流式逐字识别为 UC 非目标。
-- 模型与 venv 均未入 Git（.gitignore），新机器按上面的要点重建即可。
+- 模型、运行时与 venv 均未入 Git（`.gitignore`），新机器按上面的要点重建即可。

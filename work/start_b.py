@@ -38,6 +38,18 @@ def main():
                 client.post("/v1/chat/completions", json={
                     "model": "qwen2.5-3b-instruct", "max_tokens": 4,
                     "messages": [{"role": "user", "content": "侬好"}]}).raise_for_status()
+                # 4-token 的短预热不足以覆盖结构化 JSON 生成：在 RTX 4060 上首次真实
+                # understand 请求实测 8.1s，超过 wu_llm 的 8s 上限而回退成规则结果。
+                # 这里用 B 实际使用的 prompt/参数再预热一次，让第一句用户请求就命中 LLM。
+                from app.backend.wu_llm import messages
+                warm = messages(
+                    "今朝天气老好。", [], "general", [], "understand", None,
+                    {"intent": "陈述", "mandarin": "今天天气很好。", "reply": "好的，我知道了。"},
+                )
+                client.post("/v1/chat/completions", json={
+                    "model": "qwen2.5-3b-instruct", "messages": warm, "temperature": 0,
+                    "max_tokens": 384, "response_format": {"type": "json_object"}}).raise_for_status()
+                print("本地 Qwen 已预热（结构化 JSON）。", flush=True)
             print("B 模块接口文档 http://127.0.0.1:8003/docs  按 Ctrl+C 退出。", flush=True)
             uvicorn.run("app.backend.understanding_service:app", host="127.0.0.1", port=8003)
         finally:
