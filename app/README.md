@@ -49,10 +49,14 @@ start_app.cmd
 | 沪语 TTS | 合成按钮在有结果后才出现；合成中显示进度，成功后自动播放并给出下载 WAV；失败时在卡片内提示并保留文字。`needs_confirmation` 为真时按钮禁用，必须先确认原话。 |
 | 纠错转写 | 对方轮次可「✎ 纠正转写」：保存为反馈并回写该轮 `corrected_text`，后续上下文使用纠正后的文本（原始 `text` 保留）。 |
 | 历史 | 左侧会话列表（首轮文本作标题、轮数、时间）；点击恢复整段对话（含已合成的 TTS 音频地址）；可删除会话（会同时清理上传的音频）。 |
+| 对话小结（UC-06） | 侧栏「📋 对话小结」→ `POST /api/summary`：LLM（本地 Qwen）基于最近轮次整理摘要、待办、关键信息、材料清单；每条带「待确认」与轮次依据按钮，点「第 N 轮」可回到原话核对。模型失败/未配置时退化为轮次统计（`mode=rules` / `rules_fallback`）。 |
+| 会话搜索 | 侧栏搜索框，按标题或任意轮次正文匹配（`GET /api/history?q=`），250ms 防抖；无结果时给出提示。 |
+| 导出 | 侧栏「导出 MD / JSON」：`GET /api/history/{session_id}/export?format=md|json` 下载完整对话记录（原文、纠正、释义、场景、词条、沪语表达、TTS 地址）。 |
 | 普→沪表达 | 独立工具页：普通话文本 + 礼貌/日常语气 → 沪语表达、说明、置信度、依据；可合成播放、复制。不写入会话历史。 |
 | 词典 · 收藏 | 本地沪语词典 158 条，可按词/释义/例句/读音搜索；词条卡收藏/取消；收藏列表持久化在 SQLite。 |
+| TTS 缓存 | 相同（语气, 文本）的沪语合成只真正调用一次 TTS；结果地址写入 SQLite `tts_cache`，跨重启复用（`/api/tts` 返回 `cached: true`）。本机 live 实测：首次 6.44s，重复请求 0.00s。 |
 
-> 截图（1440×1000）：`docs/screenshots/app-dialog.png`、`app-word-card.png`、`app-dictionary.png`、`app-compose.png` 为演示模式；`app-live.png` 为 live 模式（真实 ASR / B / CosyVoice TTS）下的实际运行画面；`app-live-llm.png` 为接入本地 Qwen 后（结果标签「LLM 生成」）的实际画面。
+> 截图（1440×1000）：`docs/screenshots/app-dialog.png`、`app-word-card.png`、`app-dictionary.png`、`app-compose.png` 为演示模式；`app-live.png` 为 live 模式（真实 ASR / B / CosyVoice TTS）下的实际运行画面；`app-live-llm.png` 为接入本地 Qwen 后（结果标签「LLM 生成」）的实际画面；`app-summary.png` 为 LLM 对话小结面板。
 
 ## 两种运行模式
 
@@ -103,11 +107,13 @@ start_app.cmd
 | GET | `/api/health` | 应用状态、当前模式、数据库状态、三个下游服务的可达性 |
 | POST | `/api/dialogue/turn` | 核心编排。JSON：`{text, speaker?, session_id?, style?}`；或 multipart：`file` + `speaker`/`session_id`/`style`；也支持 JSON `audio_base64`。`speaker`：`other`=对方说沪语（默认）/ `me`=我说普通话；`style`：`polite`（默认）/`casual`。不传 `session_id` 会自动新建会话。 |
 | POST | `/api/translate` | 独立翻译（不写历史）：`{text, direction?: "wu2cmn"|"cmn2wu", style?, context?.history?, low_conf_spans?}`，转发 B 的响应（含 `translation`、`generation.wu_text`、`mode`、`needs_confirmation`、`confidence`、`evidence`）。 |
-| POST | `/api/tts` | `{wu_text, style?, turn_id?}` → `{tts_audio_url, timing_ms, duration_s, error}`；带 `turn_id` 时把音频地址回写到该轮 `generation.tts_audio_url`。失败返回 503/504 与 `error`。 |
+| POST | `/api/tts` | `{wu_text, style?, turn_id?}` → `{tts_audio_url, timing_ms, duration_s, error, cached}`；相同 `(style, wu_text)` 命中 SQLite `tts_cache` 时不重复合成（`cached:true`）；带 `turn_id` 时把音频地址回写到该轮 `generation.tts_audio_url`。失败返回 503/504 与 `error`。 |
 | GET | `/api/tts/files/{name}` | 返回 wav（live 模式代理自 8002；mock 模式为 `samples/tts_demo/` 的样例）。 |
 | GET | `/api/media/{turn_id}` | 该轮上传/录制的原始音频（供「▶ 原声」播放）。 |
-| GET | `/api/history` | 无参数：`{sessions:[{id,title,created_at,updated_at,turn_count,preview}]}` |
+| GET | `/api/history` | 无参数：`{sessions:[{id,title,created_at,updated_at,turn_count,preview}], q}`；带 `?q=关键词` 时按标题或任意轮次正文过滤（`%`/`_` 按字面匹配） |
 | GET | `/api/history?session_id=` | `{session, turns:[...]}`（含 asr/understanding/generation/error/corrected_text/input_audio_url） |
+| GET | `/api/history/{session_id}/export?format=md\|json` | 导出会话：Markdown（默认，`text/markdown`）或 JSON（`{exported_at, session, turns}`）；响应带 `Content-Disposition: attachment` 文件名 `wutalk-{session_id}.md/.json` |
+| POST | `/api/summary` | `{session_id}` → UC-06 小结：`{session_id, summary:{summary, todos, facts, materials}, mode, turns_used, timing_ms, error}`；每个条目 `{text, evidence:[turn_id], status:"待确认"}`。只把原始对话文本（最多最近 12 轮）发给 B `/api/summarize`；没有依据的条目不返回 |
 | DELETE | `/api/history/{session_id}` | 删除会话及其轮次、上传音频 |
 | GET | `/api/favorites` | `{favorites:[...]}` |
 | POST | `/api/favorites` | `{term, meaning?, reading?, example?, scene?, confusable?, evidence?, confidence?, source_turn_id?}` → 新收藏 201，重复 term 返回已有项 200 |
@@ -145,7 +151,7 @@ start_app.cmd
 
 ## 数据与文件
 
-- SQLite 表：`sessions`（id/title/时间）、`turns`（seq、speaker、input_type、text、asr_json、understanding_json、generation_json、error_json、mode、audio_file、audio_mime、corrected_text、created_at）、`favorites`、`feedback`。
+- SQLite 表：`sessions`（id/title/时间）、`turns`（seq、speaker、input_type、text、asr_json、understanding_json、generation_json、error_json、mode、audio_file、audio_mime、corrected_text、created_at）、`favorites`、`feedback`、`tts_cache`（cache_key / wu_text / style / result_json，按 `sha256(style+"\\n"+text)` 去重）。
 - 默认位置：`app/backend/runtime/wutalk.db`；上传/录音文件：`app/backend/runtime/uploads/{turn_id}.{ext}`。两者均已写入 `.gitignore`。
 - 会话标题取首轮文本前 24 个字符；最近 4 轮（优先 `corrected_text`）作为 B 的 `context.history`。
 - 删除会话会级联删除轮次并清理上传文件；收藏与反馈表保留（`turns` 删除后 feedback 的 `turn_id` 不再有对应轮次）。
@@ -156,9 +162,9 @@ start_app.cmd
 .\.venv\Scripts\python.exe -m pytest -q tests\test_app.py tests\test_app_live.py tests\test_b.py
 ```
 
-- `tests/test_app.py`（11 个）：演示模式健康检查；文字/音频对话；候选词确认；普通话→沪语 + TTS 落库；独立翻译；收藏/查词/纠错；输入校验；删除会话清理音频；live 模式下游不可用时的降级；TTS 连接超时收紧（长读超时下仍快速失败）。
-- `tests/test_app_live.py`（1 个）：用本地替身 ASR/TTS 服务 + 真实的 B 规则服务，经真实 HTTP 走 live 链路（multipart 上传、`low_conf_spans` 透传与 `needs_confirmation`、B 的 `asr.mandarin` 合并、`cmn2wu` 翻译、TTS 地址重写与 wav 代理）。
-- `tests/test_b.py`（6 个，成员 B 原有）：确认应用层没有破坏 B 的模块。合计 18 个通过。
+- `tests/test_app.py`（13 个）：演示模式健康检查；文字/音频对话；候选词确认；普通话→沪语 + TTS 落库；独立翻译；收藏/查词/纠错；输入校验；删除会话清理音频；live 模式下游不可用时的降级；TTS 连接超时收紧；**会话搜索（跨轮次正文 / 通配符转义）+ 导出 MD/JSON + 小结规则兜底**；**TTS 缓存去重（同文本/不同语气/跨重启）**。
+- `tests/test_app_live.py`（1 个）：用本地替身 ASR/TTS 服务 + 真实的 B 规则服务，经真实 HTTP 走 live 链路（multipart 上传、`low_conf_spans` 透传与 `needs_confirmation`、B 的 `asr.mandarin` 合并、`cmn2wu` 翻译、TTS 地址重写与 wav 代理、缓存命中不重复调用 TTS、`/api/summary` 与导出）。
+- `tests/test_b.py`（6 个，成员 B 原有）：确认应用层没有破坏 B 的模块。合计 20 个通过。
 
 ## 前端实现说明
 
@@ -176,4 +182,6 @@ start_app.cmd
 - LLM 也不是万能的：如实测中真实 ASR 把「豇豆」识别成「缸头」时，即便 `mode=llm` 仍只给出 general 场景与通用回应；低置信候选（如 `gang 豆`）按规则跳过 LLM 并走确认。
 - 未做真正的流式逐字识别、说话人分离、多用户并发压测；按 UC 规格为非目标。
 - 真实 TTS 有一定耗时：本机实测已加载模型后，3.1–3.8s 语音合成约 3.9–6.1s（RTF≈1.0–1.6），首次加载模型另需 10–15s；live 模式下若 8002 未启动，界面会在对应卡片提示失败并保留文字。
-- 可选扩展：本地 TTS 缓存去重、对话摘要/待办（UC-06）、会话搜索、导出等。
+- 已补齐：UC-06 对话小结/待办/材料（本地 Qwen，`mode=llm`，带轮次依据与「待确认」）、TTS 缓存去重、会话搜索、导出 Markdown/JSON。
+- 仍需注意：小结由 3B 模型生成，措辞可能重复或把疑问句当确认（界面已标「待确认」并要求回看原文）；`todos` 有时为空，属于模型输出波动。摘要只读原始对话文本，不采用可能被扩写的 LLM 释义。
+- 其余可选扩展：会话重命名、批量导出全部会话、摘要结果持久化与编辑等。

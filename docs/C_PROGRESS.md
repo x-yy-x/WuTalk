@@ -41,14 +41,14 @@
 - `start_app.cmd`：默认演示模式；缺 `.venv` 时用 `py -3.13` 创建并安装 `app/backend/requirements-app.txt`，再启动 8000。`start_app.cmd live` 为实时模式（需先启动三个下游服务）。
 - `app/backend/requirements-app.txt`：fastapi/uvicorn/httpx/pydantic/python-dotenv/python-multipart/pytest（版本与 B 的 requirements-b 对齐，便于进程内调用 B 规则引擎）。
 
-### 6. 自动化测试（`tests/test_app.py` 11 个 + `tests/test_app_live.py` 1 个 + B 原有用例 6 个 = 18 个）
+### 6. 自动化测试（`tests/test_app.py` 13 个 + `tests/test_app_live.py` 1 个 + B 原有用例 6 个 = 20 个）
 
 覆盖：健康检查；沪语文字轮次与历史；候选词 `gang 豆` 低置信确认；multipart 音频轮次 + 原声媒体；普通话→沪语 + TTS 回写 + 历史；独立翻译；收藏/查词/纠错反馈；输入校验与路径安全；删除会话清理音频；live 模式下游不可用降级；live 替身/真 B 全链路；TTS 连接超时收紧。
 
 ## 本机验证记录
 
 - 环境：Windows，RTX 4060 Laptop 8GB；E 盘约 797GB 可用；`E:\Projects\WuTalk\.venv`（Python 3.13，应用依赖已装）。
-- 测试：`.venv\Scripts\python.exe -m pytest -q tests\test_app.py tests\test_app_live.py tests\test_b.py` → **18 passed**（应用 11 + live 联调 1 + B 原有用例 6）。
+- 测试：`.venv\Scripts\python.exe -m pytest -q tests\test_app.py tests\test_app_live.py tests\test_b.py` → **20 passed**（应用 13 + live 联调 1 + B 原有用例 6）。
 - 浏览器：用无头 Edge（1440×1000 桌面、390×844 移动）实际操作界面并截图：首页 → 示例句发送 → 词条弹窗 → 收藏 → 词典检索 → 切「我说普通话」→ 生成沪语 → 合成播放（结束后按钮复位）→ 纠正转写 → 用建议回复 → 普→沪表达 → 刷新后会话/收藏/纠错仍在 → 新建会话 → 上传音频与原声播放。全程无 console error；移动端无横向溢出。
 - live 链路：`tests/test_app_live.py` 通过 uvicorn 线程启动替身 ASR / 替身 TTS / 真正的 B 服务，经真实 HTTP 验证了 multipart 上传、`low_conf_spans` 透传、候选词确认、普通话→沪语、TTS 地址重写与 wav 代理；另用不可达地址验证了下游失败时的降级。
 
@@ -80,7 +80,7 @@
 - 通过 8000 上传 `samples/tts_demo/food.wav`（真实音频）→ 真 ASR「阿姨今朝还有缸头炒肉伐」→ B 规则释义「阿姨今天还有缸头炒肉吗」；0.7s 内完成首轮。
 - 「我说普通话：这个小笼多少钱一份？」→ 真 B 翻译「请问，搿个小笼几钿一份？」（0.1s）。
 - `POST /api/tts` → 真 CosyVoice 返回 `tts_2dd53b0b28.wav`，3.12s 音频，`timing_ms=3890.6`，`/api/tts/files/...` 走 8000 代理取回 149,804 字节 RIFF wav；音频地址回写历史。浏览器 live 模式下实测点「合成并播放沪语」：4.1s 合成 3.4s 音频并自动播放成功；截图 `docs/screenshots/app-live.png`。
-- 联调中发现并修复：live 模式 TTS 读超时 65s，下游未启动时 connect 会等满 65s → LiveProvider 把 connect 超时收紧到 ≤3s、health 探测 0.8s；新增 `test_live_tts_fails_fast_when_service_down`（全套 18 passed）。
+- 联调中发现并修复：live 模式 TTS 读超时 65s，下游未启动时 connect 会等满 65s → LiveProvider 把 connect 超时收紧到 ≤3s、health 探测 0.8s；新增 `test_live_tts_fails_fast_when_service_down`（当时全套 18 passed，收尾后 20 passed）。
 - 说明：真实 ASR 把「豇豆」识别为「缸头」是模型误差（A 的记录里回环也有类似错字），B 因此没命中食堂场景；系统如实展示模型未提供声学置信度，源文本可纠错，不归因于编排。
 
 ## LLM 增强（2026-12-22 补记）
@@ -101,9 +101,21 @@
   - 经 app 8000：文字沪语轮次 0.83s、mode=llm；普通话→沪语 0.43s、mode=llm；真音频轮次 1.28s、mode=llm；同时调真 TTS 仍成功（6.23s → 3.16s wav，status 200）。浏览器里重测：两个轮次的标签都显示「LLM 生成」，无 console error；截图 `docs/screenshots/app-live-llm.png`。
 - 仍需注意：真实 ASR 把「豇豆」识别为「缸头」时，即便用了 LLM，理解仍给 general/询问 + 通用回应（输入本身有错字，模型无法纠正）；`gang 豆` 这类低置信候选按 B 的规则跳过 LLM、走确认流程。LLM 输出仍受 B 的 evidence/数字/否定校验约束。
 
+## 收尾功能：UC-06 小结 / TTS 缓存 / 会话搜索 / 导出（2026-12-22 第二批）
+
+- **UC-06 对话小结**：新增 B `POST /api/summarize`（`SummaryModel` 结构化输出 summary/todos/facts/materials；每条必须带轮次 id 的 `evidence`，服务端过滤无效依据，结果条目标「待确认」）与 app `POST /api/summary`（取当前会话最近 12 轮，只发送用户原话/纠正后的转写，不发送 LLM 释义）。前端侧栏新增「📋 对话小结」按钮与小结面板：`LLM 生成` 标签、轮次依据按钮（点击滚动并高亮对应轮次）、关闭按钮。`wu_llm.complete` 增加 `max_tokens` 参数（摘要用 512，默认仍 384）。
+  - 实测（live + 本地 Qwen）：「办居住证要带啥材料？」3 轮社区对话 → `mode=llm`、2.7–3.8s；返回摘要 + facts + materials（身份证/户口本/两张照片），每条 `待确认` 且 `evidence` 为正确轮次 id；界面小结面板正常、点击「第 2 轮」高亮对应 turn。
+  - **内容可靠性修复**：最初把 B 的 `asr.mandarin` 也发给摘要，LLM 扩写的材料清单于是被当成用户原话引用 → 已改为只发送原始文本，重新验证内容只来自对话原文（摘要输入模型 `SummaryTurn` 也移除了 `mandarin` 字段）。
+  - 规则兜底：未配 LLM 时 `/api/summarize` 返回轮次统计、`mode=rules`、各项为空数组（有测试覆盖）。
+- **TTS 缓存去重**：SQLite 新表 `tts_cache(cache_key = sha256(style+"\n"+wu_text), wu_text, style, result_json, created_at)`；`/api/tts` 命中即返回原 `tts_audio_url` 并带 `cached: true`，不再调用 TTS；不同语气/文本为不同键。live 实测：首次合成 4.28s 音频 6.44s，第二次请求 0.00s（cached=true）。
+- **会话搜索**：`GET /api/history?q=` 按标题或任意轮次正文匹配（LIKE，转义 `%` `_` `\`）；前端侧栏搜索框 250ms 防抖。测试覆盖跨轮次正文命中、无结果、通配符按字面匹配。
+- **导出**：`GET /api/history/{session_id}/export?format=md|json`（附件下载）；Markdown 含原文/纠正后/普通话释义/场景意图/关键信息/方言词语/建议回应/沪语表达/TTS 地址，JSON 为 `{exported_at, session, turns}`（含完整结构化数据）。前端侧栏有「导出 MD」「JSON」按钮，随当前会话启用/禁用。
+- 测试：新增 `test_session_search_export_and_summary`、`test_tts_cache_dedupe`，并在 live 替身测试里加入缓存命中不重复调 TTS、`/api/summary` 与导出断言；全套 **20 passed**（应用 13 + live 1 + B 6）。浏览器实测搜索、小结、依据回跳、导出链接，均无 console error；截图 `docs/screenshots/app-summary.png`。
+
 ## 仍未完成 / 依赖外部资源
 
 - LLM 增强已按上面的本地 Qwen 方式接入（`start_b.cmd`，`mode=llm`）；若换机器没有 `E:\Projects` 下的 `llama-runtime`、Qwen GGUF、`.venv-b`，请按本节准备，或按 `docs/B_PROGRESS.md` 在 `.env` 配云端 API（云端 B 未实测）。没有这些时 B 自动回退规则模式（`mode=rules`），应用仍可用。
-- 真实 ASR 的 `confidence` 与 `low_conf_spans` 仍为空（A 的导出不暴露 log-prob），界面按「模型未提供」展示。
-- 可选项：UC-06 摘要/待办、TTS 缓存去重、会话搜索、导出；对话录音的流式逐字识别为 UC 非目标。
+- 真实 ASR 的 `confidence` 与 `low_conf_spans` 仍为空（A 的导出不暴露 log-prob），界面按「模型未提供」展示；要补需要换/改识别引擎的置信度导出，本仓库当前拿不到 token log-prob。
+- UC-06 小结 / TTS 缓存去重 / 会话搜索 / 导出 **均已补齐**。真正未做的仅剩：对话录音的流式逐字识别（UC 非目标）、说话人分离（非目标）、会话重命名、批量导出全部会话、摘要结果持久化/编辑等可选打磨。
+- 小结由 3B 模型生成，措辞可能重复（如把「对方确认」写成重复主语）、把疑问句当确认，偶发 `todos` 为空——界面已统一标「待确认」并要求回看原文；摘要只读原始文本，不采用 LLM 释义。
 - 模型、运行时与 venv 均未入 Git（`.gitignore`），新机器按上面的要点重建即可。

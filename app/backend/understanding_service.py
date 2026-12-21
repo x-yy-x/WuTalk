@@ -1,4 +1,5 @@
 """Run with python -m uvicorn app.backend.understanding_service:app --port 8003."""
+import json
 import os
 import re
 import time
@@ -45,6 +46,85 @@ class Input(BaseModel):
 class TranslateInput(Input):
     direction: Direction | None = None
     style: Literal["casual", "polite"] = "casual"
+
+
+class SummaryTurn(BaseModel):
+    id: str = Field(min_length=1, max_length=64)
+    speaker: Literal["other", "me"] = "other"
+    text: str = Field(min_length=1, max_length=400)
+
+
+class SummaryInput(BaseModel):
+    turns: list[SummaryTurn] = Field(min_length=1, max_length=30)
+
+
+class SummaryItem(BaseModel):
+    text: str = Field(min_length=1, max_length=200)
+    evidence: list[str] = Field(default_factory=list, max_length=6)
+
+
+class SummaryModel(BaseModel):
+    summary: str = Field(min_length=1, max_length=600)
+    todos: list[SummaryItem] = Field(default_factory=list, max_length=8)
+    facts: list[SummaryItem] = Field(default_factory=list, max_length=10)
+    materials: list[SummaryItem] = Field(default_factory=list, max_length=10)
+
+
+SUMMARY_SYSTEM = (
+    "你是上海话双向沟通助手的会话整理模块。只根据用户给出的带 id 的对话轮次输出一个 JSON 对象，禁止编造未出现的信息。"
+    "summary 用一两句中文概述对话；todos 只列对话中尚未完成、接下来要做的事；"
+    "facts 只列已经明确说出的关键事实；materials 只列明确提到的证件或材料。"
+    "每条 todo/fact/material 必须带 evidence 数组，元素只能取自对应对话轮次的 id；找不到依据就不要输出这一条。"
+    "没有内容就用空数组，不要解释。"
+)
+
+
+def _clean_summary_items(items, allowed):
+    out, seen = [], set()
+    for item in items:
+        evidence = list(dict.fromkeys(e for e in item.evidence if e in allowed))
+        if not evidence:
+            continue  # 关键事实必须能回溯到原话，找不到依据的丢弃
+        text = item.text.strip()
+        if not text or text in seen:
+            continue
+        seen.add(text)
+        out.append({"text": text, "evidence": evidence, "status": "待确认"})
+    return out
+
+
+@app.post("/api/summarize")
+async def summarize(req: SummaryInput):
+    """UC-06：对话摘要 / 待办 / 材料清单（LLM 优先，失败或缺配置时退化为轮次统计）。"""
+    start = time.perf_counter()
+    allowed = {t.id for t in req.turns}
+    dialog = []
+    for t in req.turns:
+        # 只喂原始对话文本：B 的 LLM 释义/转述可能回答或扩写问题，不能当作用户原话作为摘要依据。
+        dialog.append({"id": t.id,
+                       "speaker": "对方（沪语）" if t.speaker == "other" else "我（普通话）",
+                       "text": t.text})
+    prompt = [
+        {"role": "system", "content": SUMMARY_SYSTEM},
+        {"role": "user", "content": json.dumps({"对话": dialog}, ensure_ascii=False)},
+    ]
+    model, mode = await wu_llm.complete(prompt, SummaryModel, max_tokens=512)
+    if model:
+        summary = {
+            "summary": model.summary.strip(),
+            "todos": _clean_summary_items(model.todos, allowed),
+            "facts": _clean_summary_items(model.facts, allowed),
+            "materials": _clean_summary_items(model.materials, allowed),
+        }
+    else:
+        other = sum(1 for t in req.turns if t.speaker == "other")
+        me = len(req.turns) - other
+        summary = {
+            "summary": f"本会话共 {len(req.turns)} 轮对话：对方讲沪语 {other} 轮，我用普通话表达 {me} 轮。（LLM 未参与，仅统计轮次）",
+            "todos": [], "facts": [], "materials": [],
+        }
+    return {"summary": summary, "mode": mode, "turns_used": len(req.turns),
+            "timing_ms": round((time.perf_counter() - start) * 1000, 1), "error": None}
 
 
 @app.exception_handler(RequestValidationError)

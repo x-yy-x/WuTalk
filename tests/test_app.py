@@ -182,6 +182,83 @@ def test_translate_proxy(client):
     assert client.get("/api/history").json()["sessions"] == []
 
 
+def test_session_search_export_and_summary(client):
+    a = client.post("/api/dialogue/turn", json={"speaker": "other", "text": "阿姨，今朝还有豇豆炒肉伐？"}).json()
+    sid_a = a["session_id"]
+    a2 = client.post("/api/dialogue/turn", json={
+        "speaker": "me", "text": "这个小笼多少钱一份？", "style": "polite", "session_id": sid_a,
+    }).json()
+    b = client.post("/api/dialogue/turn", json={"speaker": "other", "text": "办居住证要带啥材料？"}).json()
+    sid_b = b["session_id"]
+
+    # 搜索：标题、任意轮次正文都能命中；% / _ 按字面匹配，不是通配符
+    hit = client.get("/api/history", params={"q": "小笼"}).json()
+    assert [s["id"] for s in hit["sessions"]] == [sid_a]
+    hit2 = client.get("/api/history", params={"q": "居住证"}).json()
+    assert [s["id"] for s in hit2["sessions"]] == [sid_b]
+    assert client.get("/api/history", params={"q": "不存在的词zzz"}).json()["sessions"] == []
+    assert client.get("/api/history", params={"q": "%"}).json()["sessions"] == []
+    assert len(client.get("/api/history").json()["sessions"]) == 2
+
+    # 导出 Markdown
+    md = client.get(f"/api/history/{sid_a}/export", params={"format": "md"})
+    assert md.status_code == 200
+    assert md.headers["content-type"].startswith("text/markdown")
+    assert "attachment" in md.headers["content-disposition"] and md.headers["content-disposition"].endswith('.md"')
+    body = md.text
+    assert "# WuTalk 对话记录" in body
+    assert "阿姨，今朝还有豇豆炒肉伐？" in body
+    assert "这个小笼多少钱一份？" in body
+    assert "请问，搿个小笼几钿一份？" in body
+    assert "沪语表达" in body and "建议回应" in body
+
+    # 导出 JSON
+    ej = client.get(f"/api/history/{sid_a}/export", params={"format": "json"})
+    assert ej.status_code == 200
+    assert "attachment" in ej.headers["content-disposition"] and ".json" in ej.headers["content-disposition"]
+    exported = ej.json()
+    assert exported["session"]["id"] == sid_a and len(exported["turns"]) == 2
+    assert exported["turns"][1]["id"] == a2["turn_id"] and exported["exported_at"]
+
+    assert client.get(f"/api/history/{sid_a}/export", params={"format": "pdf"}).status_code == 422
+    assert client.get("/api/history/s_nope/export").status_code == 404
+
+    # UC-06 小结（测试环境未配 LLM → 规则兜底：轮次统计，摘要项为空列表）
+    sm = client.post("/api/summary", json={"session_id": sid_a})
+    assert sm.status_code == 200
+    sd = sm.json()
+    assert sd["error"] is None and sd["turns_used"] == 2
+    assert sd["mode"] in {"rules", "rules_fallback", "llm"}
+    assert "共 2 轮" in sd["summary"]["summary"]
+    assert isinstance(sd["summary"]["todos"], list)
+    assert isinstance(sd["summary"]["facts"], list)
+    assert isinstance(sd["summary"]["materials"], list)
+    assert client.post("/api/summary", json={}).status_code == 422
+    assert client.post("/api/summary", json={"session_id": "s_nope"}).status_code == 404
+
+
+def test_tts_cache_dedupe(client, tmp_path):
+    text = "阿姨，今朝还有豇豆炒肉伐？"
+    first = client.post("/api/tts", json={"wu_text": text}).json()
+    second = client.post("/api/tts", json={"wu_text": text}).json()
+    assert first["cached"] is False and second["cached"] is True
+    assert first["tts_audio_url"] == second["tts_audio_url"]
+    assert first["duration_s"] == second["duration_s"]
+    # 不同语气是不同缓存键；不同文本也会真正合成
+    other_style = client.post("/api/tts", json={"wu_text": text, "style": "polite"}).json()
+    assert other_style["cached"] is False
+    other_text = client.post("/api/tts", json={"wu_text": "谢谢侬"}).json()
+    assert other_text["cached"] is False and other_text["tts_audio_url"] != first["tts_audio_url"]
+
+    # 缓存持久化：同一 SQLite 上重启 app 仍能命中
+    from app.backend.main import create_app
+    from fastapi.testclient import TestClient
+    settings = Settings(mode="mock", db_path=tmp_path / "test.db", runtime_dir=tmp_path / "runtime")
+    with TestClient(create_app(settings)) as c2:
+        again = c2.post("/api/tts", json={"wu_text": text}).json()
+        assert again["cached"] is True and again["tts_audio_url"] == first["tts_audio_url"]
+
+
 def test_favorites_and_feedback(client):
     d = client.post("/api/dialogue/turn", json={"speaker": "other", "text": "阿姨，今朝还有豇豆炒肉伐？"}).json()
     entry = next(e for e in d["understanding"]["explanations"] if e["term"] == "今朝")

@@ -157,9 +157,13 @@
     playingKey: null,
     currentAudio: null,
     modalEntry: null,
+    sessionQuery: '',
+    summary: null,
+    summaryBusy: false,
   };
 
   let dictSearchTimer = null;
+  let sessionSearchTimer = null;
 
   // ============================================================ 渲染：通用
   function updateModeBadge() {
@@ -232,7 +236,98 @@
       </li>`;
     }).join('');
     const empty = $('#session-empty');
-    if (empty) empty.hidden = state.sessions.length > 0;
+    if (empty) {
+      empty.hidden = state.sessions.length > 0;
+      empty.textContent = state.sessionQuery
+        ? `没有找到包含「${state.sessionQuery}」的会话。`
+        : '还没有会话。开始第一句对话吧。';
+    }
+    updateSessionActions();
+  }
+
+  function updateSessionActions() {
+    const hasSession = Boolean(state.sessionId) && state.turns.length > 0;
+    const summaryBtn = $('#summary-btn');
+    if (summaryBtn) {
+      summaryBtn.disabled = !hasSession || state.summaryBusy;
+      summaryBtn.textContent = state.summaryBusy ? '⏳ 生成中…' : '📋 对话小结';
+    }
+    const md = $('#export-md-btn');
+    const json = $('#export-json-btn');
+    if (md) {
+      md.classList.toggle('is-disabled', !hasSession);
+      md.setAttribute('href', hasSession ? `/api/history/${encodeURIComponent(state.sessionId)}/export?format=md` : '#');
+    }
+    if (json) {
+      json.classList.toggle('is-disabled', !hasSession);
+      json.setAttribute('href', hasSession ? `/api/history/${encodeURIComponent(state.sessionId)}/export?format=json` : '#');
+    }
+  }
+
+  function summaryItemHtml(item) {
+    const evidence = Array.isArray(item.evidence) ? item.evidence : [];
+    const refs = evidence.map((id) => {
+      const turn = state.turns.find((t) => t.id === id);
+      const label = turn && turn.seq != null ? `第 ${turn.seq} 轮` : `依据 ${id}`;
+      return `<button type="button" class="evidence-ref" data-goto-turn="${esc(id)}" title="回到原话">${esc(label)}</button>`;
+    }).join('');
+    return `<li class="summary-item"><span class="summary-item-text">${esc(item.text || '')}</span><span class="summary-status">${esc(item.status || '待确认')}</span>${refs}</li>`;
+  }
+
+  function summarySectionHtml(title, items) {
+    if (!Array.isArray(items) || items.length === 0) return '';
+    return `<div class="summary-section"><p class="summary-section-title">${esc(title)}</p><ul class="summary-list">${items.map(summaryItemHtml).join('')}</ul></div>`;
+  }
+
+  function renderSummary() {
+    const panel = $('#summary-panel');
+    if (!panel) return;
+    const s = state.summary;
+    if (!s) { panel.hidden = true; panel.innerHTML = ''; return; }
+    panel.innerHTML = `
+      <div class="summary-head">
+        <span class="result-kicker">📋 对话小结</span>
+        <span class="mode-tag">${esc(MODE_LABELS[s.mode] || s.mode || '—')}</span>
+        ${s.turns_used ? `<span class="hint">基于最近 ${esc(String(s.turns_used))} 轮</span>` : ''}
+        ${s.timing_ms != null ? `<span class="hint">耗时 ${Math.round(s.timing_ms)} ms</span>` : ''}
+        <button type="button" class="summary-close" data-close-summary aria-label="关闭小结" title="关闭小结">✕</button>
+      </div>
+      <p class="summary-text">${esc(s.summary || '（没有摘要内容）')}</p>
+      ${summarySectionHtml('待办', s.todos)}
+      ${summarySectionHtml('关键信息', s.facts)}
+      ${summarySectionHtml('材料清单', s.materials)}
+      <p class="hint summary-note">以上内容由${s.mode === 'llm' ? '本地 LLM ' : '规则'}基于对话整理，标「待确认」；请以原文为准。点击「第 N 轮」可回到原话核对。</p>
+    `;
+    panel.hidden = false;
+  }
+
+  async function requestSummary() {
+    if (state.summaryBusy || state.busy) return;
+    if (!state.sessionId || state.turns.length === 0) { toast('当前还没有可小结的对话。', 'info'); return; }
+    state.summaryBusy = true;
+    updateSessionActions();
+    try {
+      const data = await api('/api/summary', { method: 'POST', body: { session_id: state.sessionId } });
+      const s = data.summary || {};
+      state.summary = {
+        summary: s.summary || '',
+        todos: Array.isArray(s.todos) ? s.todos : [],
+        facts: Array.isArray(s.facts) ? s.facts : [],
+        materials: Array.isArray(s.materials) ? s.materials : [],
+        mode: data.mode || 'rules',
+        turns_used: data.turns_used,
+        timing_ms: data.timing_ms,
+      };
+      renderSummary();
+      const panel = $('#summary-panel');
+      if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (data.mode === 'rules_fallback') toast('LLM 暂时不可用，本次小结为规则兜底（仅轮次统计）。', 'warn');
+    } catch (err) {
+      toast(err.message || '生成对话小结失败，请稍后重试。', 'error');
+    } finally {
+      state.summaryBusy = false;
+      updateSessionActions();
+    }
   }
 
   function highlightTerms(text, terms, turnId) {
@@ -593,7 +688,9 @@
 
   async function loadSessions() {
     try {
-      const data = await api('/api/history');
+      const q = (state.sessionQuery || '').trim();
+      const url = q ? '/api/history?q=' + encodeURIComponent(q) : '/api/history';
+      const data = await api(url);
       state.sessions = Array.isArray(data.sessions) ? data.sessions : [];
       renderSessions();
     } catch (err) { toast('加载会话列表失败：' + err.message, 'error'); }
@@ -620,12 +717,23 @@
     state.correcting = {};
     state.ttsErrors = {};
     state.ttsBusy = new Set();
+    state.summary = null;
+    state.summaryBusy = false;
+  }
+
+  function clearSessionSearch() {
+    if (!state.sessionQuery && !($('#session-search-input') && $('#session-search-input').value)) return;
+    state.sessionQuery = '';
+    const search = $('#session-search-input');
+    if (search) search.value = '';
+    loadSessions();
   }
 
   function newSession() {
     if (state.busy) { toast('正在处理上一句，请稍等…', 'info'); return; }
     resetChatState();
-    renderTurns(); renderSessions(); closeSidebar();
+    clearSessionSearch();
+    renderTurns(); renderSummary(); renderSessions(); closeSidebar();
     scrollToBottom(false);
     const input = $('#text-input');
     if (input) input.focus();
@@ -638,7 +746,8 @@
       resetChatState();
       state.sessionId = id;
       state.turns = Array.isArray(data.turns) ? data.turns : [];
-      renderTurns(); renderSessions(); closeSidebar();
+      clearSessionSearch();
+      renderTurns(); renderSummary(); renderSessions(); closeSidebar();
       scrollToBottom(false);
     } catch (err) {
       toast(err.message || '加载会话失败', 'error');
@@ -673,6 +782,8 @@
       if (data.session_id) state.sessionId = data.session_id;
       if (data.turn_id) {
         state.turns.push(normalizeTurn(data));
+        state.summary = null;
+        renderSummary();
         if (data.error) toast(data.error.message || '部分结果暂不可用，已保留可看的内容。', 'warn');
         await loadSessions();
         return true;
@@ -688,6 +799,7 @@
       setComposerStatus('');
       renderTurns();
       syncComposerState();
+      updateSessionActions();
       scrollToBottom();
     }
   }
@@ -1147,6 +1259,32 @@
     $('#sidebar-scrim').addEventListener('click', closeSidebar);
     $('#new-session-btn').addEventListener('click', newSession);
 
+    $('#session-search-input').addEventListener('input', (e) => {
+      clearTimeout(sessionSearchTimer);
+      const value = e.target.value;
+      sessionSearchTimer = setTimeout(() => { state.sessionQuery = value.trim(); loadSessions(); }, 250);
+    });
+    $('#summary-btn').addEventListener('click', requestSummary);
+    for (const link of $$('#export-md-btn, #export-json-btn')) {
+      link.addEventListener('click', (e) => { if (link.classList.contains('is-disabled')) e.preventDefault(); });
+    }
+    $('#summary-panel').addEventListener('click', (e) => {
+      if (e.target.closest('[data-close-summary]')) {
+        state.summary = null;
+        renderSummary();
+        updateSessionActions();
+        return;
+      }
+      const ref = e.target.closest('[data-goto-turn]');
+      if (!ref) return;
+      const turnEl = Array.from($$('#turn-list .turn')).find((el) => el.dataset.turn === ref.dataset.gotoTurn);
+      if (turnEl) {
+        turnEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        turnEl.classList.add('flash');
+        setTimeout(() => turnEl.classList.remove('flash'), 1800);
+      }
+    });
+
     for (const btn of $$('.speaker-btn')) btn.addEventListener('click', () => setSpeaker(btn.dataset.speaker));
 
     const textInput = $('#text-input');
@@ -1190,6 +1328,7 @@
           if (state.sessionId === id) {
             resetChatState();
             renderTurns();
+            renderSummary();
             renderSessions();
           }
           await loadSessions();
@@ -1365,8 +1504,10 @@
     await loadSessions();
     renderTurns();
     renderSessions();
+    renderSummary();
     renderExamples();
     syncComposerState();
+    updateSessionActions();
     updatePlayButtons();
   }
 

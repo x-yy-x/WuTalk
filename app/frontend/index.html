@@ -43,6 +43,14 @@
         <div class="chat-layout">
           <aside class="sidebar" id="sidebar" aria-label="会话历史">
             <button type="button" class="btn btn-primary btn-block" id="new-session-btn"><span aria-hidden="true">＋</span> 新建对话</button>
+            <div class="sidebar-search">
+              <input id="session-search-input" type="search" placeholder="搜索会话内容…" autocomplete="off" aria-label="搜索会话内容">
+            </div>
+            <div class="sidebar-actions" id="session-actions">
+              <button type="button" class="btn btn-ghost btn-sm" id="summary-btn" disabled title="基于当前会话生成摘要、待办和材料清单">📋 对话小结</button>
+              <a class="btn btn-ghost btn-sm is-disabled" id="export-md-btn" href="#" download title="导出当前会话为 Markdown">导出 MD</a>
+              <a class="btn btn-ghost btn-sm is-disabled" id="export-json-btn" href="#" download title="导出当前会话为 JSON">JSON</a>
+            </div>
             <h2 class="sidebar-title">会话历史</h2>
             <ul class="session-list" id="session-list"></ul>
             <p class="empty-hint" id="session-empty" hidden>还没有会话。开始第一句对话吧。</p>
@@ -85,6 +93,8 @@
                   <div class="example-chips" id="example-chips"></div>
                 </div>
               </div>
+
+              <div class="summary-panel" id="summary-panel" hidden></div>
 
               <div class="turn-list" id="turn-list" aria-live="polite"></div>
 

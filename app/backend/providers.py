@@ -40,8 +40,9 @@ _LABEL = {
     "understanding": "理解服务",
     "generation": "翻译服务",
     "tts": "语音合成服务",
+    "summary": "摘要服务",
 }
-_PREFIX = {"asr": "ASR", "understanding": "UNDERSTAND", "generation": "TRANSLATE", "tts": "TTS"}
+_PREFIX = {"asr": "ASR", "understanding": "UNDERSTAND", "generation": "TRANSLATE", "tts": "TTS", "summary": "SUMMARY"}
 
 
 class ProviderError(Exception):
@@ -180,6 +181,13 @@ class LiveProvider:
         return await self._request_json(
             "POST", f"{self.b_url}/api/translate", stage="generation",
             timeout=self.b_timeout, json=payload,
+        )
+
+    async def summarize(self, turns: list[dict]) -> dict:
+        """UC-06：让 B 基于带 id 的对话轮次生成摘要/待办/材料清单。"""
+        return await self._request_json(
+            "POST", f"{self.b_url}/api/summarize", stage="summary",
+            timeout=self.b_timeout, json={"turns": turns},
         )
 
     # ---------------------------------------------------------------- TTS
@@ -329,6 +337,9 @@ class MockProvider:
             "low_conf_spans": list(low_conf_spans or []),
         }
         return await self._call_b("/api/translate", payload, "generation")
+
+    async def summarize(self, turns: list[dict]) -> dict:
+        return await self._call_b("/api/summarize", {"turns": turns}, "summary")
 
     # ---------------------------------------------------------------- TTS
     @staticmethod

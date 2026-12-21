@@ -66,7 +66,7 @@ def messages(text, history, scene, cards, task, style, baseline):
             {"role": "user", "content": json.dumps(payload, ensure_ascii=False)}]
 
 
-async def complete(prompt, schema):
+async def complete(prompt, schema, max_tokens: int = 384):
     url = os.getenv("WUTALK_LLM_BASE_URL", "").rstrip("/")
     if not url:
         return None, "rules"
@@ -77,7 +77,7 @@ async def complete(prompt, schema):
         fmt = {"type": "json_schema", "json_schema": {
             "name": schema.__name__, "schema": schema.model_json_schema()}}
     body = dict(model=os.getenv("WUTALK_LLM_MODEL", "qwen2.5-3b-instruct"),
-                messages=prompt, temperature=0, max_tokens=384, response_format=fmt)
+                messages=prompt, temperature=0, max_tokens=max_tokens, response_format=fmt)
     try:
         async with httpx.AsyncClient(trust_env=False) as client:
             response = await asyncio.wait_for(

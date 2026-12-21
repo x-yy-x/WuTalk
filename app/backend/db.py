@@ -64,6 +64,13 @@ CREATE TABLE IF NOT EXISTS feedback (
     after TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS tts_cache (
+    cache_key TEXT PRIMARY KEY,
+    wu_text TEXT NOT NULL,
+    style TEXT,
+    result_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
 """
 
 FAVORITE_TEXT_FIELDS = ("meaning", "reading", "example", "scene", "confusable", "confidence")
@@ -138,17 +145,29 @@ class Database:
             row = self._conn.execute("SELECT * FROM sessions WHERE id=?", (session_id,)).fetchone()
         return dict(row) if row else None
 
-    def list_sessions(self) -> list[dict]:
+    def list_sessions(self, q: str | None = None) -> list[dict]:
+        """会话列表；给 q 时按标题或任意轮次文本做包含搜索（% _ \\ 会被转义）。"""
         sql = """
             SELECT s.id, s.title, s.created_at, s.updated_at,
                    (SELECT COUNT(*) FROM turns t WHERE t.session_id = s.id) AS turn_count,
                    (SELECT COALESCE(t.corrected_text, t.text) FROM turns t
                      WHERE t.session_id = s.id ORDER BY t.seq DESC LIMIT 1) AS preview
             FROM sessions s
-            ORDER BY s.updated_at DESC, s.created_at DESC
         """
+        params: list = []
+        if q:
+            pattern = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+            sql += """
+                WHERE (s.title LIKE ? ESCAPE '\\' OR EXISTS (
+                    SELECT 1 FROM turns t WHERE t.session_id = s.id
+                      AND (COALESCE(t.corrected_text, t.text) LIKE ? ESCAPE '\\'
+                           OR t.text LIKE ? ESCAPE '\\')
+                ))
+            """
+            params = [pattern, pattern, pattern]
+        sql += " ORDER BY s.updated_at DESC, s.created_at DESC"
         with self._lock:
-            rows = self._conn.execute(sql).fetchall()
+            rows = self._conn.execute(sql, params).fetchall()
         return [dict(r) for r in rows]
 
     def delete_session(self, session_id: str) -> bool:
@@ -354,6 +373,28 @@ class Database:
             with self._conn:
                 cur = self._conn.execute("DELETE FROM favorites WHERE id=?", (favorite_id,))
         return cur.rowcount > 0
+
+    # -------------------------------------------------------------- TTS cache
+    def get_tts_cache(self, cache_key: str) -> dict | None:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT result_json FROM tts_cache WHERE cache_key=?", (cache_key,)
+            ).fetchone()
+        if row is None:
+            return None
+        data = _loads(row["result_json"])
+        return data if isinstance(data, dict) else None
+
+    def put_tts_cache(self, cache_key: str, wu_text: str, style: str | None, result: dict) -> None:
+        with self._lock:
+            with self._conn:
+                self._conn.execute(
+                    """INSERT INTO tts_cache(cache_key, wu_text, style, result_json, created_at)
+                       VALUES(?,?,?,?,?)
+                       ON CONFLICT(cache_key) DO UPDATE SET
+                           result_json=excluded.result_json, created_at=excluded.created_at""",
+                    (cache_key, wu_text, style, _dumps(result), utc_now()),
+                )
 
     # --------------------------------------------------------------- feedback
     def add_feedback(self, turn_id: str | None, before: str, after: str) -> dict:

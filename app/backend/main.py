@@ -32,6 +32,7 @@ from __future__ import annotations
 import base64
 import binascii
 import csv
+import hashlib
 import json
 import logging
 import mimetypes
@@ -171,6 +172,70 @@ def _lexicon_public(row: dict) -> dict:
     entry["evidence"] = [f"lexicon:{entry.get('term', '')}"]
     entry["confidence"] = "high"
     return entry
+
+
+def _session_markdown(session: dict, turns: list[dict], exported_at: str) -> str:
+    """把一个会话渲染成可读的 Markdown（导出 / 报告素材）。"""
+    lines = [f"# WuTalk 对话记录：{session.get('title') or '新对话'}", "",
+             f"- 会话 ID：`{session.get('id')}`",
+             f"- 创建时间（UTC）：{session.get('created_at')}",
+             f"- 导出时间（UTC）：{exported_at}",
+             f"- 轮次：{len(turns)}", ""]
+    for i, t in enumerate(turns, 1):
+        who = "🙋 我 · 普通话" if t.get("speaker") == "me" else "🧑‍🍳 对方 · 沪语"
+        via = "音频" if t.get("input_type") == "audio" else "文字"
+        lines += ["---", "", f"## {i}. {who}（{via}输入） · {t.get('created_at') or ''}", ""]
+        text = t.get("text") or ""
+        lines += [f"**原文**：{text}", ""]
+        if t.get("corrected_text") and t["corrected_text"] != text:
+            lines += [f"**纠正后**：{t['corrected_text']}", ""]
+        asr = t.get("asr") or {}
+        if asr.get("mandarin") and t.get("speaker") == "other":
+            lines += [f"**普通话释义**：{asr['mandarin']}", ""]
+        u = t.get("understanding")
+        if u:
+            lines += [f"**场景 / 意图**：{u.get('scene') or '—'} / {u.get('intent') or '—'}（置信度 {u.get('confidence') or '—'}）", ""]
+            ent = u.get("entities") or {}
+            bits = []
+            if ent.get("food"):
+                bits.append("菜品：" + "、".join(ent["food"]))
+            if ent.get("materials"):
+                bits.append("食材/材料：" + "、".join(ent["materials"]))
+            if ent.get("quantity"):
+                bits.append("数量：" + str(ent["quantity"]))
+            if ent.get("price"):
+                bits.append("价格：" + str(ent["price"]))
+            if bits:
+                lines += ["**关键信息**：" + "；".join(bits), ""]
+            exps = u.get("explanations") or []
+            if exps:
+                lines += ["**方言词语**：" + "；".join(
+                    f"{e.get('term')}（{e.get('meaning', '—')}，置信度 {e.get('confidence', '—')}）"
+                    for e in exps), ""]
+            if u.get("suggested_response"):
+                lines += [f"**建议回应**：{u['suggested_response']}", ""]
+            if u.get("needs_confirmation"):
+                lines += ["**提示**：存在待确认内容，请先与对方确认。", ""]
+        g = t.get("generation")
+        if g:
+            lines += ["### 沪语表达", "", f"> {g.get('wu_text') or ''}", ""]
+            if g.get("note"):
+                lines += [f"- 说明：{g['note']}"]
+            if g.get("style"):
+                lines += [f"- 语气：{g['style']}"]
+            if g.get("confidence"):
+                lines += [f"- 置信度：{g['confidence']}"]
+            if g.get("evidence"):
+                lines += [f"- 依据：{'、'.join(map(str, g['evidence']))}"]
+            if g.get("needs_confirmation"):
+                lines += ["- 提示：存在待确认内容，请先确认原话。"]
+            if g.get("tts_audio_url"):
+                lines += [f"- 沪语语音：{g['tts_audio_url']}"]
+            lines += [""]
+        err = t.get("error")
+        if err:
+            lines += [f"**错误**：{err.get('message') or err}", ""]
+    return "\n".join(lines).rstrip() + "\n"
 
 
 # ------------------------------------------------------------------ app
@@ -477,11 +542,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return _tts_error("TEXT_TOO_LONG", f"文字不能超过 {MAX_TEXT} 个字符。", 422)
         if style not in ("casual", "polite"):
             return _tts_error("BAD_STYLE", "style 只能是 casual 或 polite。", 422)
-        try:
-            result = await state.provider.tts(text, style)
-        except ProviderError as exc:
-            status = 504 if "TIMEOUT" in exc.code else 503
-            return _tts_error(exc.code, exc.message, status)
+        # 相同的（语气, 文本）只真正合成一次；音频地址持久化在 SQLite 里跨重启复用。
+        cache_key = hashlib.sha256(f"{style}\n{text}".encode("utf-8")).hexdigest()
+        cached = state.db.get_tts_cache(cache_key)
+        from_cache = bool(cached and cached.get("tts_audio_url"))
+        if from_cache:
+            result = cached
+        else:
+            try:
+                result = await state.provider.tts(text, style)
+            except ProviderError as exc:
+                status = 504 if "TIMEOUT" in exc.code else 503
+                return _tts_error(exc.code, exc.message, status)
+            try:
+                state.db.put_tts_cache(cache_key, text, style, result)
+            except Exception:  # noqa: BLE001 - 缓存写失败不影响本次合成结果
+                logger.exception("failed to store TTS cache")
         if turn_id:
             turn = state.db.get_turn(turn_id)
             if turn and isinstance(turn.get("generation"), dict):
@@ -490,7 +566,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 )
         content = {
             "tts_audio_url": result["tts_audio_url"], "timing_ms": result.get("timing_ms"),
-            "duration_s": result.get("duration_s"), "error": None,
+            "duration_s": result.get("duration_s"), "error": None, "cached": from_cache,
         }
         if result.get("mock"):
             content["mock"] = True
@@ -535,7 +611,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # ---------------------------------------------------------- history
     @app.get("/api/history")
-    async def history(request: Request, session_id: str | None = None):
+    async def history(request: Request, session_id: str | None = None, q: str = ""):
         state = request.app.state
         session_id = (session_id or "").strip() or None
         if session_id:
@@ -543,7 +619,69 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if session is None:
                 return _json_error("SESSION_NOT_FOUND", "会话不存在。", 404)
             return {"session": session, "turns": state.db.get_turns(session_id)}
-        return {"sessions": state.db.list_sessions()}
+        q = (q or "").strip()[:100]
+        return {"sessions": state.db.list_sessions(q or None), "q": q}
+
+    @app.get("/api/history/{session_id}/export")
+    async def history_export(session_id: str, request: Request, format: str = "md"):
+        fmt = (format or "md").strip().lower()
+        if fmt == "markdown":
+            fmt = "md"
+        if fmt not in ("md", "json"):
+            return _json_error("BAD_FORMAT", "format 只能是 md 或 json。", 422)
+        state = request.app.state
+        session = state.db.get_session(session_id)
+        if session is None:
+            return _json_error("SESSION_NOT_FOUND", "会话不存在。", 404)
+        turns = state.db.get_turns(session_id)
+        now = utc_now()
+        if fmt == "json":
+            payload = {"exported_at": now, "session": session, "turns": turns}
+            return JSONResponse(content=payload, headers={
+                "Content-Disposition": f'attachment; filename="wutalk-{session_id}.json"'})
+        md = _session_markdown(session, turns, now)
+        return Response(content=md, media_type="text/markdown; charset=utf-8", headers={
+            "Content-Disposition": f'attachment; filename="wutalk-{session_id}.md"'})
+
+    @app.post("/api/summary")
+    async def session_summary(request: Request):
+        """UC-06：基于会话最近轮次生成摘要 / 待办 / 关键事实 / 材料清单（带轮次依据）。"""
+        state = request.app.state
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001
+            return _json_error("BAD_REQUEST", "请求体必须是 JSON。", 400)
+        if not isinstance(body, dict):
+            return _json_error("BAD_REQUEST", "JSON 请求体必须是一个对象。", 400)
+        session_id = str(body.get("session_id") or "").strip()
+        if not session_id:
+            return _json_error("MISSING_SESSION_ID", "缺少 session_id。", 422)
+        if state.db.get_session(session_id) is None:
+            return _json_error("SESSION_NOT_FOUND", "会话不存在。", 404)
+        turns = state.db.get_turns(session_id)
+        if not turns:
+            return _json_error("EMPTY_SESSION", "当前会话还没有内容。", 400)
+        payload_turns: list[dict] = []
+        for t in turns[-12:]:
+            text = str(t.get("corrected_text") or t.get("text") or "").strip()
+            if not text:
+                continue
+            # 只把用户原话（纠正后的转写优先）交给摘要模块；不传 LLM 释义，避免把模型转述当事实。
+            item: dict[str, Any] = {"id": t["id"], "speaker": t.get("speaker") or "other", "text": text[:400]}
+            payload_turns.append(item)
+        if not payload_turns:
+            return _json_error("EMPTY_SESSION", "当前会话没有可整理的文本。", 400)
+        try:
+            data = await state.provider.summarize(payload_turns)
+        except ProviderError as exc:
+            status = 504 if "TIMEOUT" in exc.code else 502
+            return JSONResponse(status_code=status, content={"summary": None, "error": exc.to_dict()})
+        summary_data = data.get("summary") if isinstance(data, dict) else None
+        if not isinstance(summary_data, dict):
+            return JSONResponse(status_code=502, content={"summary": None, "error": {
+                "code": "SUMMARY_BAD_RESPONSE", "message": "摘要服务没有返回有效结果。", "stage": "summary"}})
+        return {"session_id": session_id, "summary": summary_data, "mode": data.get("mode"),
+                "turns_used": data.get("turns_used"), "timing_ms": data.get("timing_ms"), "error": None}
 
     @app.delete("/api/history/{session_id}")
     async def history_delete(session_id: str, request: Request):

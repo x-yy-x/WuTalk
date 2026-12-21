@@ -184,9 +184,25 @@ def test_live_pipeline_with_stub_asr_tts_and_real_b(tmp_path):
             assert hist["turns"][0]["asr"]["low_conf_spans"][0]["term"] == "gang 豆"
             assert hist["turns"][1]["generation"]["tts_audio_url"] == "/api/tts/files/fake.wav"
 
+            # TTS 缓存：相同（语气, 文本）第二次直接命中缓存，不再调用替身 TTS
+            t_again = c.post("/api/tts", json={"wu_text": gen["wu_text"], "style": "polite"}).json()
+            assert t_again["cached"] is True
+            assert t_again["tts_audio_url"] == td["tts_audio_url"]
+            assert CALLS["tts"] == 1
+
             # 3) 独立翻译接口在 live 模式下也走真实 B
             tr = c.post("/api/translate", json={"text": "谢谢你！", "direction": "cmn2wu", "style": "polite"})
             assert tr.status_code == 200
             trd = tr.json()
             assert trd["error"] is None
             assert trd["translation"] and trd["mode"] in {"rules", "llm", "rules_fallback"}
+
+            # 4) UC-06 小结走真实 B（测试进程未配 LLM → 规则兜底统计）
+            sm = c.post("/api/summary", json={"session_id": d["session_id"]})
+            assert sm.status_code == 200
+            smd = sm.json()
+            assert smd["error"] is None and smd["turns_used"] == 2
+            assert "共 2 轮" in smd["summary"]["summary"]
+            # 导出返回 live 模式下的真实轮次内容
+            md = c.get(f"/api/history/{d['session_id']}/export", params={"format": "md"})
+            assert md.status_code == 200 and "请问有 gang 豆炒肉伐" in md.text
