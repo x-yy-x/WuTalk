@@ -1,4 +1,5 @@
 """Run with python -m uvicorn app.backend.understanding_service:app --port 8003."""
+import difflib
 import json
 import os
 import re
@@ -49,6 +50,7 @@ class Input(BaseModel):
     context: Context = Field(default_factory=Context)
     low_conf_spans: list[Span] = Field(default_factory=list)
     hotwords: list[Hotword] = Field(default_factory=list, max_length=50)
+    scene_description: str | None = Field(default=None, max_length=200)
 
 
 class TranslateInput(Input):
@@ -159,6 +161,9 @@ def prepare(req, reverse=False):
     """
     history = req.context.recent()
     raw_scene = scene_for(req.text, history)
+    desc = (req.scene_description or "").strip() or None
+    desc_scene = scene_for(desc, []) if desc else "general"
+    hint_scene = desc_scene if desc_scene != "general" else raw_scene
     spans = [item.term for item in req.low_conf_spans if item.term in req.text]
     hot = [{"from": h.source, "to": h.target} for h in req.hotwords]
     if reverse:
@@ -168,10 +173,14 @@ def prepare(req, reverse=False):
         corr = analyze_corrections(
             req.text, history=history,
             low_conf_spans=[x.model_dump() for x in req.low_conf_spans],
-            scene_hint=raw_scene, hotwords=hot,
+            scene_hint=hint_scene, hotwords=hot,
         )
     work = corr["corrected_text"]
-    scene = scene_for(work, history) if work != req.text else raw_scene
+    work_scene = scene_for(work, history) if work != req.text else raw_scene
+    if desc_scene != "general":
+        scene = desc_scene
+    else:
+        scene = work_scene
     remaining_spans = [s for s in spans if s in work]
     cards = explain(work, remaining_spans, reverse)
     doubts = list(dict.fromkeys(remaining_spans + [e["term"] for e in cards if e["confidence"] == "low"]))
@@ -231,6 +240,51 @@ def _safe_natural_reply(value):
     return value
 
 
+def _norm_reply(text):
+    return re.sub(r"[\s，。！？、；：,.!?;:]+", "", text or "")
+
+
+def _reply_ok(value, source):
+    """Natural, non-dialect reply that does not merely repeat/paraphrase the input question."""
+    value = _safe_natural_reply(value)
+    if not value:
+        return ""
+    a, b = _norm_reply(value), _norm_reply(source)
+    if not a:
+        return ""
+    if a == b or difflib.SequenceMatcher(None, a, b).ratio() >= 0.80:
+        return ""
+    return value
+
+
+def contextual_reply(text, scene, intent, fallback, data):
+    """Rules-mode / fallback reply that references the dish/material and does not echo the question."""
+    foods = data.get("food") or []
+    food = foods[0] if foods else None
+    if scene == "cafeteria_ordering" and food:
+        if intent == "询问菜品":
+            if re.search(r"有没有|有勿有|还有.*[伐吗？?]", text):
+                return f"我帮您看看有没有{food}哦。"
+            if re.search(r"吃啥|有啥|有什么", text):
+                return f"我想吃{food}，多少钱一份呀？"
+            return f"{food}多少钱一份呀？"
+        if intent == "询问价格":
+            return f"{food}多少钱一份呀？"
+        if intent == "介绍菜品":
+            return f"那我要一份{food}，谢谢阿姨。"
+        if intent == "点餐":
+            return f"好的，来一份{food}，谢谢。"
+        if intent == "告知价格":
+            return f"好的，那来一份{food}吧，谢谢。"
+        if intent == "说明忌口":
+            return f"好的，这份{food}不要放辣，谢谢。"
+    if scene == "community_service" and intent == "咨询材料":
+        mats = data.get("materials") or []
+        if mats:
+            return f"好的，带{ '、'.join(mats) }就可以了吗？"
+    return fallback
+
+
 def safe_translation(text, value, baseline):
     """Reject changes to explicit prices, counts, digits and important negations."""
     for regex in (PRICE, QUANTITY, re.compile(r"\d+")):
@@ -271,7 +325,7 @@ async def understand(req: Input):
     mode, model = "rules", None
     prompt = wu_llm.messages(work, history, scene, cards, "understand", None,
                              {"intent": intent, "mandarin": mandarin, "reply": reply},
-                             correction=corr)
+                             correction=corr, scene_description=req.scene_description)
     model, mode = await wu_llm.complete(prompt, wu_llm.Interpretation)
     corrected_text, corrections = merge_llm_corrections(original, corr, model)
     if corrected_text != work:
@@ -284,17 +338,22 @@ async def understand(req: Input):
         doubts = list(dict.fromkeys(spans_now + [e["term"] for e in cards if e["confidence"] == "low"]))
         intent, reply = intent_reply(work, scene)
         mandarin = translate_rules(work, False, "casual")
+    llm_reply_used = False
     if model:
         if scene == "general":
             scene = model.scene
         if intent in {"陈述", "询问", "咨询办事"}:
             intent = model.intent
-        natural = _safe_natural_reply(model.reply)
+        natural = _reply_ok(model.reply, work)
+        alt = _reply_ok(getattr(model, "reply_alt", ""), work)
         if natural:
             reply = natural
-        alt = _safe_natural_reply(getattr(model, "reply_alt", ""))
-        if alt and alt != reply:
-            reply_alt = alt
+            llm_reply_used = True
+            if alt and alt != reply:
+                reply_alt = alt
+        elif alt:
+            reply = alt
+            llm_reply_used = True
         mandarin = safe_translation(work, model.mandarin, mandarin)
     mandarin = mandarin_wording(mandarin)
     data = entities(work, history, scene)
@@ -302,6 +361,12 @@ async def understand(req: Input):
         for field in ("food", "materials"):
             if not data[field]:
                 data[field] = list(dict.fromkeys(s for s in getattr(model, field) if s and s in work))
+    if not llm_reply_used:
+        reply = contextual_reply(work, scene, intent, reply, data)
+    elif scene == "cafeteria_ordering" and data.get("food") and not (data["food"][0] in reply or reply_alt):
+        # LLM reply is fine, still keep an alt that names the dish when missing
+        if not reply_alt:
+            reply_alt = contextual_reply(work, scene, intent, "", data) or reply_alt
     evidence = ["scene:" + scene] if scene != "general" else []
     if history and (scene_for(work, []) == "general" and scene != "general"
                     or any(food not in work for food in data["food"])):
@@ -325,6 +390,7 @@ async def understand(req: Input):
                   summary=None, needs_confirmation=bool(doubts),
                   confidence="low" if doubts else "medium",
                   corrected_text=corrected_text, corrections=corrections,
+                  scene_description=req.scene_description,
                   evidence=["input:text", *evidence],
                   timing_ms=round((time.perf_counter() - start) * 1000))
     return {"understanding": result,
@@ -344,7 +410,7 @@ async def translate(req: TranslateInput, direction: Direction | None = None):
     value = translate_rules(work, reverse, req.style)
     mode, model = "rules", None
     prompt = wu_llm.messages(work, history, scene, cards, direction, req.style, value,
-                             correction=corr)
+                             correction=corr, scene_description=req.scene_description)
     model, mode = await wu_llm.complete(prompt, wu_llm.Translation)
     corrected_text, corrections = (original, []) if reverse else merge_llm_corrections(original, corr, model)
     if corrected_text != work:

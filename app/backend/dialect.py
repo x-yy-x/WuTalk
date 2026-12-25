@@ -10,7 +10,10 @@ ASR endpoint can return something useful before the LLM module (Member B) is
 connected. The schema allows `understanding` / `generation` blocks to be
 replaced by B's LLM output.
 """
+import csv
+import os
 import re
+from functools import lru_cache
 
 # ---------------------------------------------------------------- lexicon ----
 WU_WORDS = [
@@ -44,10 +47,22 @@ def clean_text(text: str) -> str:
     return PUNCT_RE.sub("", text or "")
 
 
+@lru_cache(maxsize=1)
+def _lexicon_terms() -> tuple:
+    """沪语词表里的词（生煎/小笼/晓得…）也当作方言线索，避免含本地词的句子被判成纯普通话。"""
+    path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "data", "lexicon", "shanghai.csv"))
+    try:
+        with open(path, encoding="utf-8-sig", newline="") as f:
+            return tuple(r["term"] for r in csv.DictReader(f) if r.get("term") and len(r["term"]) >= 2)
+    except OSError:
+        return ()
+
+
 def detect_language(text: str) -> str:
     """Heuristic language tag: shanghainese | mandarin | code_mixed."""
     t = text or ""
     wu = sum(t.count(w) for w in WU_WORDS) + len(set(t) & WU_CHARS)
+    wu += sum(1 for term in _lexicon_terms() if term in t)
     mand = sum(t.count(w) for w in MAND_WORDS)
     if wu > 0 and mand > 0:
         return "code_mixed"

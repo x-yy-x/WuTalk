@@ -1,3 +1,5 @@
 variants,target,reason,scenes,contexts,base_confidence,evidence
 缸头|缸豆|岗豆|杠豆|gang豆|gang 豆|港豆|纲豆,豇豆,homophone_food,cafeteria_ordering,炒|肉|菜|豆|食堂|今天|今朝|几钿|一份,0.90,correction:豇豆
 缸头炒肉|缸豆炒肉|岗豆炒肉|gang豆炒肉|gang 豆炒肉,豇豆炒肉,homophone_food,cafeteria_ordering,食堂|阿姨|多少|几钿|一份|今天|今朝|还有|伐,0.92,correction:豇豆炒肉
+母头|母豆|馒豆|慢头|曼头,馒头,homophone_food,cafeteria_ordering,生煎|馒头|包子|点心|早饭|早餐|小吃|食堂,0.88,correction:馒头
+生煎母头|生煎母豆|生煎馒豆|生煎慢头,生煎馒头,homophone_food,cafeteria_ordering,生煎|馒头|有没有|几钿|一份|一只|食堂|阿姨,0.93,correction:生煎馒头

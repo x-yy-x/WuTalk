@@ -386,3 +386,24 @@ def test_live_mode_degrades_when_services_down(tmp_path):
         assert t.status_code in {503, 504}
         assert t.json()["tts_audio_url"] is None
         assert t.json()["error"]["code"].startswith("TTS_")
+
+
+def test_scene_description_session(client):
+    r = client.post("/api/dialogue/turn", json={
+        "speaker": "other", "text": "今朝天气老好",
+        "scene_description": "家庭交流：我在家里和上海长辈聊天。"})
+    d = r.json()
+    assert r.status_code == 200 and d["error"] is None
+    assert d["scene_description"] == "家庭交流：我在家里和上海长辈聊天。"
+    assert d["understanding"]["scene"] == "family"
+    sid = d["session_id"]
+    hist = client.get("/api/history", params={"session_id": sid}).json()
+    assert hist["session"]["scene_description"] == "家庭交流：我在家里和上海长辈聊天。"
+    # 更新/清除场景描述
+    r = client.post(f"/api/history/{sid}/scene", json={"scene_description": "社区服务：在社区办事"})
+    assert r.status_code == 200 and r.json()["session"]["scene_description"] == "社区服务：在社区办事"
+    r = client.post(f"/api/history/{sid}/scene", json={"scene_description": ""})
+    assert r.json()["session"]["scene_description"] is None
+    # 超长被拒绝
+    r = client.post(f"/api/history/{sid}/scene", json={"scene_description": "x" * 201})
+    assert r.status_code == 422

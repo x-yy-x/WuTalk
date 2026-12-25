@@ -132,6 +132,7 @@
     speaker: 'other',
     style: 'polite',
     sessionId: null,
+    sceneDescription: '',
     turns: [],
     sessions: [],
     busy: false,
@@ -699,6 +700,40 @@
     }
   }
 
+  // ============================================================ 会话场景描述
+  const SCENE_PRESETS = [
+    '食堂点餐：我在学校食堂窗口点菜，对方是食堂阿姨。',
+    '社区服务：我在社区事务受理中心办事，对方工作人员习惯说沪语。',
+    '家庭交流：我在家里和上海长辈聊天。',
+  ];
+
+  function syncSceneUI() {
+    const input = $('#scene-description-input');
+    const select = $('#scene-preset');
+    const value = state.sceneDescription || '';
+    if (input && input.value !== value) input.value = value;
+    if (select) {
+      if (!value) select.value = '';
+      else if (SCENE_PRESETS.includes(value)) select.value = value;
+      else select.value = '__custom__';
+    }
+  }
+
+  async function saveSceneDescription(value) {
+    state.sceneDescription = (value || '').trim().slice(0, 200);
+    syncSceneUI();
+    if (!state.sessionId) return;
+    try {
+      const data = await api(`/api/history/${encodeURIComponent(state.sessionId)}/scene`, {
+        method: 'POST', body: { scene_description: state.sceneDescription || null },
+      });
+      if (data.session) {
+        const s = state.sessions.find((x) => x.id === state.sessionId);
+        if (s) s.scene_description = data.session.scene_description;
+      }
+    } catch (err) { toast(err.message || '保存场景描述失败', 'error'); }
+  }
+
   // ============================================================ 会话与轮次
   async function refreshHealth() {
     try {
@@ -757,6 +792,8 @@
   function newSession() {
     if (state.busy) { toast('正在处理上一句，请稍等…', 'info'); return; }
     resetChatState();
+    state.sceneDescription = '';
+    syncSceneUI();
     clearSessionSearch();
     renderTurns(); renderSummary(); renderSessions(); closeSidebar();
     scrollToBottom(false);
@@ -771,12 +808,15 @@
       resetChatState();
       state.sessionId = id;
       state.turns = Array.isArray(data.turns) ? data.turns : [];
+      state.sceneDescription = (data.session && data.session.scene_description) || '';
+      syncSceneUI();
       clearSessionSearch();
       renderTurns(); renderSummary(); renderSessions(); closeSidebar();
       scrollToBottom(false);
     } catch (err) {
       toast(err.message || '加载会话失败', 'error');
-      await loadSessions();
+      syncSceneUI();
+    await loadSessions();
     }
   }
 
@@ -798,13 +838,19 @@
         fd.append('speaker', state.speaker);
         fd.append('style', state.style);
         if (state.sessionId) fd.append('session_id', state.sessionId);
+        fd.append('scene_description', (state.sceneDescription || '').trim());
         data = await api('/api/dialogue/turn', { method: 'POST', formData: fd });
       } else {
-        const body = { text, speaker: state.speaker, style: state.style };
+        const body = { text, speaker: state.speaker, style: state.style,
+          scene_description: (state.sceneDescription || '').trim() };
         if (state.sessionId) body.session_id = state.sessionId;
         data = await api('/api/dialogue/turn', { method: 'POST', body });
       }
       if (data.session_id) state.sessionId = data.session_id;
+      if (data.scene_description !== undefined) {
+        state.sceneDescription = data.scene_description || '';
+        syncSceneUI();
+      }
       if (data.turn_id) {
         state.turns.push(normalizeTurn(data));
         state.summary = null;
@@ -1329,6 +1375,26 @@
       await handleFile(file);
     });
     $('#style-select').addEventListener('change', (e) => { state.style = e.target.value; });
+
+    const sceneSelect = $('#scene-preset');
+    if (sceneSelect) {
+      sceneSelect.addEventListener('change', () => {
+        const v = sceneSelect.value;
+        if (v === '__custom__') {
+          const input = $('#scene-description-input');
+          if (input) { input.value = state.sceneDescription || ''; input.focus(); }
+          return;
+        }
+        const input = $('#scene-description-input');
+        if (input) input.value = v;
+        saveSceneDescription(v);
+      });
+    }
+    const sceneInput = $('#scene-description-input');
+    if (sceneInput) {
+      sceneInput.addEventListener('change', () => saveSceneDescription(sceneInput.value));
+      sceneInput.addEventListener('blur', () => saveSceneDescription(sceneInput.value));
+    }
 
     $('#example-chips').addEventListener('click', (e) => {
       const chip = e.target.closest('[data-example-text]');

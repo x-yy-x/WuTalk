@@ -658,3 +658,10 @@ button:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visib
 .candidate-box { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font-size: 12px; }
 .candidate-chip { border: 1px dashed rgba(20,120,90,.5); background: #fff; border-radius: 999px; padding: 4px 10px; cursor: pointer; color: var(--jade-deep); }
 .suggest-alt { margin-top: 6px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+
+/* 会话场景描述条 */
+.scene-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--line, #e5ddd0); background: rgba(255,255,255,.65); font-size: 13px; }
+.scene-label { font-weight: 600; color: var(--ink, #2d2a26); white-space: nowrap; }
+.scene-bar select { border: 1px solid var(--line, #d9d0c3); border-radius: 8px; padding: 5px 8px; background: #fff; font-size: 13px; }
+.scene-bar input { flex: 1; min-width: 180px; border: 1px solid var(--line, #d9d0c3); border-radius: 8px; padding: 6px 10px; background: #fff; font-size: 13px; }

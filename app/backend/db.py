@@ -24,6 +24,7 @@ _SCHEMA = """
 CREATE TABLE IF NOT EXISTS sessions (
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL,
+    scene_description TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -117,6 +118,9 @@ class Database:
             self._conn.execute("PRAGMA journal_mode=WAL")
             self._conn.execute("PRAGMA foreign_keys=ON")
             self._conn.executescript(_SCHEMA)
+            cols = [r[1] for r in self._conn.execute("PRAGMA table_info(sessions)").fetchall()]
+            if "scene_description" not in cols:
+                self._conn.execute("ALTER TABLE sessions ADD COLUMN scene_description TEXT")
             self._conn.commit()
 
     # ------------------------------------------------------------------ util
@@ -130,16 +134,26 @@ class Database:
             return bool(row and row["ok"] == 1)
 
     # -------------------------------------------------------------- sessions
-    def create_session(self, session_id: str | None = None, title: str = DEFAULT_TITLE) -> dict:
+    def create_session(self, session_id: str | None = None, title: str = DEFAULT_TITLE,
+                       scene_description: str | None = None) -> dict:
         sid = session_id or "s_" + uuid.uuid4().hex[:16]
         now = utc_now()
         with self._lock:
             with self._conn:
                 self._conn.execute(
-                    "INSERT INTO sessions(id, title, created_at, updated_at) VALUES(?,?,?,?)",
-                    (sid, title or DEFAULT_TITLE, now, now),
+                    "INSERT INTO sessions(id, title, scene_description, created_at, updated_at) VALUES(?,?,?,?,?)",
+                    (sid, title or DEFAULT_TITLE, scene_description or None, now, now),
                 )
         return self.get_session(sid)  # type: ignore[return-value]
+
+    def update_session_scene(self, session_id: str, scene_description: str | None) -> dict | None:
+        with self._lock:
+            with self._conn:
+                self._conn.execute(
+                    "UPDATE sessions SET scene_description=?, updated_at=? WHERE id=?",
+                    (scene_description or None, utc_now(), session_id),
+                )
+        return self.get_session(session_id)
 
     def get_session(self, session_id: str) -> dict | None:
         with self._lock:
@@ -149,7 +163,7 @@ class Database:
     def list_sessions(self, q: str | None = None) -> list[dict]:
         """会话列表；给 q 时按标题或任意轮次文本做包含搜索（% _ \\ 会被转义）。"""
         sql = """
-            SELECT s.id, s.title, s.created_at, s.updated_at,
+            SELECT s.id, s.title, s.scene_description, s.created_at, s.updated_at,
                    (SELECT COUNT(*) FROM turns t WHERE t.session_id = s.id) AS turn_count,
                    (SELECT COALESCE(t.corrected_text, t.text) FROM turns t
                      WHERE t.session_id = s.id ORDER BY t.seq DESC LIMIT 1) AS preview

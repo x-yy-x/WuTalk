@@ -149,12 +149,14 @@ class LiveProvider:
 
     # ------------------------------------------------- understanding / translate
     async def understand(self, text: str, history: list[str], low_conf_spans: list[dict],
-                         hotwords: list[dict] | None = None) -> dict:
+                         hotwords: list[dict] | None = None,
+                         scene_description: str | None = None) -> dict:
         payload = {
             "text": text,
             "context": {"history": list(history)},
             "low_conf_spans": list(low_conf_spans or []),
             "hotwords": list(hotwords or []),
+            "scene_description": scene_description,
         }
         data = await self._request_json(
             "POST", f"{self.b_url}/api/understand", stage="understanding",
@@ -177,6 +179,7 @@ class LiveProvider:
         self, text: str, direction: str, style: str, history: list[str],
         low_conf_spans: list[dict] | None = None,
         hotwords: list[dict] | None = None,
+        scene_description: str | None = None,
     ) -> dict:
         payload = {
             "text": text,
@@ -185,6 +188,7 @@ class LiveProvider:
             "context": {"history": list(history)},
             "low_conf_spans": list(low_conf_spans or []),
             "hotwords": list(hotwords or []),
+            "scene_description": scene_description,
         }
         return await self._request_json(
             "POST", f"{self.b_url}/api/translate", stage="generation",
@@ -318,12 +322,14 @@ class MockProvider:
         }
 
     async def understand(self, text: str, history: list[str], low_conf_spans: list[dict],
-                         hotwords: list[dict] | None = None) -> dict:
+                         hotwords: list[dict] | None = None,
+                         scene_description: str | None = None) -> dict:
         payload = {
             "text": text,
             "context": {"history": list(history)},
             "low_conf_spans": list(low_conf_spans or []),
             "hotwords": list(hotwords or []),
+            "scene_description": scene_description,
         }
         data = await self._call_b("/api/understand", payload, "understanding")
         understanding = data.get("understanding")
@@ -343,6 +349,7 @@ class MockProvider:
         self, text: str, direction: str, style: str, history: list[str],
         low_conf_spans: list[dict] | None = None,
         hotwords: list[dict] | None = None,
+        scene_description: str | None = None,
     ) -> dict:
         payload = {
             "text": text,
@@ -351,6 +358,7 @@ class MockProvider:
             "context": {"history": list(history)},
             "low_conf_spans": list(low_conf_spans or []),
             "hotwords": list(hotwords or []),
+            "scene_description": scene_description,
         }
         return await self._call_b("/api/translate", payload, "generation")
 

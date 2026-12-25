@@ -179,6 +179,7 @@ def _session_markdown(session: dict, turns: list[dict], exported_at: str) -> str
     lines = [f"# WuTalk 对话记录：{session.get('title') or '新对话'}", "",
              f"- 会话 ID：`{session.get('id')}`",
              f"- 创建时间（UTC）：{session.get('created_at')}",
+             *([f"- 会话场景：{session.get('scene_description')}"] if session.get('scene_description') else []),
              f"- 导出时间（UTC）：{exported_at}",
              f"- 轮次：{len(turns)}", ""]
     for i, t in enumerate(turns, 1):
@@ -311,6 +312,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         speaker_raw = "other"
         session_id: str | None = None
         style = "polite"
+        scene_description: str | None = None
+        scene_provided = False
 
         if content_type.startswith("multipart/form-data"):
             try:
@@ -322,6 +325,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             session_id = str(form.get("session_id") or "").strip() or None
             style = str(form.get("style") or "polite").strip().lower()
             text = str(form.get("text") or "").strip()
+            if "scene_description" in form:
+                scene_provided = True
+                scene_description = str(form.get("scene_description") or "").strip() or None
             if upload is not None and not isinstance(upload, str):
                 audio = await upload.read()
                 audio_name = getattr(upload, "filename", None) or "audio.webm"
@@ -337,6 +343,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             speaker_raw = str(body.get("speaker") or "other")
             session_id = str(body.get("session_id") or "").strip() or None
             style = str(body.get("style") or "polite").strip().lower()
+            if "scene_description" in body:
+                scene_provided = True
+                scene_description = str(body.get("scene_description") or "").strip() or None
             b64 = body.get("audio_base64")
             if isinstance(b64, str) and b64.strip():
                 if b64.strip().startswith("data:") and "," in b64:
@@ -366,8 +375,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 return _json_error("EMPTY_AUDIO", "上传的音频是空的。", 400)
             if len(audio) > s.max_audio_mb * 1024 * 1024:
                 return _json_error("AUDIO_TOO_LARGE", f"音频不能超过 {s.max_audio_mb:g} MB。", 413)
-        if session_id is not None and db_.get_session(session_id) is None:
+        if scene_description is not None and len(scene_description) > 200:
+            return _json_error("SCENE_TOO_LONG", "场景描述不能超过 200 个字符。", 422)
+        existing_session = db_.get_session(session_id) if session_id is not None else None
+        if session_id is not None and existing_session is None:
             return _json_error("SESSION_NOT_FOUND", "会话不存在，可能已被删除。", 404)
+        if scene_provided:
+            effective_scene = scene_description
+        elif existing_session is not None:
+            effective_scene = existing_session.get("scene_description")
+        else:
+            effective_scene = None
 
         request_id = uuid.uuid4().hex
         input_type = "audio" if audio is not None else "text"
@@ -409,7 +427,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if speaker == "other":
             # 2a) 对方（沪语使用者）：B 的理解 -> understanding（内含普通话释义、词条、建议回复）
             try:
-                result = await provider_.understand(text, history, spans, hotwords=hotwords)
+                result = await provider_.understand(text, history, spans, hotwords=hotwords,
+                                                   scene_description=effective_scene)
                 understanding = result["understanding"]
                 mode = result.get("mode")
                 mandarin = result.get("mandarin")
@@ -435,7 +454,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         else:
             # 2b) 我（普通话使用者）：B 的翻译 cmn2wu -> generation.wu_text（稍后由 /api/tts 合成沪语音频）
             try:
-                result = await provider_.translate(text, "cmn2wu", style, history, spans, hotwords=hotwords)
+                result = await provider_.translate(text, "cmn2wu", style, history, spans, hotwords=hotwords,
+                                                    scene_description=effective_scene)
                 gen_src = result.get("generation") if isinstance(result.get("generation"), dict) else {}
                 wu_text = str(gen_src.get("wu_text") or result.get("translation") or "").strip()
                 if not wu_text:
@@ -456,7 +476,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         # 3) 落库（新建会话或续写）
         if session_id is None:
-            session_id = db_.create_session()["id"]
+            session_id = db_.create_session(scene_description=scene_description if scene_provided else None)["id"]
+        elif scene_provided:
+            db_.update_session_scene(session_id, scene_description)
         turn_id = "t_" + uuid.uuid4().hex[:16]
         audio_file: str | None = None
         saved_mime: str | None = None
@@ -487,6 +509,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "created_at": turn["created_at"], "text": text, "asr": asr,
             "understanding": understanding, "generation": generation, "error": error,
             "mode": mode, "input_audio_url": turn.get("input_audio_url"),
+            "scene_description": effective_scene,
         })
         logger.info(
             "turn %s saved (session=%s speaker=%s error=%s)", turn["id"], session_id, speaker,
@@ -525,8 +548,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 elif isinstance(item, dict) and isinstance(item.get("text"), str):
                     history.append(item["text"][-300:])
         spans = _clean_spans(body.get("low_conf_spans"))
+        scene_desc = body.get("scene_description")
+        scene_desc = str(scene_desc).strip()[:200] if scene_desc else None
         try:
-            data = await state.provider.translate(text, direction, style, history, spans)
+            data = await state.provider.translate(text, direction, style, history, spans,
+                                                 scene_description=scene_desc)
         except ProviderError as exc:
             status = 504 if "TIMEOUT" in exc.code else 502
             return JSONResponse(status_code=status, content={"error": exc.to_dict()})
@@ -651,6 +677,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         md = _session_markdown(session, turns, now)
         return Response(content=md, media_type="text/markdown; charset=utf-8", headers={
             "Content-Disposition": f'attachment; filename="wutalk-{session_id}.md"'})
+
+    @app.post("/api/history/{session_id}/scene")
+    async def session_scene(session_id: str, request: Request):
+        """设置/清除当前会话的场景描述（供前端在会话开始前自选或自定义）。"""
+        state = request.app.state
+        if state.db.get_session(session_id) is None:
+            return _json_error("SESSION_NOT_FOUND", "会话不存在。", 404)
+        try:
+            body = await request.json()
+        except Exception as e:  # noqa: BLE001
+            return _json_error("BAD_REQUEST", f"请求体必须是 JSON：{e}", 400)
+        if not isinstance(body, dict):
+            return _json_error("BAD_REQUEST", "JSON 请求体必须是一个对象。", 400)
+        scene = body.get("scene_description")
+        if scene is not None:
+            scene = str(scene).strip() or None
+            if scene is not None and len(scene) > 200:
+                return _json_error("SCENE_TOO_LONG", "场景描述不能超过 200 个字符。", 422)
+        session = state.db.update_session_scene(session_id, scene)
+        return {"ok": True, "session": session}
 
     @app.post("/api/summary")
     async def session_summary(request: Request):

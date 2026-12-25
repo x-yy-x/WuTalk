@@ -62,3 +62,27 @@ python -m uvicorn app.backend.understanding_service:app --host 127.0.0.1 --port 
 | 反馈闭环：纠正「今朝有红烧入伐？」→「今朝有红烧肉伐？」后再说原句 | 下一轮自动纠错 `烧入 → 烧肉`（reason=personal_feedback），food=红烧肉 |
 
 测试：`pytest` 应用/B/live 共 23 项通过；新增 `correction.py` 相关用例（同音纠正、个人热词、未解决低置信确认、live 透传纠错字段）。
+
+## 补充（2026-12-25 第二轮反馈）
+
+### 1. 「生煎母头」→「生煎馒头」
+- `data/lexicon/corrections.csv` 新增：
+  - `母头|母豆|馒豆|慢头|曼头 → 馒头`（上下文：生煎/馒头/包子/点心/早饭/食堂）
+  - `生煎母头|生煎母豆|… → 生煎馒头`（上下文：生煎/馒头/有没有/几钿/一份/食堂…）
+- 语言判断：`dialect.detect_language` 把 `data/lexicon/shanghai.csv` 里的本地方言词（生煎/小笼/晓得…）也计为沪语线索，`你们这里有没有生煎母头` 判为 `code_mixed` 而不是纯普通话。
+- 普通话释义基于纠错后的文本 → 「你们这里有没有生煎馒头」。
+
+### 2. 回应不再复述问句
+- `wu_llm` prompt 明确：`reply` 是普通话使用者（我）回给对方的一句自然普通话，必须回应内容/意图，不能复述或改写对方问句。
+- 服务端增加 `_reply_ok` 校验：回复与输入归一化后完全相同或 `SequenceMatcher` 相似度 ≥ 0.80（如把「有没有生煎馒头」改写成「有生煎馒头吗」）视为复述，丢弃并改用规则兜底。
+- 新增 `contextual_reply`：规则/兜底回复会结合菜品/材料给出不回显问句的回应，如「我帮您看看有没有生煎馒头哦。」。
+- 实测 DeepSeek：输入「你们这里有没有生煎母头」→ 建议回应「生煎馒头啊，我帮您问问今天有没有。」（备选「这个我得去问一下，看今天有没有。」）。
+
+### 3. 每个会话自选场景描述
+- 数据库：`sessions` 新增 `scene_description` 列（旧库自动 `ALTER TABLE` 迁移）；`create_session(scene_description=...)`、`update_session_scene()`。
+- 应用：`/api/dialogue/turn` 支持 `scene_description`（JSON/multipart，≤200 字），首轮写入会话、后续轮沿用；新增 `POST /api/history/{session_id}/scene` 用于随时修改/清除；导出 Markdown 包含会话场景。
+- B：`Input.scene_description` 参与场景判断（关键词映射）并传入 LLM prompt（`会话场景描述`），影响场景/意图/回应语气；understanding 返回 `scene_description`。
+- 前端：对话区顶部新增「本会话场景」条：预设下拉（食堂点餐 / 社区办事 / 家庭日常 / 自定义…）+ 可编辑描述输入框，随会话切换加载、修改即保存、发送轮次时一并携带。
+- 实测：`今朝天气老好` + 场景「家庭交流：我在家里和上海长辈聊天。」→ 场景 `family`、回复「是呀，今天天气真不错，出去走走蛮好。」；把会话场景改为「社区服务：在社区办事」后再发同一句 → 场景 `community_service`、回复「…出门办事也舒服。」。
+
+测试：新增 `test_shengjian_mutou_correction_and_reply`、`test_scene_description_guides_understanding`、`test_scene_description_session`；全套 **31 passed**。

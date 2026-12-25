@@ -106,3 +106,26 @@ def test_invalid_model_result(client, monkeypatch):
     monkeypatch.setattr(httpx.AsyncClient, "post", invalid)
     r = client.post("/api/understand", json={"text": "居委会啥辰光开门？"}).json()
     assert r["mode"] == "rules_fallback" and r["understanding"]["intent"] == "询问时间"
+
+
+def test_shengjian_mutou_correction_and_reply(client):
+    r = client.post("/api/understand", json={"text": "你们这里有没有生煎母头"}).json()
+    a, u = r["asr"], r["understanding"]
+    assert a["corrected_text"] == "你们这里有没有生煎馒头"
+    assert a["mandarin"] == "你们这里有没有生煎馒头"
+    corr = a["corrections"]
+    assert corr[0]["from"] == "生煎母头" and corr[0]["to"] == "生煎馒头" and corr[0]["applied"]
+    assert u["scene"] == "cafeteria_ordering" and "生煎" in u["entities"]["food"]
+    # 回应不能只是复述问句
+    assert u["suggested_response"] != "你们这里有没有生煎馒头"
+    assert "生煎" in u["suggested_response"]
+
+
+def test_scene_description_guides_understanding(client):
+    r = client.post("/api/understand", json={
+        "text": "今朝天气老好",
+        "scene_description": "家庭交流：我在家里和上海长辈聊天。"}).json()
+    u = r["understanding"]
+    assert u["scene"] == "family"
+    assert u["scene_description"] == "家庭交流：我在家里和上海长辈聊天。"
+    assert u["suggested_response"]
