@@ -665,3 +665,7 @@ button:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visib
 .scene-label { font-weight: 600; color: var(--ink, #2d2a26); white-space: nowrap; }
 .scene-bar select { border: 1px solid var(--line, #d9d0c3); border-radius: 8px; padding: 5px 8px; background: #fff; font-size: 13px; }
 .scene-bar input { flex: 1; min-width: 180px; border: 1px solid var(--line, #d9d0c3); border-radius: 8px; padding: 6px 10px; background: #fff; font-size: 13px; }
+
+
+/* 角色提示（我=普通话使用者 / 对方=沪语使用者） */
+.role-hint { margin: 6px 2px 0; font-size: 12px; color: var(--muted, #6b6459); line-height: 1.5; }

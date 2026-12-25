@@ -119,24 +119,25 @@
               <div class="speaker-switch" role="group" aria-label="选择说话人">
                 <button type="button" class="speaker-btn is-active" id="speaker-other" data-speaker="other" aria-pressed="true">
                   <span class="speaker-emoji" aria-hidden="true">🧑‍🍳</span>
-                  <span><strong>对方说沪语</strong><small>转写 · 普通话释义 · 场景理解</small></span>
+                  <span><strong>对方说沪语</strong><small>对方 = 对面的上海话使用者 · 系统自动转写/纠错/理解</small></span>
                 </button>
                 <button type="button" class="speaker-btn" id="speaker-me" data-speaker="me" aria-pressed="false">
                   <span class="speaker-emoji" aria-hidden="true">🙋</span>
-                  <span><strong>我说普通话</strong><small>转换成沪语 · 播放给对方听</small></span>
+                  <span><strong>我说普通话</strong><small>我 = 你（普通话使用者）· 生成沪语表达并播放给对面</small></span>
                 </button>
               </div>
+              <p class="role-hint" id="role-hint" role="note"></p>
 
               <div class="input-row">
-                <textarea id="text-input" rows="2" maxlength="500" placeholder="也可以直接把听到的沪语打在这里，例如：今朝还有豇豆炒肉伐？" aria-label="输入文字"></textarea>
+                <textarea id="text-input" rows="2" maxlength="500" placeholder="输入对方说的沪语（或点下方录音/上传），例如：今朝有生煎馒头伐？" aria-label="输入文字"></textarea>
                 <button type="button" class="send-btn" id="send-btn" aria-label="发送文字">发送</button>
               </div>
 
               <div class="composer-tools">
                 <button type="button" class="tool-btn record-btn" id="record-btn" aria-pressed="false" title="点击开始录音，再点一下停止">
-                  <span class="rec-dot" aria-hidden="true"></span><span id="record-label">点击说话</span>
+                  <span class="rec-dot" aria-hidden="true"></span><span id="record-label">录对方说</span>
                 </button>
-                <button type="button" class="tool-btn" id="upload-btn"><span aria-hidden="true">📎</span> 上传音频</button>
+                <button type="button" class="tool-btn" id="upload-btn"><span aria-hidden="true">📎</span> <span id="upload-label">上传对方语音</span></button>
                 <input type="file" id="file-input" accept="audio/*,.wav,.mp3,.m4a,.webm,.ogg,.flac" hidden>
                 <label class="style-field is-dim" id="style-field" for="style-select">语气
                   <select id="style-select">

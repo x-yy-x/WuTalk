@@ -244,15 +244,25 @@ def _norm_reply(text):
     return re.sub(r"[\s，。！？、；：,.!?;:]+", "", text or "")
 
 
-def _reply_ok(value, source):
-    """Natural, non-dialect reply that does not merely repeat/paraphrase the input question."""
+def _reply_ok(value, source, mandarin=None, intent=None, food=None):
+    """Natural, non-dialect reply from 我 to 对方 that does not echo the question / misread the role."""
     value = _safe_natural_reply(value)
     if not value:
         return ""
-    a, b = _norm_reply(value), _norm_reply(source)
+    a = _norm_reply(value)
     if not a:
         return ""
-    if a == b or difflib.SequenceMatcher(None, a, b).ratio() >= 0.80:
+    for ref in (source, mandarin):
+        b = _norm_reply(ref)
+        if b and (a == b or difflib.SequenceMatcher(None, a, b).ratio() >= 0.78):
+            return ""
+    is_question = bool(re.search(r"[？?]|吗|伐|有没有|有勿有|几钿|多少钱|什么|怎么|哪能|几点|哪里", source or ""))
+    # 对方告知信息（如今天有某菜），我不该反问“有没有/还有吗”，应做决定/追问价格或道谢
+    if intent == "介绍菜品" and not is_question and re.search(r"[？?]|吗|有没有|还有", value):
+        return ""
+    # 对方在问有没有某菜/某价格时，我不能把同类问句原样问回去
+    if intent in ("询问菜品", "询问价格") and food and food in value and re.search(
+            r"有没有|有勿有|有吗|还有吗|多少钱|几钿|[？?]", value):
         return ""
     return value
 
@@ -263,13 +273,13 @@ def contextual_reply(text, scene, intent, fallback, data):
     food = foods[0] if foods else None
     if scene == "cafeteria_ordering" and food:
         if intent == "询问菜品":
-            if re.search(r"有没有|有勿有|还有.*[伐吗？?]", text):
-                return f"我帮您看看有没有{food}哦。"
             if re.search(r"吃啥|有啥|有什么", text):
                 return f"我想吃{food}，多少钱一份呀？"
+            if re.search(r"有没有|有勿有|有.*[伐吗？?]|还有", text):
+                return f"我帮您问问有没有{food}哦。"
             return f"{food}多少钱一份呀？"
         if intent == "询问价格":
-            return f"{food}多少钱一份呀？"
+            return f"我帮您问问阿姨{food}多少钱哦。"
         if intent == "介绍菜品":
             return f"那我要一份{food}，谢谢阿姨。"
         if intent == "点餐":
@@ -344,8 +354,10 @@ async def understand(req: Input):
             scene = model.scene
         if intent in {"陈述", "询问", "咨询办事"}:
             intent = model.intent
-        natural = _reply_ok(model.reply, work)
-        alt = _reply_ok(getattr(model, "reply_alt", ""), work)
+        pre_data = entities(work, history, scene)
+        food_hint = (pre_data.get("food") or [None])[0]
+        natural = _reply_ok(model.reply, work, mandarin, intent, food_hint)
+        alt = _reply_ok(getattr(model, "reply_alt", ""), work, mandarin, intent, food_hint)
         if natural:
             reply = natural
             llm_reply_used = True

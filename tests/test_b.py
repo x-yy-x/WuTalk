@@ -115,10 +115,10 @@ def test_shengjian_mutou_correction_and_reply(client):
     assert a["mandarin"] == "你们这里有没有生煎馒头"
     corr = a["corrections"]
     assert corr[0]["from"] == "生煎母头" and corr[0]["to"] == "生煎馒头" and corr[0]["applied"]
-    assert u["scene"] == "cafeteria_ordering" and "生煎" in u["entities"]["food"]
-    # 回应不能只是复述问句
+    assert u["scene"] == "cafeteria_ordering" and "生煎馒头" in u["entities"]["food"]
+    # 回应不能只是复述问句，且从“我”的角度说
     assert u["suggested_response"] != "你们这里有没有生煎馒头"
-    assert "生煎" in u["suggested_response"]
+    assert "生煎馒头" in u["suggested_response"]
 
 
 def test_scene_description_guides_understanding(client):
@@ -129,3 +129,13 @@ def test_scene_description_guides_understanding(client):
     assert u["scene"] == "family"
     assert u["scene_description"] == "家庭交流：我在家里和上海长辈聊天。"
     assert u["suggested_response"]
+
+
+def test_reply_role_perspective_declarative(client):
+    # 对方告知“有生煎馒头”：我应做消费决定，而不是反问“有没有”
+    r = client.post("/api/understand", json={"text": "今朝有生煎馒头"}).json()
+    u = r["understanding"]
+    assert "生煎馒头" in u["entities"]["food"]
+    assert u["intent"] == "介绍菜品"
+    assert "一份" in u["suggested_response"] or "来" in u["suggested_response"]
+    assert not u["suggested_response"].rstrip("？?").endswith("吗")

@@ -439,9 +439,9 @@
         ${explanations.length ? `<div class="explanations"><div class="section-title">方言词语 · 点击看词条</div><div class="explain-list">${expChips}</div></div>` : ''}
         ${u.suggested_response ? `
           <div class="suggest-card">
-            <div class="suggest-head"><span>💬 建议这样回应</span><button type="button" class="link-btn" data-use-reply="${esc(u.suggested_response)}">用这句话回复 →</button></div>
+            <div class="suggest-head"><span title="这是给“我”（普通话使用者）的回应建议；点击后切到「我说普通话」并填入">💬 建议“我”这样回应（普通话）</span><button type="button" class="link-btn" data-use-reply="${esc(u.suggested_response)}">用这句话回复 →</button></div>
             <p>${esc(u.suggested_response)}</p>
-            ${u.suggested_response_alt && u.suggested_response_alt !== u.suggested_response ? `<div class="suggest-alt"><span class="hint">也可以说：</span><button type="button" class="link-btn" data-use-reply="${esc(u.suggested_response_alt)}">${esc(u.suggested_response_alt)}</button></div>` : ''}
+            ${u.suggested_response_alt && u.suggested_response_alt !== u.suggested_response ? `<div class="suggest-alt"><span class="hint">也可以说（换成普通话后由我说）：</span><button type="button" class="link-btn" data-use-reply="${esc(u.suggested_response_alt)}">${esc(u.suggested_response_alt)}</button></div>` : ''}
           </div>` : ''}
         <div class="evidence-line">依据：${(Array.isArray(u.evidence) && u.evidence.length) ? u.evidence.map(esc).join(' · ') : '—'}</div>
       </div>`;
@@ -589,11 +589,21 @@
     const input = $('#text-input');
     if (input) {
       input.placeholder = speaker === 'other'
-        ? '也可以直接把听到的沪语打在这里，例如：今朝还有豇豆炒肉伐？'
+        ? '输入对方说的沪语（或点下方录音/上传），例如：今朝有生煎馒头伐？'
         : '输入你想说的普通话，例如：这个小笼多少钱一份？';
     }
     const styleField = $('#style-field');
     if (styleField) styleField.classList.toggle('is-dim', speaker !== 'me');
+    const recordLabel = $('#record-label');
+    if (recordLabel && !state.recording) recordLabel.textContent = speaker === 'me' ? '录我说' : '录对方说';
+    const uploadLabel = $('#upload-label');
+    if (uploadLabel) uploadLabel.textContent = speaker === 'me' ? '上传我的语音' : '上传对方语音';
+    const roleHint = $('#role-hint');
+    if (roleHint) {
+      roleHint.textContent = speaker === 'other'
+        ? '当前：对方（沪语使用者）在说 → 系统自动转写、按场景纠错并理解，给出“我”（普通话使用者）的回应建议。'
+        : '当前：我（普通话使用者）在说 → 生成沪语表达，并可合成沪语语音给对面听（语气选择生效）。';
+    }
     renderExamples();
   }
 
@@ -934,7 +944,7 @@
       label.textContent = `停止 · ${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`;
       setComposerStatus('正在录音，再按一下停止并发送…');
     } else {
-      label.textContent = '点击说话';
+      label.textContent = state.speaker === 'me' ? '录我说' : '录对方说';
       const status = $('#composer-status');
       if (status && (status.textContent || '').startsWith('正在录音')) setComposerStatus('');
     }
@@ -1484,7 +1494,7 @@
         autoResizeTextarea();
         input.focus();
         scrollToBottom();
-        toast('已填入建议回应，点「发送」即可生成沪语表达。', 'info');
+        toast('已切到「我说普通话」并填入建议回应；点「发送」即可生成沪语表达和语音。', 'info');
         return;
       }
     });
@@ -1595,6 +1605,7 @@
   // ============================================================ 启动
   async function init() {
     bindEvents();
+    syncSceneUI();
     setSpeaker('other');
     state.style = $('#style-select').value || 'polite';
     updateRecordingUI();
