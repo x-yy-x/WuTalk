@@ -25,7 +25,9 @@ def settings(tmp_path):
 
 
 @pytest.fixture()
-def client(settings):
+def client(settings, monkeypatch):
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    monkeypatch.delenv("WUTALK_LLM_BASE_URL", raising=False)
     app = create_app(settings)
     with TestClient(app) as c:
         yield c
@@ -82,16 +84,19 @@ def test_text_turn_other_and_history(client):
     assert sessions[0]["turn_count"] == 1
 
 
-def test_candidate_term_needs_confirmation(client):
+def test_candidate_term_auto_corrected(client):
     r = client.post("/api/dialogue/turn", json={"speaker": "other", "text": "请问有 gang 豆炒肉伐？"})
     d = r.json()
     assert d["error"] is None
     u = d["understanding"]
-    assert u["needs_confirmation"] is True
-    assert u["confidence"] == "low"
-    low_terms = [e["term"] for e in u["explanations"] if e.get("confidence") == "low"]
-    assert low_terms, "不确定词应带 low 置信度标注"
-    assert "确认" in u["suggested_response"]
+    # 候选纠错：gang 豆 -> 豇豆，纠正结果作为本轮正式文本
+    assert "豇豆" in d["text"]
+    assert d["asr"]["dialect_text"] == "请问有 gang 豆炒肉伐？"
+    assert d["asr"]["corrected_text"].replace(" ", "") == "请问有豇豆炒肉伐？"
+    corr = d["asr"]["corrections"]
+    assert corr and corr[0]["applied"] is True and corr[0]["to"] == "豇豆炒肉"
+    assert u["needs_confirmation"] is False
+    assert "豇豆炒肉" in u["entities"]["food"]
     assert d["generation"] is None
 
 

@@ -112,7 +112,9 @@ class UvicornThread:
         return False
 
 
-def test_live_pipeline_with_stub_asr_tts_and_real_b(tmp_path):
+def test_live_pipeline_with_stub_asr_tts_and_real_b(tmp_path, monkeypatch):
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    monkeypatch.delenv("WUTALK_LLM_BASE_URL", raising=False)
     asr_port, tts_port, b_port = _free_port(), _free_port(), _free_port()
     settings = Settings(
         mode="live",
@@ -144,13 +146,13 @@ def test_live_pipeline_with_stub_asr_tts_and_real_b(tmp_path):
             assert d["asr"]["dialect_text"] == "请问有 gang 豆炒肉伐？"
             assert d["asr"]["low_conf_spans"] == [{"term": "gang 豆", "confidence": 0.55}]
             assert d["asr"].get("mock") is None
-            # 真实 B 收到了低置信词并给出确认流程
+            # 真实 B 收到低置信词与原始转写：候选纠错把 gang 豆 直接转为豇豆
             u = d["understanding"]
-            assert u["needs_confirmation"] is True
-            assert u["confidence"] == "low"
-            assert "确认" in u["suggested_response"]
-            assert any(e["term"].replace(" ", "") == "gang豆" and e["confidence"] == "low"
-                       for e in u["explanations"])
+            assert u["needs_confirmation"] is False
+            assert "豇豆" in d["text"] and "豇豆" in d["asr"]["corrected_text"]
+            corr = d["asr"]["corrections"]
+            assert corr and corr[0]["applied"] is True and corr[0]["to"] == "豇豆炒肉"
+            assert "豇豆炒肉" in u["entities"]["food"]
             # B 返回的 asr.mandarin 已合并进现有 ASR 对象
             assert d["asr"]["mandarin"]
             assert d["generation"] is None
@@ -205,4 +207,4 @@ def test_live_pipeline_with_stub_asr_tts_and_real_b(tmp_path):
             assert "共 2 轮" in smd["summary"]["summary"]
             # 导出返回 live 模式下的真实轮次内容
             md = c.get(f"/api/history/{d['session_id']}/export", params={"format": "md"})
-            assert md.status_code == 200 and "请问有 gang 豆炒肉伐" in md.text
+            assert md.status_code == 200 and "豇豆炒肉" in md.text

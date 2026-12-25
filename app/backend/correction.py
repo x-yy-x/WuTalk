@@ -1,0 +1,191 @@
+# -*- coding: utf-8 -*-
+"""Context-aware ASR post-correction (candidate recall + rescoring).
+
+Member A layer: does not retrain the ASR model. Uses
+- a maintainable alias/homophone table (data/lexicon/corrections.csv),
+- the scene vocabulary (data/scenarios/cards.json),
+- recent dialogue history and ASR low-confidence spans,
+- optional personal corrections from user feedback (hotwords),
+to propose (and, when confidence is high, auto-apply) corrected spans.
+
+The result is consumed by Member B (LLM understanding) and by the frontend:
+  {
+    "original_text": "...",
+    "corrected_text": "...",     # original with auto-applied corrections
+    "corrections": [{"from","to","start","end","reason","evidence","confidence","score","applied"}],
+    "auto_corrected": bool
+  }
+"""
+from __future__ import annotations
+
+import csv
+import json
+import os
+import re
+from functools import lru_cache
+from typing import Any
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+DATA_DIR = os.path.join(ROOT, "data")
+RULES_PATH = os.path.join(DATA_DIR, "lexicon", "corrections.csv")
+CARDS_PATH = os.path.join(DATA_DIR, "scenarios", "cards.json")
+
+AUTO_APPLY_THRESHOLD = 0.80
+MIN_SCORE = 0.55
+
+
+@lru_cache(maxsize=1)
+def _load_rules() -> tuple[dict, ...]:
+    if not os.path.exists(RULES_PATH):
+        return ()
+    rules = []
+    with open(RULES_PATH, encoding="utf-8-sig", newline="") as f:
+        for row in csv.DictReader(f):
+            variants = [v.strip() for v in (row.get("variants") or "").split("|") if v.strip()]
+            target = (row.get("target") or "").strip()
+            if not variants or not target:
+                continue
+            rules.append({
+                "variants": variants,
+                "target": target,
+                "reason": (row.get("reason") or "lexicon_correction").strip(),
+                "scenes": [s.strip() for s in (row.get("scenes") or "").split("|") if s.strip()],
+                "contexts": [c.strip() for c in (row.get("contexts") or "").split("|") if c.strip()],
+                "base_confidence": float(row.get("base_confidence") or 0.8),
+                "evidence": (row.get("evidence") or ("correction:" + target)).strip(),
+            })
+    return tuple(rules)
+
+
+@lru_cache(maxsize=1)
+def _scene_terms() -> dict[str, set[str]]:
+    try:
+        cards = json.load(open(CARDS_PATH, encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    out: dict[str, set[str]] = {}
+    for scene, card in cards.items():
+        terms = set(card.get("foods") or []) | set(card.get("materials") or [])
+        out[scene] = {t for t in terms if isinstance(t, str) and t}
+    return out
+
+
+_CJK_SPACE_RE = re.compile(r"(?<=[\u4e00-\u9fff])\s+(?=[\u4e00-\u9fff])")
+
+
+def tidy_text(text: str) -> str:
+    """Remove stray ASCII spaces left between Chinese characters after replacements."""
+    return _CJK_SPACE_RE.sub("", text or "")
+
+
+def _find_all(text: str, needle: str) -> list[tuple[int, int]]:
+    spans, start = [], 0
+    while needle:
+        i = text.find(needle, start)
+        if i < 0:
+            break
+        spans.append((i, i + len(needle)))
+        start = i + 1
+    return spans
+
+
+def _overlaps(a: dict, b: dict) -> bool:
+    return not (a["end"] <= b["start"] or a["start"] >= b["end"])
+
+
+def analyze_corrections(
+    text: str,
+    history: list[str] | None = None,
+    low_conf_spans: list[dict] | None = None,
+    scene_hint: str | None = None,
+    hotwords: list[dict] | None = None,
+) -> dict[str, Any]:
+    """Recall correction candidates, rescore with context, auto-apply high-confidence ones."""
+    text = text or ""
+    history = [h for h in (history or []) if isinstance(h, str)]
+    low_terms = []
+    for s in low_conf_spans or []:
+        if isinstance(s, dict) and s.get("term"):
+            low_terms.append(str(s.get("term")))
+    context_text = " ".join([text, *history])
+    scene_terms = _scene_terms().get(scene_hint or "", set())
+
+    candidates: list[dict[str, Any]] = []
+
+    # 1) personal corrections learned from user feedback (highest priority)
+    for hw in hotwords or []:
+        if not isinstance(hw, dict):
+            continue
+        src = str(hw.get("from") or hw.get("before") or hw.get("term") or "").strip()
+        dst = str(hw.get("to") or hw.get("after") or hw.get("target") or "").strip()
+        if not src or not dst or src == dst or len(src) > 12 or len(dst) > 12:
+            continue
+        for start, end in _find_all(text, src):
+            candidates.append({
+                "from": src, "to": dst, "start": start, "end": end,
+                "reason": "personal_feedback", "evidence": ["feedback:user"],
+                "confidence": "high", "score": 0.97, "applied": False,
+            })
+
+    # 2) rule / alias / homophone table
+    for rule in _load_rules():
+        if rule["contexts"] and not any(c in context_text for c in rule["contexts"]):
+            continue
+        for variant in rule["variants"]:
+            if variant == rule["target"]:
+                continue
+            for start, end in _find_all(text, variant):
+                score = rule["base_confidence"]
+                evidence = [rule["evidence"], "lexicon:" + rule["target"]]
+                if scene_hint and scene_hint in rule["scenes"]:
+                    score += 0.04
+                if any(rule["target"] in t or t in rule["target"] for t in scene_terms):
+                    score += 0.03
+                if any(rule["target"] in h for h in history) or any(h and h in rule["target"] for h in history):
+                    score += 0.03
+                    evidence.append("context:history")
+                span_text = text[start:end]
+                if any(lt and (lt in span_text or span_text in lt) for lt in low_terms):
+                    score += 0.04
+                    evidence.append("asr:low_conf")
+                score = round(min(score, 0.99), 2)
+                if score < MIN_SCORE:
+                    continue
+                candidates.append({
+                    "from": variant, "to": rule["target"], "start": start, "end": end,
+                    "reason": rule["reason"], "evidence": list(dict.fromkeys(evidence)),
+                    "confidence": "high" if score >= AUTO_APPLY_THRESHOLD else "medium",
+                    "score": score, "applied": False,
+                })
+
+    # 3) resolve overlapping candidates: higher score, then longer span
+    chosen: list[dict[str, Any]] = []
+    for cand in sorted(candidates, key=lambda c: (-c["score"], -(c["end"] - c["start"]))):
+        if any(_overlaps(cand, kept) for kept in chosen):
+            continue
+        chosen.append(cand)
+    chosen.sort(key=lambda c: c["start"])
+
+    corrected = text
+    for cand in sorted(chosen, key=lambda c: -c["start"]):
+        cand["applied"] = bool(cand["score"] >= AUTO_APPLY_THRESHOLD and cand["confidence"] == "high")
+        if cand["applied"]:
+            corrected = corrected[:cand["start"]] + cand["to"] + corrected[cand["end"]:]
+
+    corrected = tidy_text(corrected)
+
+    return {
+        "original_text": text,
+        "corrected_text": corrected,
+        "corrections": chosen,
+        "auto_corrected": corrected != text,
+        "applied_from_terms": [c["from"] for c in chosen if c["applied"]],
+    }
+
+
+def correction_targets(result: dict[str, Any]) -> dict[str, set[str]]:
+    """Map of allowed `from -> {to...}` replacements from candidate recall."""
+    allowed: dict[str, set[str]] = {}
+    for c in result.get("corrections") or []:
+        allowed.setdefault(c.get("from", ""), set()).add(c.get("to", ""))
+    return allowed

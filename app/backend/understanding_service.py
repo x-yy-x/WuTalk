@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import wu_llm
+from .correction import analyze_corrections, tidy_text
 from .wu_knowledge import (
     CANDIDATE, CARDS, LEXICON, PRICE, QUANTITY, entities, explain, intent_reply,
     scene_for, translate_rules,
@@ -36,11 +37,18 @@ class Span(BaseModel):
     confidence: float | None = None
 
 
+class Hotword(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    source: str = Field(alias="from", min_length=1, max_length=20)
+    target: str = Field(alias="to", min_length=1, max_length=20)
+
+
 class Input(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     text: str = Field(min_length=1, max_length=500)
     context: Context = Field(default_factory=Context)
     low_conf_spans: list[Span] = Field(default_factory=list)
+    hotwords: list[Hotword] = Field(default_factory=list, max_length=50)
 
 
 class TranslateInput(Input):
@@ -137,17 +145,90 @@ async def invalid_input(request, exc):
 
 @app.get("/health")
 def health():
+    cfg = wu_llm.llm_config()
     return {"status": "ok", "terms": len(LEXICON), "scenes": list(CARDS),
-            "llm_configured": bool(os.getenv("WUTALK_LLM_BASE_URL"))}
+            "llm_configured": bool(cfg["base"]), "llm_provider": cfg["provider"],
+            "llm_model": cfg["model"] if cfg["base"] else None}
 
 
 def prepare(req, reverse=False):
+    """Return history/scene/cards/doubts plus correction analysis on the original text.
+
+    Correction candidate recall runs on A's output (text + low_conf_spans), using
+    history, scene and personal hotwords; high-confidence candidates are applied.
+    """
     history = req.context.recent()
-    scene = scene_for(req.text, history)
+    raw_scene = scene_for(req.text, history)
     spans = [item.term for item in req.low_conf_spans if item.term in req.text]
-    cards = explain(req.text, spans, reverse)
-    doubts = list(dict.fromkeys(spans + [e["term"] for e in cards if e["confidence"] == "low"]))
-    return history, scene, cards, doubts
+    hot = [{"from": h.source, "to": h.target} for h in req.hotwords]
+    if reverse:
+        corr = {"original_text": req.text, "corrected_text": req.text,
+                "corrections": [], "auto_corrected": False}
+    else:
+        corr = analyze_corrections(
+            req.text, history=history,
+            low_conf_spans=[x.model_dump() for x in req.low_conf_spans],
+            scene_hint=raw_scene, hotwords=hot,
+        )
+    work = corr["corrected_text"]
+    scene = scene_for(work, history) if work != req.text else raw_scene
+    remaining_spans = [s for s in spans if s in work]
+    cards = explain(work, remaining_spans, reverse)
+    doubts = list(dict.fromkeys(remaining_spans + [e["term"] for e in cards if e["confidence"] == "low"]))
+    return history, scene, cards, doubts, corr
+
+
+def _apply_corrections(original, corrections):
+    text = original
+    # apply right-to-left by original offsets when available; fallback replace
+    for c in sorted([c for c in corrections if c.get("applied")], key=lambda x: -x.get("start", 0)):
+        if "start" in c and "end" in c:
+            text = text[:c["start"]] + c["to"] + text[c["end"]:]
+        else:
+            text = text.replace(c["from"], c["to"])
+    return tidy_text(text)
+
+
+def _same_facts(a, b):
+    """Reject corrections/translations that change explicit prices, counts, digits or negation."""
+    for regex in (PRICE, QUANTITY, re.compile(r"\d+")):
+        if regex.findall(a) != regex.findall(b):
+            return False
+    negation = r"不|勿|没|呒|覅|别放|免辣"
+    return bool(re.search(negation, a)) == bool(re.search(negation, b))
+
+
+def merge_llm_corrections(original, corr, model):
+    """Apply only LLM-selected corrections that come from our candidate recall
+    (or otherwise equal the rule result). Returns (corrected_text, corrections)."""
+    corrections = [dict(c) for c in (corr.get("corrections") or [])]
+    if model is not None:
+        chosen = {(c.from_, c.to) for c in getattr(model, "corrections", []) or []}
+        for c in corrections:
+            if not c.get("applied") and (c["from"], c["to"]) in chosen:
+                c["applied"] = True
+                c["confidence"] = "high"
+                c["evidence"] = list(dict.fromkeys(list(c.get("evidence") or []) + ["llm:context"]))
+        # Never trust free-form edits outside candidates: recompute from allowed items only
+    corrected = _apply_corrections(original, corrections)
+    if not _same_facts(original, corrected):
+        # Safety: if facts changed (should not happen for alias rules), keep only rule-applied ones
+        rule_only = [c for c in corrections if c.get("applied") and c.get("reason") != "llm"]
+        corrected = _apply_corrections(original, rule_only)
+        if not _same_facts(original, corrected):
+            corrected = original
+            for c in corrections:
+                c["applied"] = False
+    return corrected, corrections
+
+
+def _safe_natural_reply(value):
+    value = (value or "").strip()
+    if not value:
+        return ""
+    if re.search(r"\d|[元块侬伐搿呒勿覅唻]|几钿|哪能|啥|辰光|事体|物事|有货|卖完|售罄|还有的|保证|肯定", value):
+        return ""
+    return value
 
 
 def safe_translation(text, value, baseline):
@@ -181,78 +262,115 @@ def mandarin_wording(text):
 @app.post("/api/understand")
 async def understand(req: Input):
     start = time.perf_counter()
-    text = req.text
-    history, scene, cards, doubts = prepare(req)
-    intent, reply = intent_reply(text, scene)
-    mandarin = translate_rules(text, False, "casual")
+    original = req.text
+    history, scene, cards, doubts, corr = prepare(req)
+    work = corr["corrected_text"]
+    intent, reply = intent_reply(work, scene)
+    reply_alt = ""
+    mandarin = translate_rules(work, False, "casual")
     mode, model = "rules", None
-    if not doubts:
-        prompt = wu_llm.messages(text, history, scene, cards, "understand", None,
-                                 {"intent": intent, "mandarin": mandarin, "reply": reply})
-        model, mode = await wu_llm.complete(prompt, wu_llm.Interpretation)
+    prompt = wu_llm.messages(work, history, scene, cards, "understand", None,
+                             {"intent": intent, "mandarin": mandarin, "reply": reply},
+                             correction=corr)
+    model, mode = await wu_llm.complete(prompt, wu_llm.Interpretation)
+    corrected_text, corrections = merge_llm_corrections(original, corr, model)
+    if corrected_text != work:
+        work = corrected_text
+        new_scene = scene_for(work, history)
+        if new_scene != "general":
+            scene = new_scene
+        spans_now = [s.term for s in req.low_conf_spans if s.term in work]
+        cards = explain(work, spans_now, False)
+        doubts = list(dict.fromkeys(spans_now + [e["term"] for e in cards if e["confidence"] == "low"]))
+        intent, reply = intent_reply(work, scene)
+        mandarin = translate_rules(work, False, "casual")
     if model:
         if scene == "general":
             scene = model.scene
         if intent in {"陈述", "询问", "咨询办事"}:
             intent = model.intent
-            if not re.search(r"\d|[元块侬伐搿呒勿]|有货|卖完|售罄|还有的|有的|保证|肯定", model.reply):
-                reply = model.reply
-        mandarin = safe_translation(text, model.mandarin, mandarin)
+        natural = _safe_natural_reply(model.reply)
+        if natural:
+            reply = natural
+        alt = _safe_natural_reply(getattr(model, "reply_alt", ""))
+        if alt and alt != reply:
+            reply_alt = alt
+        mandarin = safe_translation(work, model.mandarin, mandarin)
     mandarin = mandarin_wording(mandarin)
-    data = entities(text, history, scene)
+    data = entities(work, history, scene)
     if model and scene == "cafeteria_ordering":
         for field in ("food", "materials"):
             if not data[field]:
-                data[field] = list(dict.fromkeys(s for s in getattr(model, field) if s and s in text))
+                data[field] = list(dict.fromkeys(s for s in getattr(model, field) if s and s in work))
     evidence = ["scene:" + scene] if scene != "general" else []
-    if history and (scene_for(text, []) == "general" and scene != "general"
-                    or any(food not in text for food in data["food"])):
+    if history and (scene_for(work, []) == "general" and scene != "general"
+                    or any(food not in work for food in data["food"])):
         evidence.append("context:history")
+    if any(c.get("applied") for c in corrections):
+        evidence.extend(e for c in corrections if c.get("applied") for e in c.get("evidence", []))
+        evidence = list(dict.fromkeys(evidence))
     if doubts:
-        reply = "请确认一下，您说的是豇豆吗？" if CANDIDATE.search(text) else f"请确认“{doubts[0]}”这部分原话。"
         # Never promote an uncertain ASR span to an established fact.
+        first = doubts[0]
+        reply = f"“{first}”这个词我有点拿不准，麻烦您再确认一下好吗？"
+        reply_alt = ""
         for key in ("food", "materials"):
             data[key] = [s for s in data[key] if not any(s in d or d in s for d in doubts)]
         for key in ("price", "quantity"):
             if data[key] and any(d in data[key] or data[key] in d for d in doubts):
                 data[key] = None
-        mandarin = text
+        mandarin = work
     result = dict(scene=scene, intent=intent, entities=data, explanations=cards,
-                  suggested_response=reply, summary=None, needs_confirmation=bool(doubts),
-                  confidence="low" if doubts else "medium", evidence=["input:text", *evidence],
+                  suggested_response=reply, suggested_response_alt=reply_alt or None,
+                  summary=None, needs_confirmation=bool(doubts),
+                  confidence="low" if doubts else "medium",
+                  corrected_text=corrected_text, corrections=corrections,
+                  evidence=["input:text", *evidence],
                   timing_ms=round((time.perf_counter() - start) * 1000))
-    return {"understanding": result, "asr": {"mandarin": mandarin}, "mode": mode, "error": None}
+    return {"understanding": result,
+            "asr": {"mandarin": mandarin, "corrected_text": corrected_text,
+                    "original_text": original, "corrections": corrections},
+            "mode": mode, "error": None}
 
 
 @app.post("/api/translate")
 async def translate(req: TranslateInput, direction: Direction | None = None):
+    start = time.perf_counter()
     direction = direction or req.direction or "wu2cmn"
     reverse = direction == "cmn2wu"
-    history, scene, cards, doubts = prepare(req, reverse)
-    value = translate_rules(req.text, reverse, req.style)
-    mode = "rules"
+    original = req.text
+    history, scene, cards, doubts, corr = prepare(req, reverse)
+    work = corr["corrected_text"]
+    value = translate_rules(work, reverse, req.style)
+    mode, model = "rules", None
+    prompt = wu_llm.messages(work, history, scene, cards, direction, req.style, value,
+                             correction=corr)
+    model, mode = await wu_llm.complete(prompt, wu_llm.Translation)
+    corrected_text, corrections = (original, []) if reverse else merge_llm_corrections(original, corr, model)
+    if corrected_text != work:
+        work = corrected_text
+        value = translate_rules(work, reverse, req.style)
     if doubts:
-        value = req.text
-    else:
-        prompt = wu_llm.messages(req.text, history, scene, cards, direction, req.style, value)
-        model, mode = await wu_llm.complete(prompt, wu_llm.Translation)
-        if model:
-            candidate = safe_translation(req.text, model.translation, value)
-            if reverse:
-                # Small models sometimes just prefix 请问 to the Mandarin input.
-                candidate = translate_rules(candidate, True, req.style)
-            value = candidate
+        value = work
+    elif model:
+        candidate = safe_translation(work, model.translation, value)
+        if reverse:
+            # Small models sometimes just prefix 请问 to the Mandarin input.
+            candidate = translate_rules(candidate, True, req.style)
+        value = candidate
     if not reverse and not doubts:
         value = mandarin_wording(value)
     note = "礼貌表达，适合向陌生人询问或提出请求。" if req.style == "polite" else "日常口语，适合熟人交流。"
     if doubts:
         note = "原话有不确定的词，请确认后再翻译。"
-    response = {"direction": direction, "text": req.text, "translation": value,
+    response = {"direction": direction, "text": original, "translation": value,
+                "corrected_text": corrected_text, "corrections": corrections,
                 "mode": mode, "needs_confirmation": bool(doubts), "error": None,
                 "evidence": ["input:text", *[e["evidence"][0] for e in cards]],
                 "confidence": "low" if doubts else "medium"}
     if reverse:
         response["generation"] = {"wu_text": value, "style": req.style, "note": note}
     else:
-        response["asr"] = {"mandarin": value}
+        response["asr"] = {"mandarin": value, "corrected_text": corrected_text,
+                           "original_text": original, "corrections": corrections}
     return response

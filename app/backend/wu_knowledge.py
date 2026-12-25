@@ -126,38 +126,38 @@ def entities(text, history, scene):
 def intent_reply(text, scene):
     if scene == "cafeteria_ordering":
         if re.search("过敏|忌口|覅|不要放|别放|不吃|勿吃|少放|免辣", text):
-            return "说明忌口", "请再确认一下配料和做法，避免放入不能吃的食材。"
+            return "说明忌口", "好的，这道菜不要放辣，谢谢。"
         if re.search("(忒|太|有眼|有点)(咸|辣|甜|淡|油|烫)", text):
-            return "反馈口味", "不好意思，我帮您问问能不能调整一下口味。"
+            return "反馈口味", "有点咸，能帮我调淡一点吗？"
         if re.search("几化?钿|多少钱|什么价|啥价|怎么卖|价格|贵伐", text):
-            return "询问价格", "请稍等，我帮您核对一下价格。"
+            return "询问价格", "这个多少钱一份呀？"
         if re.search("吃啥|有啥|有什么", text):
-            return "询问菜品", "我帮您看看今天的菜单。"
+            return "询问菜品", "今天有什么菜呀？"
         if re.search("有没有|有勿有|有.*[吗伐？?]|供应.*[吗伐？?]|卖完.*[吗伐？?]", text):
-            return "询问菜品", "我帮您确认一下还有没有。"
+            return "询问菜品", "今天还有豇豆炒肉吗？"
         if re.search("打包|带走", text):
-            return "打包", "请问需要餐具吗？"
+            return "打包", "麻烦帮我打包，谢谢。"
         if PRICE.search(text):
-            return "告知价格", "好的，谢谢，请问在哪里付款？"
+            return "告知价格", "好的，我扫哪里付款呀？"
         if re.search("来|要|点|拨我|给我|加", text) or QUANTITY.search(text):
-            return "点餐", "请问是堂食还是打包？"
-        return "介绍菜品", "请问这个菜多少钱一份？"
+            return "点餐", "我要这个，在这里吃。"
+        return "介绍菜品", "阿姨，这个菜叫什么呀？"
     if scene == "family" and re.search("困觉|睡觉", text) and not re.search("伐|吗|[？?]", text):
-        return "告知休息情况", "知道了，我会轻一点。"
+        return "告知休息情况", "好的，我小点声。"
     if re.search("啥辰光|几点|什么时候|几时", text):
-        return "询问时间", "我确认一下时间再告诉你。"
+        return "询问时间", "大概几点呀？"
     if re.search("哪里|哪儿|啥地方|哪能走|怎么走", text):
-        return "询问地点", "我帮你确认一下具体位置。"
+        return "询问地点", "具体在哪里呀？"
     if scene == "community_service":
         if "材料" in text or "证件" in text:
-            return "咨询材料", "我帮您核对一下办事指南上的材料清单。"
+            return "咨询材料", "请问需要带哪些材料呀？"
         if "报修" in text:
-            return "报修", "麻烦说一下具体地址和故障情况。"
-        return "咨询办事", "请问您需要办理什么业务？"
+            return "报修", "麻烦帮我登记一下报修。"
+        return "咨询办事", "您好，我想问一下这个业务怎么办。"
     if re.search("谢谢|多谢", text):
-        return "致谢", "不客气！"
+        return "致谢", "不客气～"
     if re.search("你好|侬好", text):
         return "问候", "你好！"
     if re.search("伐|吗|[？?]", text):
-        return "询问", "我先确认一下再告诉你。"
-    return "陈述", "好的，我知道了。"
+        return "询问", "能再说一遍吗？"
+    return "陈述", "好的，知道啦，谢谢。"

@@ -440,6 +440,7 @@
           <div class="suggest-card">
             <div class="suggest-head"><span>💬 建议这样回应</span><button type="button" class="link-btn" data-use-reply="${esc(u.suggested_response)}">用这句话回复 →</button></div>
             <p>${esc(u.suggested_response)}</p>
+            ${u.suggested_response_alt && u.suggested_response_alt !== u.suggested_response ? `<div class="suggest-alt"><span class="hint">也可以说：</span><button type="button" class="link-btn" data-use-reply="${esc(u.suggested_response_alt)}">${esc(u.suggested_response_alt)}</button></div>` : ''}
           </div>` : ''}
         <div class="evidence-line">依据：${(Array.isArray(u.evidence) && u.evidence.length) ? u.evidence.map(esc).join(' · ') : '—'}</div>
       </div>`;
@@ -507,6 +508,9 @@
     const terms = exps.map((e) => e.term).filter(Boolean);
     const asr = turn.asr || null;
     const lowSpans = asr && Array.isArray(asr.low_conf_spans) ? asr.low_conf_spans.filter((s) => s && s.term) : [];
+    const corrections = asr && Array.isArray(asr.corrections) ? asr.corrections.filter((c) => c && c.from && c.to) : [];
+    const appliedCorrections = corrections.filter((c) => c.applied);
+    const pendingCorrections = corrections.filter((c) => !c.applied);
     const metaBits = [];
     if (asr) {
       if (asr.source === 'text_input') {
@@ -530,8 +534,15 @@
           <span class="turn-tools">${inputAudioButton(turn)}</span>
         </header>
         <div class="bubble bubble-other">
-          <div class="bubble-label">听到的沪语转写 ${turn.corrected_text ? '<span class="tag tag-corrected">已纠正</span>' : ''}</div>
+          <div class="bubble-label">听到的沪语转写 ${(turn.corrected_text || appliedCorrections.length) ? '<span class="tag tag-corrected">已纠正</span>' : ''}</div>
           <p class="transcript">${highlightTerms(text, terms, uid, lowSpans)}</p>
+          ${(appliedCorrections.length || (asr && asr.dialect_text && asr.dialect_text !== text)) ? `<div class="correction-box">
+            <div class="correction-title">🔧 已按语境纠错</div>
+            ${appliedCorrections.map((c) => `<span class="correction-item">${esc(c.from)} → <b>${esc(c.to)}</b>${(c.evidence && c.evidence.length) ? `<span class="correction-evidence">${esc(c.evidence.join(' · '))}</span>` : ''}</span>`).join('')}
+            ${asr && asr.dialect_text && asr.dialect_text !== text ? `<div class="correction-original">识别原文：${esc(asr.dialect_text)}</div>` : ''}
+            <div class="correction-hint">如纠错不对，可点下方「纠正转写」改回原话。</div>
+          </div>` : ''}
+          ${pendingCorrections.length ? `<div class="candidate-box"><span class="lowconf-title">可能的纠正</span>${pendingCorrections.map((c) => `<button type="button" class="candidate-chip" data-apply-correction="1" data-corr-from="${esc(c.from)}" data-corr-to="${esc(c.to)}" data-turn-id="${esc(uid)}">${esc(c.from)} → ${esc(c.to)}？</button>`).join('')}</div>` : ''}
           ${metaBits.length ? `<div class="bubble-meta">${metaBits.map((b) => `<span>${esc(b)}</span>`).join('')}</div>` : ''}
           ${lowSpans.length ? `<div class="lowconf-row"><span class="lowconf-title">低置信片段</span>${lowSpans.map((s) => `<span class="lowconf-pill" title="声学后验概率，不是词条/理解置信度">${esc(s.term)} · ${esc(confLabel(s.confidence))}</span>`).join('')}<span class="lowconf-hint">声学后验偏低，请核对原话或向对方确认</span></div>` : ''}
         </div>
@@ -1385,6 +1396,19 @@
       }
       const cancelBtn = e.target.closest('[data-action="cancel-correct"]');
       if (cancelBtn) { delete state.correcting[cancelBtn.dataset.turnId]; renderTurns(); return; }
+      const applyCorr = e.target.closest('[data-apply-correction]');
+      if (applyCorr) {
+        const t = state.turns.find((x) => x.id === applyCorr.dataset.turnId);
+        if (t) {
+          const from = applyCorr.dataset.corrFrom || '';
+          const to = applyCorr.dataset.corrTo || '';
+          state.correcting[t.id] = String(displayTextOf(t) || '').split(from).join(to);
+          renderTurns();
+          const ta = turnList.querySelector(`[data-correct-form="${t.id}"] textarea`);
+          if (ta) ta.focus();
+        }
+        return;
+      }
       const useReply = e.target.closest('[data-use-reply]');
       if (useReply) {
         setSpeaker('me');

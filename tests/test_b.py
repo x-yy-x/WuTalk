@@ -8,6 +8,7 @@ from app.backend.understanding_service import app
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.delenv("WUTALK_LLM_BASE_URL", raising=False)
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
     with TestClient(app) as test_client:
         yield test_client
 
@@ -31,17 +32,45 @@ def test_context(client):
     assert response.json()["understanding"]["entities"]["food"] == []
 
 
-def test_uncertain_tokens(client):
+def test_context_correction_resolves_candidate(client):
+    # 候选纠错（同音 + 食堂词表）：gang 豆 -> 豇豆，低置信候选被直接转换
     text = "阿姨，今朝有 gang 豆炒肉伐？"
     r = client.post("/api/understand", json={"text": text}).json()
     u = r["understanding"]
-    card = next(x for x in u["explanations"] if x["term"] == "gang 豆")
-    assert card["confidence"] == "low" and "可能" in card["meaning"]
-    assert u["needs_confirmation"] and "请确认" in u["suggested_response"]
-    assert not u["entities"]["food"] and r["asr"]["mandarin"] == text
+    assert r["asr"]["corrected_text"].replace(" ", "") == "阿姨，今朝有豇豆炒肉伐？"
+    corr = r["asr"]["corrections"]
+    assert corr and corr[0]["to"] == "豇豆炒肉" and corr[0]["applied"] is True
+    assert "豇豆炒肉" in u["entities"]["food"]
+    assert u["needs_confirmation"] is False
+    assert any(e["term"] == "豇豆" for e in u["explanations"])
+    assert "今天有豇豆炒肉吗" in r["asr"]["mandarin"]
+
+
+def test_unresolved_uncertain_span_still_confirms(client):
+    # 没有候选可纠正时仍保留确认流程
     r = client.post("/api/understand", json={
         "text": "两份红烧肉", "low_conf_spans": [{"term": "两份", "confidence": 0.35}]}).json()
-    assert r["understanding"]["entities"]["quantity"] is None
+    u = r["understanding"]
+    assert u["needs_confirmation"] is True and "确认" in u["suggested_response"]
+    assert u["entities"]["quantity"] is None
+
+
+def test_homophone_food_correction(client):
+    r = client.post("/api/understand", json={"text": "阿姨，今朝还有缸头炒肉伐？"}).json()
+    assert r["asr"]["corrected_text"] == "阿姨，今朝还有豇豆炒肉伐？"
+    assert r["understanding"]["entities"]["food"] == ["豇豆炒肉"]
+    assert r["understanding"]["scene"] == "cafeteria_ordering"
+    corr = r["asr"]["corrections"]
+    assert corr[0]["from"] == "缸头炒肉" and corr[0]["applied"] is True
+
+
+def test_personal_hotword_correction(client):
+    r = client.post("/api/understand", json={
+        "text": "今朝有红烧内伐？",
+        "hotwords": [{"from": "红烧内", "to": "红烧肉"}],
+    }).json()
+    assert r["asr"]["corrected_text"] == "今朝有红烧肉伐？"
+    assert r["asr"]["corrections"][0]["reason"] == "personal_feedback"
 
 
 def test_translation_contract_and_styles(client):

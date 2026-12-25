@@ -148,11 +148,13 @@ class LiveProvider:
         return block
 
     # ------------------------------------------------- understanding / translate
-    async def understand(self, text: str, history: list[str], low_conf_spans: list[dict]) -> dict:
+    async def understand(self, text: str, history: list[str], low_conf_spans: list[dict],
+                         hotwords: list[dict] | None = None) -> dict:
         payload = {
             "text": text,
             "context": {"history": list(history)},
             "low_conf_spans": list(low_conf_spans or []),
+            "hotwords": list(hotwords or []),
         }
         data = await self._request_json(
             "POST", f"{self.b_url}/api/understand", stage="understanding",
@@ -161,15 +163,20 @@ class LiveProvider:
         understanding = data.get("understanding")
         if not isinstance(understanding, dict):
             raise ProviderError("UNDERSTAND_BAD_RESPONSE", "理解服务没有返回 understanding 结果。", "understanding")
+        asr_part = data.get("asr") or {}
         return {
             "understanding": understanding,
-            "mandarin": (data.get("asr") or {}).get("mandarin"),
+            "mandarin": asr_part.get("mandarin"),
+            "corrected_text": asr_part.get("corrected_text"),
+            "corrections": asr_part.get("corrections") or [],
+            "original_text": asr_part.get("original_text"),
             "mode": data.get("mode") or "unknown",
         }
 
     async def translate(
         self, text: str, direction: str, style: str, history: list[str],
         low_conf_spans: list[dict] | None = None,
+        hotwords: list[dict] | None = None,
     ) -> dict:
         payload = {
             "text": text,
@@ -177,6 +184,7 @@ class LiveProvider:
             "style": style,
             "context": {"history": list(history)},
             "low_conf_spans": list(low_conf_spans or []),
+            "hotwords": list(hotwords or []),
         }
         return await self._request_json(
             "POST", f"{self.b_url}/api/translate", stage="generation",
@@ -309,25 +317,32 @@ class MockProvider:
             "mock": True,
         }
 
-    async def understand(self, text: str, history: list[str], low_conf_spans: list[dict]) -> dict:
+    async def understand(self, text: str, history: list[str], low_conf_spans: list[dict],
+                         hotwords: list[dict] | None = None) -> dict:
         payload = {
             "text": text,
             "context": {"history": list(history)},
             "low_conf_spans": list(low_conf_spans or []),
+            "hotwords": list(hotwords or []),
         }
         data = await self._call_b("/api/understand", payload, "understanding")
         understanding = data.get("understanding")
         if not isinstance(understanding, dict):
             raise ProviderError("UNDERSTAND_BAD_RESPONSE", "规则理解模块没有返回 understanding 结果。", "understanding")
+        asr_part = data.get("asr") or {}
         return {
             "understanding": understanding,
-            "mandarin": (data.get("asr") or {}).get("mandarin"),
+            "mandarin": asr_part.get("mandarin"),
+            "corrected_text": asr_part.get("corrected_text"),
+            "corrections": asr_part.get("corrections") or [],
+            "original_text": asr_part.get("original_text"),
             "mode": data.get("mode") or "rules",
         }
 
     async def translate(
         self, text: str, direction: str, style: str, history: list[str],
         low_conf_spans: list[dict] | None = None,
+        hotwords: list[dict] | None = None,
     ) -> dict:
         payload = {
             "text": text,
@@ -335,6 +350,7 @@ class MockProvider:
             "style": style,
             "context": {"history": list(history)},
             "low_conf_spans": list(low_conf_spans or []),
+            "hotwords": list(hotwords or []),
         }
         return await self._call_b("/api/translate", payload, "generation")
 

@@ -8,6 +8,7 @@
 """
 from __future__ import annotations
 
+import difflib
 import json
 import sqlite3
 import threading
@@ -411,6 +412,36 @@ class Database:
                     )
         return {"id": cur.lastrowid, "turn_id": turn_id, "before": before, "after": after,
                 "created_at": now}
+
+    def personal_corrections(self, limit: int = 20) -> list[dict]:
+        """从用户纠错反馈里提取词级映射，供 B 的纠错候选召回（个人热词）。"""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT before, after FROM feedback ORDER BY id DESC LIMIT 100"
+            ).fetchall()
+        pairs: list[dict] = []
+        seen: set[tuple[str, str]] = set()
+        for row in rows:
+            before, after = row["before"] or "", row["after"] or ""
+            if before == after:
+                continue
+            sm = difflib.SequenceMatcher(None, before, after)
+            for tag, i1, i2, j1, j2 in sm.get_opcodes():
+                if tag not in ("replace", "insert"):
+                    continue
+                # 单字替换（如 入->肉）太泛，向左扩到至少 2 字组成词（无左邻再向右扩）
+                while i2 - i1 < 2 and i1 > 0 and j1 > 0:
+                    i1 -= 1; j1 -= 1
+                while i2 - i1 < 2 and i2 < len(before) and j2 < len(after):
+                    i2 += 1; j2 += 1
+                src = before[i1:i2].strip()
+                dst = after[j1:j2].strip()
+                if (2 <= len(src) <= 8 and 2 <= len(dst) <= 8
+                        and src != dst and "\n" not in src and "\n" not in dst
+                        and (src, dst) not in seen):
+                    seen.add((src, dst))
+                    pairs.append({"from": src, "to": dst})
+        return pairs[-limit:]
 
     def list_feedback(self) -> list[dict]:
         with self._lock:
