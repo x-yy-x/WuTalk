@@ -95,6 +95,7 @@ class ASREngine:
         self._confidence_scorer = None
         self._confidence_lock = threading.Lock()
         self._confidence_disabled = False
+        self._decode_lock = threading.Lock()
 
     def _ensure(self):
         if self._rec is None:
@@ -138,15 +139,24 @@ class ASREngine:
             self._confidence_disabled = True
             return None
 
-    def recognize(self, audio_bytes: bytes, include_mandarin: bool = True) -> dict:
-        """Recognize audio bytes and return the `asr` block of the API schema."""
+    def decode_partial(self, samples) -> tuple[str, list[str]]:
+        """Quick decode of 16k mono float32 samples for streaming partial results."""
         rec = self._ensure()
-        samples = _read_audio_bytes(audio_bytes)
+        with self._decode_lock:
+            stream = rec.create_stream()
+            stream.accept_waveform(SAMPLE_RATE, samples)
+            rec.decode_stream(stream)
+        return stream.result.text, list(getattr(stream.result, "tokens", []) or [])
+
+    def recognize_samples(self, samples, include_mandarin: bool = True) -> dict:
+        """Recognize 16k mono float32 samples and return the `asr` block."""
+        rec = self._ensure()
         duration = len(samples) / SAMPLE_RATE
         t0 = time.perf_counter()
-        stream = rec.create_stream()
-        stream.accept_waveform(SAMPLE_RATE, samples)
-        rec.decode_stream(stream)
+        with self._decode_lock:
+            stream = rec.create_stream()
+            stream.accept_waveform(SAMPLE_RATE, samples)
+            rec.decode_stream(stream)
         elapsed_ms = round((time.perf_counter() - t0) * 1000, 1)
         text = stream.result.text
         tokens = list(getattr(stream.result, "tokens", []) or [])
@@ -169,3 +179,8 @@ class ASREngine:
         if include_mandarin:
             asr["mandarin"] = wu_to_mandarin(text)
         return asr
+
+    def recognize(self, audio_bytes: bytes, include_mandarin: bool = True) -> dict:
+        """Recognize audio bytes and return the `asr` block of the API schema."""
+        samples = _read_audio_bytes(audio_bytes)
+        return self.recognize_samples(samples, include_mandarin=include_mandarin)

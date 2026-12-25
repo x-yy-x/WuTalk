@@ -73,7 +73,42 @@ CREATE TABLE IF NOT EXISTS tts_cache (
     result_json TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS personal_terms (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    source_text TEXT NOT NULL,
+    target_text TEXT NOT NULL,
+    source TEXT DEFAULT 'feedback',
+    count INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(source_text, target_text)
+);
 """
+
+
+def derive_term_pairs(before: str, after: str) -> list[dict]:
+    """从 before/after 文本差异提取 2-8 字词级替换（单字替换向左扩成词）。"""
+    before, after = before or "", after or ""
+    if not before or not after or before == after:
+        return []
+    pairs: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+    sm = difflib.SequenceMatcher(None, before, after)
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag not in ("replace", "insert"):
+            continue
+        while i2 - i1 < 2 and i1 > 0 and j1 > 0:
+            i1 -= 1; j1 -= 1
+        while i2 - i1 < 2 and i2 < len(before) and j2 < len(after):
+            i2 += 1; j2 += 1
+        src = before[i1:i2].strip()
+        dst = after[j1:j2].strip()
+        if (2 <= len(src) <= 8 and 2 <= len(dst) <= 8
+                and src != dst and "\n" not in src and "\n" not in dst
+                and (src, dst) not in seen):
+            seen.add((src, dst))
+            pairs.append({"from": src, "to": dst})
+    return pairs
 
 FAVORITE_TEXT_FIELDS = ("meaning", "reading", "example", "scene", "confusable", "confidence")
 
@@ -121,6 +156,19 @@ class Database:
             cols = [r[1] for r in self._conn.execute("PRAGMA table_info(sessions)").fetchall()]
             if "scene_description" not in cols:
                 self._conn.execute("ALTER TABLE sessions ADD COLUMN scene_description TEXT")
+            # 一次性回填：把历史 feedback 里的词级纠错写入 personal_terms
+            cnt = self._conn.execute("SELECT COUNT(*) AS n FROM personal_terms").fetchone()["n"]
+            if not cnt:
+                fb_rows = self._conn.execute("SELECT before, after FROM feedback ORDER BY id DESC LIMIT 100").fetchall()
+                now = utc_now()
+                for r in fb_rows:
+                    for pair in derive_term_pairs(r["before"], r["after"]):
+                        self._conn.execute(
+                            """INSERT OR IGNORE INTO personal_terms
+                               (source_text, target_text, source, count, created_at, updated_at)
+                               VALUES(?,?,?,?,?,?)""",
+                            (pair["from"], pair["to"], "feedback", 1, now, now),
+                        )
             self._conn.commit()
 
     # ------------------------------------------------------------------ util
@@ -333,6 +381,20 @@ class Database:
                 )
         return self.get_turn(turn_id) if cur.rowcount else None
 
+    def update_turn_analysis(self, turn_id: str, *, text: str, asr: Any, understanding: Any,
+                             generation: Any = None, error: Any = None, mode: str | None = None) -> dict | None:
+        """确认/纠正后重算当前轮：覆盖 text、asr/understanding/generation/error/mode。"""
+        with self._lock:
+            with self._conn:
+                cur = self._conn.execute(
+                    """UPDATE turns SET text=?, asr_json=?, understanding_json=?, generation_json=?,
+                                        error_json=?, mode=?, corrected_text=NULL
+                        WHERE id=?""",
+                    (text, _dumps(asr), _dumps(understanding), _dumps(generation),
+                     _dumps(error), mode, turn_id),
+                )
+        return self.get_turn(turn_id) if cur.rowcount else None
+
     # -------------------------------------------------------------- favorites
     @staticmethod
     def _favorite_from_row(row: sqlite3.Row) -> dict:
@@ -424,38 +486,59 @@ class Database:
                     self._conn.execute(
                         "UPDATE turns SET corrected_text=? WHERE id=?", (after, turn_id)
                     )
+                for pair in derive_term_pairs(before, after):
+                    self._upsert_personal_term(pair["from"], pair["to"], "feedback", now)
         return {"id": cur.lastrowid, "turn_id": turn_id, "before": before, "after": after,
                 "created_at": now}
 
-    def personal_corrections(self, limit: int = 20) -> list[dict]:
-        """从用户纠错反馈里提取词级映射，供 B 的纠错候选召回（个人热词）。"""
+    def _upsert_personal_term(self, src: str, dst: str, source: str, now: str | None = None) -> None:
+        now = now or utc_now()
+        self._conn.execute(
+            """INSERT INTO personal_terms(source_text, target_text, source, count, created_at, updated_at)
+               VALUES(?,?,?,?,?,?)
+               ON CONFLICT(source_text, target_text)
+               DO UPDATE SET count=count+1, source=excluded.source, updated_at=excluded.updated_at""",
+            (src, dst, source, 1, now, now),
+        )
+
+    def add_personal_term(self, src: str, dst: str, source: str = "manual") -> dict:
+        with self._lock:
+            with self._conn:
+                self._upsert_personal_term(src, dst, source)
+            row = self._conn.execute(
+                "SELECT * FROM personal_terms WHERE source_text=? AND target_text=?",
+                (src, dst),
+            ).fetchone()
+        return self._personal_term_dict(row)
+
+    @staticmethod
+    def _personal_term_dict(row: sqlite3.Row) -> dict:
+        return {"id": row["id"], "from": row["source_text"], "to": row["target_text"],
+                "source": row["source"], "count": row["count"],
+                "created_at": row["created_at"], "updated_at": row["updated_at"]}
+
+    def list_personal_terms(self, limit: int = 100) -> list[dict]:
         with self._lock:
             rows = self._conn.execute(
-                "SELECT before, after FROM feedback ORDER BY id DESC LIMIT 100"
+                "SELECT * FROM personal_terms ORDER BY updated_at DESC, id DESC LIMIT ?",
+                (limit,),
             ).fetchall()
-        pairs: list[dict] = []
-        seen: set[tuple[str, str]] = set()
-        for row in rows:
-            before, after = row["before"] or "", row["after"] or ""
-            if before == after:
-                continue
-            sm = difflib.SequenceMatcher(None, before, after)
-            for tag, i1, i2, j1, j2 in sm.get_opcodes():
-                if tag not in ("replace", "insert"):
-                    continue
-                # 单字替换（如 入->肉）太泛，向左扩到至少 2 字组成词（无左邻再向右扩）
-                while i2 - i1 < 2 and i1 > 0 and j1 > 0:
-                    i1 -= 1; j1 -= 1
-                while i2 - i1 < 2 and i2 < len(before) and j2 < len(after):
-                    i2 += 1; j2 += 1
-                src = before[i1:i2].strip()
-                dst = after[j1:j2].strip()
-                if (2 <= len(src) <= 8 and 2 <= len(dst) <= 8
-                        and src != dst and "\n" not in src and "\n" not in dst
-                        and (src, dst) not in seen):
-                    seen.add((src, dst))
-                    pairs.append({"from": src, "to": dst})
-        return pairs[-limit:]
+        return [self._personal_term_dict(r) for r in rows]
+
+    def delete_personal_term(self, term_id: int) -> bool:
+        with self._lock:
+            with self._conn:
+                cur = self._conn.execute("DELETE FROM personal_terms WHERE id=?", (term_id,))
+        return cur.rowcount > 0
+
+    def personal_corrections(self, limit: int = 20) -> list[dict]:
+        """个人纠错词（来自反馈 + 手动添加），供 B 的纠错候选召回。"""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT source_text, target_text FROM personal_terms ORDER BY updated_at DESC, id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        return [{"from": r["source_text"], "to": r["target_text"]} for r in rows]
 
     def list_feedback(self) -> list[dict]:
         with self._lock:

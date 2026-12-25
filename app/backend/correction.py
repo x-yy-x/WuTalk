@@ -189,3 +189,34 @@ def correction_targets(result: dict[str, Any]) -> dict[str, set[str]]:
     for c in result.get("corrections") or []:
         allowed.setdefault(c.get("from", ""), set()).add(c.get("to", ""))
     return allowed
+
+
+# ---------------------------------------------------------- clarification ----
+# 常见低置信词的备选写法（配合声学置信度使用；没有命中时前端仍可手动改）
+_CLARIFY_ALTERNATIVES = {
+    "两份": ["二份", "两碗", "2份"],
+    "一份": ["一碗", "1份"],
+    "两碗": ["两份", "2碗"],
+    "一斤": ["一包", "一袋"],
+    "一点": ["一眼", "一些"],
+    "三个": ["三只", "3个"],
+    "身份证": ["居住证", "身份正"],
+}
+
+
+def clarify_candidates(term: str, scene_hint: str | None = None, limit: int = 5) -> list[str]:
+    """候选替代写法：优先用纠错规则里的 target，其次常见数量/词汇备选。"""
+    term = (term or "").strip()
+    out: list[str] = []
+    for rule in _load_rules():
+        if term in rule["variants"] or term == rule["target"]:
+            if rule["target"] not in out and rule["target"] != term:
+                out.append(rule["target"])
+        for v in rule["variants"]:
+            if term != v and v != rule["target"] and (term == rule["target"] or term in v or v in term):
+                if v not in out:
+                    out.append(v)
+    for alt in _CLARIFY_ALTERNATIVES.get(term, []):
+        if alt != term and alt not in out:
+            out.append(alt)
+    return out[:limit]

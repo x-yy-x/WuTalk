@@ -11,11 +11,13 @@ Endpoints:
     POST /api/translate  {"text": "...", "direction": "wu2cmn"|"cmn2wu", "style": "..."}
 """
 import base64
+import json
 import os
 import time
 from typing import Optional
 
-from fastapi import FastAPI, Request
+import numpy as np
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
@@ -134,3 +136,107 @@ async def translate(request: Request):
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("app.backend.asr_service:app", host="0.0.0.0", port=8001)
+
+
+# ---------------------------------------------------------------- streaming ---
+STREAM_SAMPLE_RATE = 16000
+STREAM_MAX_SECONDS = 30.0
+PARTIAL_INTERVAL_S = float(os.getenv("WUTALK_ASR_PARTIAL_INTERVAL", "0.5"))
+PARTIAL_MIN_AUDIO_S = 0.35
+
+
+def _common_prefix_len(a: str, b: str) -> int:
+    n = min(len(a), len(b))
+    i = 0
+    while i < n and a[i] == b[i]:
+        i += 1
+    return i
+
+
+@app.websocket("/ws/asr")
+async def ws_asr(ws: WebSocket):
+    """准实时流式识别：客户端发送 16k 单声道 int16 PCM 二进制帧；
+    服务端按 ~0.5s 节流对累积音频重解码，返回稳定的实时字幕；收到
+    {"type":"end"} 后返回完整 asr 结果（含声学置信度/低置信片段）。"""
+    await ws.accept()
+    chunks: list[np.ndarray] = []
+    sample_count = 0
+    stable = ""
+    last_text = ""
+    last_decode = 0.0
+    started = time.perf_counter()
+    try:
+        while True:
+            msg = await ws.receive()
+            if msg.get("type") == "websocket.disconnect":
+                break
+            raw = msg.get("bytes")
+            if raw is not None:
+                if len(raw) < 2:
+                    continue
+                arr = np.frombuffer(raw[: len(raw) // 2 * 2], dtype="<i2").astype(np.float32) / 32768.0
+                if arr.size == 0:
+                    continue
+                chunks.append(arr)
+                sample_count += int(arr.size)
+                dur = sample_count / STREAM_SAMPLE_RATE
+                now = time.perf_counter()
+                if (dur >= PARTIAL_MIN_AUDIO_S and now - last_decode >= PARTIAL_INTERVAL_S
+                        and dur <= STREAM_MAX_SECONDS * 2):
+                    samples = np.concatenate(chunks)
+                    if samples.size > STREAM_SAMPLE_RATE * STREAM_MAX_SECONDS:
+                        samples = samples[-int(STREAM_SAMPLE_RATE * STREAM_MAX_SECONDS):]
+                    t0 = time.perf_counter()
+                    try:
+                        text, _tokens = await run_in_threadpool(engine.decode_partial, samples)
+                    except Exception as e:  # noqa: BLE001
+                        await ws.send_json({"type": "error", "message": f"{type(e).__name__}: {e}"})
+                        continue
+                    decode_ms = round((time.perf_counter() - t0) * 1000, 1)
+                    last_decode = time.perf_counter()
+                    if text:
+                        # stable 只增不减：只有当前后两次解码在已有 stable 之后仍一致时才继续冻结
+                        if last_text and text.startswith(stable):
+                            cp = _common_prefix_len(last_text, text)
+                            if cp > len(stable):
+                                stable = text[:cp]
+                        last_text = text
+                    await ws.send_json({
+                        "type": "partial", "text": text, "stable": stable,
+                        "partial": text[len(stable):] if text.startswith(stable) else text,
+                        "elapsed_ms": round(dur * 1000), "decode_ms": decode_ms,
+                    })
+                continue
+            text_msg = msg.get("text")
+            if text_msg is not None:
+                try:
+                    data = json.loads(text_msg)
+                except ValueError:
+                    continue
+                kind = data.get("type")
+                if kind == "ping":
+                    await ws.send_json({"type": "pong"})
+                elif kind == "end":
+                    samples = np.concatenate(chunks) if chunks else np.zeros(0, dtype=np.float32)
+                    if samples.size > STREAM_SAMPLE_RATE * STREAM_MAX_SECONDS:
+                        samples = samples[-int(STREAM_SAMPLE_RATE * STREAM_MAX_SECONDS):]
+                    try:
+                        asr = await run_in_threadpool(engine.recognize_samples, samples)
+                    except Exception as e:  # noqa: BLE001
+                        await ws.send_json({"type": "error", "message": f"{type(e).__name__}: {e}"})
+                        await ws.close()
+                        break
+                    await ws.send_json({
+                        "type": "final", "asr": asr,
+                        "elapsed_ms": round(sample_count / STREAM_SAMPLE_RATE * 1000),
+                        "server_ms": round((time.perf_counter() - started) * 1000),
+                    })
+                    await ws.close()
+                    break
+    except WebSocketDisconnect:
+        pass
+    except Exception as e:  # noqa: BLE001
+        try:
+            await ws.send_json({"type": "error", "message": f"{type(e).__name__}: {e}"})
+        except Exception:
+            pass

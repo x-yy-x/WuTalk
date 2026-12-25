@@ -109,6 +109,13 @@
 
               <div class="turn-list" id="turn-list" aria-live="polite"></div>
 
+              <div class="live-caption" id="live-caption" hidden>
+                <span class="live-dot" aria-hidden="true"></span>
+                <span class="live-status" id="live-status">正在听…</span>
+                <span class="live-text" id="live-text"></span>
+                <span class="live-meta" id="live-meta"></span>
+              </div>
+
               <div class="pending-card" id="pending-card" hidden>
                 <span class="spinner" aria-hidden="true"></span>
                 <span id="pending-text">正在识别…</span>
@@ -139,6 +146,7 @@
                 </button>
                 <button type="button" class="tool-btn" id="upload-btn"><span aria-hidden="true">📎</span> <span id="upload-label">上传对方语音</span></button>
                 <input type="file" id="file-input" accept="audio/*,.wav,.mp3,.m4a,.webm,.ogg,.flac" hidden>
+                <label class="auto-end-field" id="auto-end-field" title="对方停顿约 0.8 秒后自动结束本句并提交"><input type="checkbox" id="auto-end-toggle" checked> 停顿自动结束</label>
                 <label class="style-field is-dim" id="style-field" for="style-select">语气
                   <select id="style-select">
                     <option value="polite" selected>礼貌</option>
@@ -207,6 +215,19 @@
             <div id="fav-list"></div>
             <p class="empty-hint" id="fav-empty">在对话或词典里点「收藏」，生词就会出现在这里。</p>
           </div>
+        </div>
+
+        <div class="card personal-terms-card" id="personal-terms-card">
+          <h2 class="card-title">个人纠错词 <span class="count-pill" id="personal-terms-count">0</span></h2>
+          <p class="hint">确认或纠正过的词对会自动记住，后续对话（包括图像/语音转写后的纠错）会优先按它纠正。也可以手动添加。</p>
+          <div class="personal-terms-add">
+            <input id="pt-from" maxlength="12" placeholder="听错/错写，如：缸头" autocomplete="off">
+            <span>→</span>
+            <input id="pt-to" maxlength="12" placeholder="正确写法，如：豇豆" autocomplete="off">
+            <button type="button" class="btn btn-ghost btn-sm" id="pt-add-btn">添加</button>
+          </div>
+          <ul class="personal-terms-list" id="personal-terms-list"></ul>
+          <p class="empty-hint" id="personal-terms-empty">还没有个人纠错词。确认一次低置信候选或手动添加后就会出现在这里。</p>
         </div>
       </section>
     </main>

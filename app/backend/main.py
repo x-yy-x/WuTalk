@@ -810,6 +810,96 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"ok": True, "feedback_id": record["id"], "turn": state.db.get_turn(turn_id)}
 
     # ---------------------------------------------------------- lexicon
+    # ------------------------------------------------- turn confirm / revise
+    @app.post("/api/turns/{turn_id}/confirm")
+    async def confirm_turn(turn_id: str, request: Request):
+        """低置信确认 / 纠正当前轮：按修正后的文本重算理解/翻译并更新该轮。"""
+        state = request.app.state
+        db_: Database = state.db
+        turn = db_.get_turn(turn_id)
+        if turn is None:
+            return _json_error("TURN_NOT_FOUND", "对应轮次不存在。", 404)
+        if turn.get("speaker") != "other":
+            return _json_error("NOT_SUPPORTED", "只有对方（沪语）轮次支持确认/重算理解。", 422)
+        try:
+            body = await request.json()
+        except Exception as e:  # noqa: BLE001
+            return _json_error("BAD_REQUEST", f"请求体必须是 JSON：{e}", 400)
+        if not isinstance(body, dict):
+            return _json_error("BAD_REQUEST", "JSON 请求体必须是一个对象。", 400)
+        corrected_text = str(body.get("corrected_text") or "").strip()
+        if not corrected_text:
+            return _json_error("EMPTY_TEXT", "corrected_text 不能为空。", 422)
+        if len(corrected_text) > MAX_TEXT:
+            return _json_error("TEXT_TOO_LONG", f"文字不能超过 {MAX_TEXT} 个字符。", 422)
+        session = db_.get_session(turn["session_id"]) or {}
+        history: list[str] = []
+        for t in db_.get_turns(turn["session_id"]):
+            if t.get("seq", 0) >= turn.get("seq", 0):
+                break
+            txt = str(t.get("corrected_text") or t.get("text") or "").strip()
+            if txt:
+                history.append(txt[-300:])
+        history = history[-4:]
+        try:
+            result = await state.provider.understand(
+                corrected_text, history, [],
+                hotwords=db_.personal_corrections(),
+                scene_description=session.get("scene_description"),
+            )
+        except ProviderError as exc:
+            status = 504 if "TIMEOUT" in exc.code else 502
+            return JSONResponse(status_code=status, content={"error": exc.to_dict()})
+        understanding = result["understanding"]
+        mode = result.get("mode")
+        final_text = str(result.get("corrected_text") or corrected_text).strip()
+        asr = dict(turn.get("asr") or {})
+        asr["corrected_text"] = final_text
+        asr["mandarin"] = result.get("mandarin") or asr.get("mandarin") or ""
+        asr["corrections"] = result.get("corrections") or asr.get("corrections") or []
+        asr["low_conf_spans"] = []
+        asr["confirmed"] = True
+        prev_text = str(turn.get("text") or asr.get("dialect_text") or "")
+        raw_text = str(asr.get("dialect_text") or "")
+        if corrected_text != prev_text and corrected_text != raw_text:
+            db_.add_feedback(turn_id, prev_text, corrected_text)
+        updated = db_.update_turn_analysis(
+            turn_id, text=final_text, asr=asr, understanding=understanding,
+            generation=turn.get("generation"), error=None, mode=mode,
+        )
+        return {"ok": True, "turn": updated, "understanding": understanding,
+                "asr": asr, "mode": mode, "error": None}
+
+    # ------------------------------------------------------- personal terms
+    @app.get("/api/personal-terms")
+    def personal_terms_list(request: Request):
+        return {"terms": request.app.state.db.list_personal_terms()}
+
+    @app.post("/api/personal-terms")
+    async def personal_terms_add(request: Request):
+        try:
+            body = await request.json()
+        except Exception as e:  # noqa: BLE001
+            return _json_error("BAD_REQUEST", f"请求体必须是 JSON：{e}", 400)
+        if not isinstance(body, dict):
+            return _json_error("BAD_REQUEST", "JSON 请求体必须是一个对象。", 400)
+        src = str(body.get("from") or body.get("source") or "").strip()
+        dst = str(body.get("to") or body.get("target") or "").strip()
+        if not src or not dst:
+            return _json_error("EMPTY_TERM", "from 和 to 都不能为空。", 422)
+        if src == dst:
+            return _json_error("SAME_TERM", "from 和 to 不能相同。", 422)
+        if len(src) > 12 or len(dst) > 12:
+            return _json_error("TERM_TOO_LONG", "纠错词长度不能超过 12 个字符。", 422)
+        term = request.app.state.db.add_personal_term(src, dst, source="manual")
+        return {"ok": True, "term": term}
+
+    @app.delete("/api/personal-terms/{term_id}")
+    def personal_terms_delete(term_id: int, request: Request):
+        if request.app.state.db.delete_personal_term(term_id):
+            return {"ok": True}
+        return _json_error("TERM_NOT_FOUND", "个人纠错词不存在。", 404)
+
     @app.get("/api/lexicon")
     async def lexicon_search(request: Request, q: str = "", limit: int = 50):
         limit = max(1, min(int(limit), 200))

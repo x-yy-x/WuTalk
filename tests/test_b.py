@@ -53,6 +53,10 @@ def test_unresolved_uncertain_span_still_confirms(client):
     u = r["understanding"]
     assert u["needs_confirmation"] is True and "确认" in u["suggested_response"]
     assert u["entities"]["quantity"] is None
+    clar = u["clarifications"]
+    assert clar and clar[0]["term"] == "两份"
+    assert clar[0]["confidence"] == 0.35
+    assert "两碗" in clar[0]["candidates"] or "二份" in clar[0]["candidates"]
 
 
 def test_homophone_food_correction(client):

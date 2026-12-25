@@ -133,6 +133,9 @@
     style: 'polite',
     sessionId: null,
     sceneDescription: '',
+    autoEnd: true,
+    live: null,
+    personalTerms: [],
     turns: [],
     sessions: [],
     busy: false,
@@ -425,6 +428,30 @@
         <span class="ec-dot ${confClass(e.confidence)}" title="词条置信度：${esc(confLabel(e.confidence))}"></span>
       </button>`).join('');
 
+    const clarifications = Array.isArray(u.clarifications) ? u.clarifications : [];
+    let clarifyHtml = '';
+    if (u.needs_confirmation) {
+      const items = clarifications.length ? clarifications.map((item) => {
+        const conf = (item.confidence !== null && item.confidence !== undefined)
+          ? `声学置信度 ${Math.round(Number(item.confidence) * 100)}%` : '';
+        const cands = (Array.isArray(item.candidates) ? item.candidates : []).filter((c) => c && c !== item.term);
+        return `<div class="clarify-item">
+          <span>我听到的是</span><span class="clarify-term">“${esc(item.term)}”</span>
+          ${conf ? `<span class="hint">${esc(conf)}</span>` : ''}
+          <button type="button" class="btn btn-ghost btn-sm" data-confirm-turn="${esc(turn.id)}" data-confirm-text="${esc(displayTextOf(turn))}">✓ 对，就这样</button>
+          ${cands.map((c) => `<button type="button" class="btn btn-ghost btn-sm" data-confirm-turn="${esc(turn.id)}" data-confirm-from="${esc(item.term)}" data-confirm-to="${esc(c)}">改成「${esc(c)}」</button>`).join('')}
+        </div>`;
+      }).join('') : `<div class="clarify-item">${esc(u.suggested_response || '请确认一下原话')}</div>`;
+      clarifyHtml = `<div class="clarify-card" data-clarify-turn="${esc(turn.id)}">
+        <div class="clarify-title">⚠ 这句话里有不确定的词，请确认原话：</div>
+        ${items}
+        <div class="clarify-actions">
+          <button type="button" class="btn btn-primary btn-sm" data-confirm-turn="${esc(turn.id)}" data-confirm-text="${esc(displayTextOf(turn))}">✓ 原话没错，继续</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-action="correct" data-turn-id="${esc(turn.id)}">✎ 改一下</button>
+        </div>
+        <p class="hint">确认后会重新计算普通话释义、场景和回应建议；改过的词会自动记住。</p>
+      </div>`;
+    }
     return `
       <div class="understanding-block">
         <div class="understanding-head">
@@ -434,7 +461,7 @@
           ${modeTag(turn.mode)}
           ${u.timing_ms != null ? `<span class="hint">耗时 ${Math.round(u.timing_ms)} ms</span>` : ''}
         </div>
-        ${u.needs_confirmation ? '<p class="alert alert-warn">⚠ 这句话里有不确定的内容（可能是方言词或识别结果），请先向对方确认，再据此做决定。</p>' : ''}
+        ${clarifyHtml}
         ${chips.length ? `<div class="entities">${chips.join('')}</div>` : ''}
         ${explanations.length ? `<div class="explanations"><div class="section-title">方言词语 · 点击看词条</div><div class="explain-list">${expChips}</div></div>` : ''}
         ${u.suggested_response ? `
@@ -710,6 +737,67 @@
     }
   }
 
+  // ============================================================ 确认 / 个人纠错词
+  async function confirmTurn(turnId, correctedText) {
+    try {
+      const data = await api(`/api/turns/${encodeURIComponent(turnId)}/confirm`, {
+        method: 'POST', body: { corrected_text: correctedText },
+      });
+      if (data.turn) {
+        const updated = normalizeTurn({ ...data.turn, turn_id: data.turn.id });
+        const idx = state.turns.findIndex((x) => x.id === turnId);
+        if (idx >= 0) state.turns[idx] = updated;
+      }
+      renderTurns(); renderSummary();
+      await loadSessions();
+      await loadPersonalTerms();
+      toast('已按确认后的原话重新理解。', 'success');
+    } catch (err) {
+      toast(err.message || '确认失败，请重试。', 'error');
+    }
+  }
+
+  async function loadPersonalTerms() {
+    try {
+      const data = await api('/api/personal-terms');
+      state.personalTerms = Array.isArray(data.terms) ? data.terms : [];
+      renderPersonalTerms();
+    } catch (err) { /* 忽略：不影响主流程 */ }
+  }
+
+  function renderPersonalTerms() {
+    const list = $('#personal-terms-list');
+    const empty = $('#personal-terms-empty');
+    const count = $('#personal-terms-count');
+    if (!list) return;
+    const terms = state.personalTerms || [];
+    if (count) count.textContent = String(terms.length);
+    if (empty) empty.hidden = terms.length > 0;
+    list.innerHTML = terms.map((t) => `
+      <li>
+        <span class="pt-pair">${esc(t.from)} → ${esc(t.to)}</span>
+        <span class="hint">${t.source === 'manual' ? '手动添加' : '来自纠错反馈'}</span>
+        ${t.count > 1 ? `<span class="hint">×${esc(String(t.count))}</span>` : ''}
+        <button type="button" class="btn btn-ghost btn-sm" data-delete-pt="${esc(String(t.id))}">删除</button>
+      </li>`).join('');
+  }
+
+  async function addPersonalTerm() {
+    const fromEl = $('#pt-from');
+    const toEl = $('#pt-to');
+    const src = ((fromEl && fromEl.value) || '').trim();
+    const dst = ((toEl && toEl.value) || '').trim();
+    if (!src || !dst) { toast('请填写「听错/错写」和「正确写法」。', 'info'); return; }
+    if (src === dst) { toast('前后两个词不能相同。', 'info'); return; }
+    try {
+      await api('/api/personal-terms', { method: 'POST', body: { from: src, to: dst } });
+      if (fromEl) fromEl.value = '';
+      if (toEl) toEl.value = '';
+      await loadPersonalTerms();
+      toast(`已记住：${src} → ${dst}`, 'success');
+    } catch (err) { toast(err.message || '添加失败', 'error'); }
+  }
+
   // ============================================================ 会话场景描述
   const SCENE_PRESETS = [
     '食堂点餐：我在学校食堂窗口点菜，对方是食堂阿姨。',
@@ -932,6 +1020,158 @@
     }
   }
 
+  // ============================================================ 准实时流式字幕
+  function showLiveCaption(show) {
+    const cap = $('#live-caption');
+    if (cap) cap.hidden = !show;
+    if (show) {
+      const text = $('#live-text'); if (text) text.textContent = '';
+      const meta = $('#live-meta'); if (meta) meta.textContent = '';
+      const status = $('#live-status'); if (status) status.textContent = '正在听…';
+    }
+  }
+
+  function updateLiveCaption(msg) {
+    const textEl = $('#live-text');
+    const metaEl = $('#live-meta');
+    if (textEl) {
+      const stable = msg.stable || '';
+      const partial = msg.partial || '';
+      const full = msg.text || '';
+      if (full && !full.startsWith(stable)) {
+        textEl.textContent = full;
+      } else {
+        textEl.innerHTML = (stable ? `<span class="live-stable">${esc(stable)}</span>` : '') +
+          (partial ? `<span class="live-partial">${esc(partial)}</span>` : '');
+      }
+    }
+    if (metaEl) {
+      const bits = [];
+      if (msg.elapsed_ms != null) bits.push(`已听 ${(msg.elapsed_ms / 1000).toFixed(1)}s`);
+      if (msg.decode_ms != null) bits.push(`解码 ${Math.round(msg.decode_ms)}ms`);
+      metaEl.textContent = bits.join(' · ');
+      if (msg.elapsed_ms != null) {
+        const status = $('#live-status');
+        if (status && status.textContent === '正在听…' && msg.text) status.textContent = '识别中…';
+      }
+    }
+  }
+
+  function startLiveStream(stream) {
+    // 仅“对方说沪语”启用实时字幕；失败时静默降级，不影响原有录音/上传流程
+    if (!stream || typeof window.WebSocket === 'undefined') return;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    try {
+      const ctx = new Ctx();
+      if (ctx.resume) { try { ctx.resume(); } catch (err) { /* ignore */ } }
+      const source = ctx.createMediaStreamSource(stream);
+      const proc = ctx.createScriptProcessor ? ctx.createScriptProcessor(4096, 1, 1) : null;
+      if (!proc) { try { ctx.close(); } catch (err) {} return; }
+      const sink = ctx.createGain();
+      sink.gain.value = 0;
+      let ws = null;
+      try {
+        const proto = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+        const host = window.location.hostname || '127.0.0.1';
+        ws = new WebSocket(`${proto}${host}:8001/ws/asr`);
+      } catch (err) { ws = null; }
+      const live = {
+        ctx, source, proc, sink, ws, remainder: new Float32Array(0), buf: [],
+        speechStarted: false, lastVoiceAt: 0, autoEnded: false, stopped: false,
+      };
+      state.live = live;
+      if (ws) {
+        ws.binaryType = 'arraybuffer';
+        ws.onmessage = (ev) => {
+          if (state.live !== live) return;
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg && msg.type === 'partial') updateLiveCaption(msg);
+          } catch (err) { /* ignore */ }
+        };
+        ws.onerror = () => {
+          const meta = $('#live-meta');
+          if (meta && state.live === live) meta.textContent = '实时字幕不可用，仍会正常识别';
+        };
+      }
+      proc.onaudioprocess = (ev) => {
+        if (!state.live || state.live !== live || live.stopped) return;
+        const input = ev.inputBuffer.getChannelData(0);
+        // RMS 用于简单 VAD / 自动断句
+        let sum = 0;
+        for (let i = 0; i < input.length; i += 1) sum += input[i] * input[i];
+        const rms = Math.sqrt(sum / Math.max(1, input.length));
+        const now = Date.now();
+        if (rms >= 0.012) {
+          live.lastVoiceAt = now;
+          if (rms >= 0.02) live.speechStarted = true;
+        }
+        // 重采样到 16k 并转 int16
+        const ratio = ctx.sampleRate / 16000;
+        const mergedIn = new Float32Array(live.remainder.length + input.length);
+        mergedIn.set(live.remainder);
+        mergedIn.set(input, live.remainder.length);
+        const outLen = Math.floor(mergedIn.length / ratio);
+        if (outLen > 0) {
+          const out = new Int16Array(outLen);
+          for (let i = 0; i < outLen; i += 1) {
+            const v = Math.max(-1, Math.min(1, mergedIn[Math.floor(i * ratio)]));
+            out[i] = v < 0 ? Math.round(v * 32768) : Math.round(v * 32767);
+          }
+          live.remainder = mergedIn.slice(Math.floor(outLen * ratio));
+          live.buf.push(out);
+          let buffered = 0;
+          for (const c of live.buf) buffered += c.length;
+          if (buffered >= 4000) {
+            const chunk = new Int16Array(buffered);
+            let off = 0;
+            for (const c of live.buf) { chunk.set(c, off); off += c.length; }
+            live.buf = [];
+            if (ws && ws.readyState === 1) ws.send(chunk.buffer);
+          }
+        }
+        // 停顿 0.8s 自动结束本句（默认开启，可在输入区取消勾选）
+        if (state.autoEnd && live.speechStarted && !live.autoEnded && state.recording && now - live.lastVoiceAt >= 800) {
+          live.autoEnded = true;
+          setComposerStatus('检测到停顿，正在整理这一句…');
+          stopRecording();
+        }
+      };
+      source.connect(proc);
+      proc.connect(sink);
+      sink.connect(ctx.destination);
+      showLiveCaption(true);
+    } catch (err) {
+      state.live = null;
+      showLiveCaption(false);
+    }
+  }
+
+  function stopLiveStream() {
+    const live = state.live;
+    state.live = null;
+    showLiveCaption(false);
+    if (!live) return;
+    live.stopped = true;
+    try {
+      if (live.buf && live.buf.length) {
+        let buffered = 0;
+        for (const c of live.buf) buffered += c.length;
+        if (buffered > 0) {
+          const chunk = new Int16Array(buffered);
+          let off = 0;
+          for (const c of live.buf) { chunk.set(c, off); off += c.length; }
+          if (live.ws && live.ws.readyState === 1) live.ws.send(chunk.buffer);
+        }
+      }
+      if (live.ws && live.ws.readyState === 1) live.ws.send(JSON.stringify({ type: 'end' }));
+    } catch (err) { /* ignore */ }
+    try { live.proc.disconnect(); live.source.disconnect(); live.sink.disconnect(); } catch (err) { /* ignore */ }
+    try { if (live.ctx && live.ctx.state !== 'closed') live.ctx.close(); } catch (err) { /* ignore */ }
+    try { setTimeout(() => { try { if (live.ws) live.ws.close(); } catch (err) { /* ignore */ } }, 800); } catch (err) { /* ignore */ }
+  }
+
   // ============================================================ 录音 / 上传
   function updateRecordingUI() {
     const btn = $('#record-btn');
@@ -995,6 +1235,7 @@
     recorder.onerror = () => { toast('录音过程中出现错误，请重试。', 'error'); };
     recorder.onstop = () => {
       if (state.recTimer) { clearInterval(state.recTimer); state.recTimer = null; }
+      stopLiveStream();
       stream.getTracks().forEach((t) => t.stop());
       state.recStream = null;
       state.recording = false;
@@ -1011,6 +1252,7 @@
       submitTurn({ file });
     };
     recorder.start();
+    if (state.speaker === 'other') startLiveStream(stream);
     state.recTimer = setInterval(() => {
       if (!state.recording) return;
       if (Date.now() - state.recStartedAt >= 60000) { stopRecording(); return; }
@@ -1385,6 +1627,11 @@
       await handleFile(file);
     });
     $('#style-select').addEventListener('change', (e) => { state.style = e.target.value; });
+    const autoEndToggle = $('#auto-end-toggle');
+    if (autoEndToggle) {
+      autoEndToggle.checked = state.autoEnd;
+      autoEndToggle.addEventListener('change', () => { state.autoEnd = !!autoEndToggle.checked; });
+    }
 
     const sceneSelect = $('#scene-preset');
     if (sceneSelect) {
@@ -1442,6 +1689,18 @@
 
     const turnList = $('#turn-list');
     turnList.addEventListener('click', async (e) => {
+      const confirmBtn = e.target.closest('[data-confirm-turn]');
+      if (confirmBtn) {
+        e.preventDefault();
+        const t = state.turns.find((x) => x.id === confirmBtn.dataset.confirmTurn);
+        if (!t) return;
+        let newText = confirmBtn.dataset.confirmText || displayTextOf(t);
+        if (confirmBtn.dataset.confirmFrom && confirmBtn.dataset.confirmTo) {
+          newText = newText.split(confirmBtn.dataset.confirmFrom).join(confirmBtn.dataset.confirmTo);
+        }
+        await confirmTurn(t.id, newText);
+        return;
+      }
       const termBtn = e.target.closest('[data-open-term]');
       if (termBtn) {
         const term = termBtn.dataset.openTerm;
@@ -1517,11 +1776,26 @@
       if (after.length > 500) { toast('纠正后的文本不能超过 500 个字符。', 'error'); return; }
       if (after === displayTextOf(t)) { delete state.correcting[id]; renderTurns(); return; }
       try {
-        const data = await api('/api/feedback', { method: 'POST', body: { turn_id: id, before: t.text || '', after } });
-        if (data.turn) Object.assign(t, data.turn);
-        delete state.correcting[id];
-        renderTurns();
-        toast('已记录纠正，后续对话会使用纠正后的文本。', 'success');
+        if (t.speaker === 'other') {
+          const data = await api(`/api/turns/${encodeURIComponent(id)}/confirm`, {
+            method: 'POST', body: { corrected_text: after },
+          });
+          if (data.turn) {
+            const idx = state.turns.findIndex((x) => x.id === id);
+            if (idx >= 0) state.turns[idx] = normalizeTurn({ ...data.turn, turn_id: data.turn.id });
+          }
+          delete state.correcting[id];
+          renderTurns(); renderSummary();
+          await loadSessions();
+          await loadPersonalTerms();
+          toast('已按纠正后的原话重新理解，并记住这次纠正。', 'success');
+        } else {
+          const data = await api('/api/feedback', { method: 'POST', body: { turn_id: id, before: t.text || '', after } });
+          if (data.turn) Object.assign(t, data.turn);
+          delete state.correcting[id];
+          renderTurns();
+          toast('已记录纠正，后续对话会使用纠正后的文本。', 'success');
+        }
       } catch (err) { toast(err.message || '保存纠正失败', 'error'); }
     });
 
@@ -1545,6 +1819,24 @@
     });
 
     // 词典 / 收藏
+    const ptAddBtn = $('#pt-add-btn');
+    if (ptAddBtn) ptAddBtn.addEventListener('click', addPersonalTerm);
+    for (const inp of ['#pt-from', '#pt-to']) {
+      const el = $(inp);
+      if (el) el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addPersonalTerm(); } });
+    }
+    const ptList = $('#personal-terms-list');
+    if (ptList) {
+      ptList.addEventListener('click', async (e) => {
+        const del = e.target.closest('[data-delete-pt]');
+        if (!del) return;
+        try {
+          await api(`/api/personal-terms/${encodeURIComponent(del.dataset.deletePt)}`, { method: 'DELETE' });
+          await loadPersonalTerms();
+          toast('已删除该个人纠错词', 'info');
+        } catch (err) { toast(err.message || '删除失败', 'error'); }
+      });
+    }
     $('#dict-search-btn').addEventListener('click', () => runDictSearch($('#dict-search-input').value));
     $('#dict-search-input').addEventListener('input', scheduleDictSearch);
     $('#dict-search-input').addEventListener('keydown', (e) => {
@@ -1616,6 +1908,7 @@
       state.scenarios = data.scenarios || {};
     } catch (err) { /* 场景名称拿不到时退回显示场景代码 */ }
     await loadFavorites();
+    await loadPersonalTerms();
     await loadSessions();
     renderTurns();
     renderSessions();

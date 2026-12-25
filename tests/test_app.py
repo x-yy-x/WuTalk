@@ -407,3 +407,38 @@ def test_scene_description_session(client):
     # 超长被拒绝
     r = client.post(f"/api/history/{sid}/scene", json={"scene_description": "x" * 201})
     assert r.status_code == 422
+
+
+def test_confirm_turn_and_personal_terms(client):
+    # 1) 对方轮：先存一轮带有不确定写的文本
+    r = client.post("/api/dialogue/turn", json={"speaker": "other", "text": "两份红烧肉"})
+    d = r.json()
+    tid = d["turn_id"]
+    assert d["understanding"]["entities"]["quantity"] == "两份"
+    # 2) 确认/改为“两碗红烧肉”：重算当前轮并写入个人纠错词
+    r = client.post(f"/api/turns/{tid}/confirm", json={"corrected_text": "两碗红烧肉"})
+    assert r.status_code == 200
+    data = r.json()
+    assert data["ok"] is True
+    assert data["turn"]["text"] == "两碗红烧肉"
+    assert data["turn"]["understanding"]["entities"]["quantity"] == "两碗"
+    assert data["turn"]["asr"]["confirmed"] is True
+    assert data["turn"]["asr"]["low_conf_spans"] == []
+    # 3) 个人纠错词接口
+    terms = client.get("/api/personal-terms").json()["terms"]
+    assert any(t["from"] == "两份" and t["to"] == "两碗" for t in terms)
+    r = client.post("/api/personal-terms", json={"from": "缸头", "to": "豇豆"})
+    assert r.status_code == 200 and r.json()["ok"] is True
+    terms = client.get("/api/personal-terms").json()["terms"]
+    manual = next(t for t in terms if t["from"] == "缸头")
+    assert manual["source"] == "manual"
+    assert client.delete(f"/api/personal-terms/{manual['id']}").status_code == 200
+    # 4) 后续轮命中个人纠错词：原写“两份红烧肉”自动变成“两碗红烧肉”
+    r = client.post("/api/dialogue/turn", json={"speaker": "other", "text": "两份红烧肉"})
+    d2 = r.json()
+    assert d2["text"] == "两碗红烧肉"
+    assert any(c["reason"] == "personal_feedback" for c in (d2["asr"].get("corrections") or []))
+    # 5) 参数校验
+    assert client.post(f"/api/turns/{tid}/confirm", json={"corrected_text": ""}).status_code == 422
+    assert client.post("/api/turns/not_exist/confirm", json={"corrected_text": "x"}).status_code == 404
+    assert client.post("/api/personal-terms", json={"from": "a", "to": "a"}).status_code == 422

@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import wu_llm
-from .correction import analyze_corrections, tidy_text
+from .correction import analyze_corrections, clarify_candidates, tidy_text
 from .wu_knowledge import (
     CANDIDATE, CARDS, LEXICON, PRICE, QUANTITY, entities, explain, intent_reply,
     scene_for, translate_rules,
@@ -221,13 +221,21 @@ def merge_llm_corrections(original, corr, model):
         # Never trust free-form edits outside candidates: recompute from allowed items only
     corrected = _apply_corrections(original, corrections)
     if not _same_facts(original, corrected):
-        # Safety: if facts changed (should not happen for alias rules), keep only rule-applied ones
-        rule_only = [c for c in corrections if c.get("applied") and c.get("reason") != "llm"]
-        corrected = _apply_corrections(original, rule_only)
-        if not _same_facts(original, corrected):
-            corrected = original
+        # 用户自己确认/纠正过的个人词条（personal_feedback）视为可信，允许改变量词等（如 两份→两碗）
+        trusted = [c for c in corrections if c.get("applied") and c.get("reason") == "personal_feedback"]
+        if trusted:
             for c in corrections:
-                c["applied"] = False
+                if c.get("applied") and c not in trusted:
+                    c["applied"] = False
+            corrected = _apply_corrections(original, corrections)
+        else:
+            # Safety: if facts changed (should not happen for alias rules), keep only rule-applied ones
+            rule_only = [c for c in corrections if c.get("applied") and c.get("reason") != "llm"]
+            corrected = _apply_corrections(original, rule_only)
+            if not _same_facts(original, corrected):
+                corrected = original
+                for c in corrections:
+                    c["applied"] = False
     return corrected, corrections
 
 
@@ -293,6 +301,19 @@ def contextual_reply(text, scene, intent, fallback, data):
         if mats:
             return f"好的，带{ '、'.join(mats) }就可以了吗？"
     return fallback
+
+
+def _clarifications(req, doubts, work, scene):
+    span_conf = {s.term: s.confidence for s in req.low_conf_spans}
+    items = []
+    for term in doubts:
+        if term and term in work:
+            items.append({
+                "term": term,
+                "confidence": span_conf.get(term),
+                "candidates": clarify_candidates(term, scene),
+            })
+    return items
 
 
 def safe_translation(text, value, baseline):
@@ -400,6 +421,7 @@ async def understand(req: Input):
     result = dict(scene=scene, intent=intent, entities=data, explanations=cards,
                   suggested_response=reply, suggested_response_alt=reply_alt or None,
                   summary=None, needs_confirmation=bool(doubts),
+                  clarifications=_clarifications(req, doubts, work, scene) if doubts else [],
                   confidence="low" if doubts else "medium",
                   corrected_text=corrected_text, corrections=corrections,
                   scene_description=req.scene_description,
