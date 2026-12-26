@@ -109,8 +109,30 @@
       "quantity",
       "price"
     ],
-    "critical_fields": [],
-    "safety_note": null
+    "critical_fields": [
+      "food"
+    ],
+    "safety_note": null,
+    "follow_ups": [
+      {
+        "field": "food",
+        "when_any": [
+          "来一份",
+          "来两份",
+          "再来一份",
+          "我要",
+          "我想吃",
+          "点一个",
+          "点一份",
+          "打包"
+        ],
+        "question": "您想要哪个菜呀？",
+        "severity": "low"
+      }
+    ],
+    "output_templates": [
+      "order_summary"
+    ]
   },
   "community_service": {
     "name": "社区服务",
@@ -153,8 +175,36 @@
       "location",
       "deadline"
     ],
-    "critical_fields": [],
-    "safety_note": null
+    "critical_fields": [
+      "materials"
+    ],
+    "safety_note": null,
+    "follow_ups": [
+      {
+        "field": "materials",
+        "when_any": [
+          "办居住证",
+          "办证",
+          "办理",
+          "登记",
+          "申请",
+          "业务",
+          "材料"
+        ],
+        "skip_if_any": [
+          "啥材料",
+          "什么材料",
+          "哪些材料",
+          "要带",
+          "带啥"
+        ],
+        "question": "办这个需要带哪些材料呀？",
+        "severity": "low"
+      }
+    ],
+    "output_templates": [
+      "material_checklist"
+    ]
   },
   "family": {
     "name": "家庭交流",
@@ -193,7 +243,9 @@
     "clarification_policy": "normal",
     "important_entities": [],
     "critical_fields": [],
-    "safety_note": null
+    "safety_note": null,
+    "follow_ups": [],
+    "output_templates": []
   },
   "general": {
     "name": "日常交流",
@@ -212,7 +264,8 @@
     "clarification_policy": "normal",
     "important_entities": [],
     "critical_fields": [],
-    "safety_note": null
+    "safety_note": null,
+    "output_templates": []
   },
   "hospital": {
     "name": "医院问诊",

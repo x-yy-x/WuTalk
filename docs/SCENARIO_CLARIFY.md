@@ -56,3 +56,18 @@
 - 普通食堂句「今朝有生煎馒头」→ `UNDERSTOOD`，原有纠错/回复逻辑无回归。
 
 测试：新增 `test_hospital_strict_scenario` / `test_hospital_symptom_and_confirmed_states` / `test_translate_strict_scenario_warning`（B）与 `test_hospital_scenario_clarification_and_confirm` / `test_hospital_symptom_followup_and_translation_warning`（app）；全套 **39 passed**。
+
+## 补充（2026-12-26 第二批：其余场景迁移 + 输出模板卡）
+
+- **配置迁移**：`cafeteria_ordering` / `community_service` / `family` 全部补齐 ScenarioConfig：
+  - 食堂 normal：`important_entities=[food,materials,quantity,price]`；点餐缺菜品（“来一份”等触发词）→ 低严重度追问“您想要哪个菜呀？”（`requires_confirmation=false`，不强打断）；
+  - 社区 normal：缺材料（办证/业务类触发）→ 低严重度追问“办这个需要带哪些材料呀？”；已在问材料（“要带哪些材料”）时不重复追问（`skip_if_any`）；
+  - 家庭 normal：不配置追问，保持不打扰。
+- **输出模板卡（`output_templates` → `understanding.output_cards`）**：
+  - hospital → `medical_summary`「给医生看的信息卡（待确认）」：按 症状/持续时间/药名/剂量/过敏史/预约时间 列出，原话没有的标「待补充/缺少」，附免责声明；
+  - community_service → `material_checklist`「办事材料清单（待确认）」；
+  - cafeteria_ordering → `order_summary`「点餐信息（待确认）」；
+  - 前端在理解卡内渲染信息卡，含「复制信息卡」按钮（可复制给医生/窗口/家人看）。
+- **个人纠错词安全过滤**：`derive_term_pairs` 不再把“那个药/那种/这里…”这类泛指代词学成个人纠错词（避免在医疗等严格场景把“那个药”自动替换成某个具体药名）；已清理测试产生的 `那个药→阿司匹林`。
+- 实测：`阿姨，来一份。` → `INCOMPLETE(low)` + 追问菜品 + 点餐信息卡；`办居住证` → `INCOMPLETE(low)` + 追问材料（`办居住证要带哪些材料？` 不追问）；医院缺药名 → 严格 `INCOMPLETE` + 医疗信息卡（药名待补充）。
+- 测试：新增 `test_config_driven_followups_and_output_cards`；全套 **40 passed**。

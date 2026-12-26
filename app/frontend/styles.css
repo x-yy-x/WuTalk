@@ -711,3 +711,13 @@ button:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visib
 .state-chip.state-CONFIRMED { background: #e3f1fb; border-color: #9cc4e4; color: #154a73; }
 .clarify-card.is-strict { background: #fff1ee; border-color: #e5968d; color: #5c1d15; }
 .clarify-card.is-strict .clarify-title { color: #8a2318; }
+
+
+/* 场景输出模板卡（信息卡/清单） */
+.output-card { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #fff; border: 1px solid var(--line, #e0d8ca); font-size: 13px; }
+.output-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; margin-bottom: 6px; }
+.output-card-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.output-card-items li { display: flex; gap: 8px; align-items: baseline; }
+.oc-label { color: var(--muted, #6b6459); min-width: 68px; }
+.oc-value { color: var(--ink, #2d2a26); font-weight: 500; }
+.oc-missing { color: #a34a3a; font-style: italic; }

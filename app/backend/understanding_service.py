@@ -381,6 +381,54 @@ def merge_scene_fields(data, model, work, history, scene_config):
     return data
 
 
+_OUTPUT_TEMPLATES = {
+    "medical_summary": {
+        "title": "给医生看的信息卡（待确认）",
+        "fields": [("symptom", "症状"), ("duration", "持续时间"), ("medicine_name", "药名"),
+                   ("dosage", "剂量"), ("allergy", "过敏史"), ("appointment_time", "预约时间")],
+        "note": "信息来自对话原话，未经医生核实；仅供沟通辅助，不能替代医生诊断或用药建议。",
+    },
+    "material_checklist": {
+        "title": "办事材料清单（待确认）",
+        "fields": [("materials", "材料"), ("location", "地点"), ("deadline", "时间")],
+        "note": "清单只摘录对话中明确提到的内容，具体要求请以办事窗口为准。",
+    },
+    "order_summary": {
+        "title": "点餐信息（待确认）",
+        "fields": [("food", "菜品"), ("materials", "食材"), ("quantity", "数量"), ("price", "价格")],
+        "note": "数量和价格以窗口实际为准；未听清的内容请先确认。",
+    },
+}
+
+
+def _fmt_entity_value(value):
+    if value in (None, "", []):
+        return ""
+    if isinstance(value, list):
+        return "、".join(str(v) for v in value if str(v).strip())
+    return str(value)
+
+
+def build_output_cards(scene_config, entities):
+    cards = []
+    for tpl in scene_config.get("output_templates") or []:
+        spec = _OUTPUT_TEMPLATES.get(tpl)
+        if not spec:
+            continue
+        items = []
+        for key, label in spec["fields"]:
+            val = _fmt_entity_value(entities.get(key))
+            if val:
+                items.append({"field": key, "label": label, "value": val, "status": "待确认"})
+            elif tpl == "medical_summary":
+                items.append({"field": key, "label": label, "value": "待补充", "status": "缺少"})
+        if tpl != "medical_summary" and not items:
+            continue
+        cards.append({"template": tpl, "title": spec["title"], "items": items,
+                      "note": spec["note"], "status": "待确认"})
+    return cards
+
+
 def safe_translation(text, value, baseline):
     """Reject changes to explicit prices, counts, digits and important negations."""
     for regex in (PRICE, QUANTITY, re.compile(r"\d+")):
@@ -502,6 +550,7 @@ async def understand(req: Input):
                   confidence="low" if doubts else "medium",
                   corrected_text=corrected_text, corrections=corrections,
                   scene_description=req.scene_description,
+                  output_cards=build_output_cards(CARDS.get(scene, {}), data),
                   evidence=["input:text", *evidence],
                   timing_ms=round((time.perf_counter() - start) * 1000))
     return {"understanding": result,

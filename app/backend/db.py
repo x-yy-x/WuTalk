@@ -103,8 +103,13 @@ def derive_term_pairs(before: str, after: str) -> list[dict]:
             i2 += 1; j2 += 1
         src = before[i1:i2].strip()
         dst = after[j1:j2].strip()
+        # 不把“那个药/那种/这里…”这类泛指代词学成个人纠错词（医疗/金额等严格场景尤其危险）
+        generic = ("那个", "那种", "这个", "这种", "哪个", "哪种", "那里", "这里", "哪里",
+                   "它", "他", "她", "他们", "她们", "它们", "这东西", "那东西")
         if (2 <= len(src) <= 8 and 2 <= len(dst) <= 8
                 and src != dst and "\n" not in src and "\n" not in dst
+                and not src.startswith(generic) and not dst.startswith(generic)
+                and src not in generic and dst not in generic
                 and (src, dst) not in seen):
             seen.add((src, dst))
             pairs.append({"from": src, "to": dst})

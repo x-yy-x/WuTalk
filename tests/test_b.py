@@ -179,3 +179,30 @@ def test_translate_strict_scenario_warning(client):
     cl = r["clarification"]
     assert cl["state"] == "INCOMPLETE"
     assert any("不能确定药物名称" in w for w in cl["warnings"])
+
+
+def test_config_driven_followups_and_output_cards(client):
+    # 食堂 normal：点餐缺菜品 → 低严重度追问，不强制确认；输出点餐信息卡
+    r = client.post("/api/understand", json={"text": "阿姨，来一份。"}).json()
+    u = r["understanding"]
+    assert u["scene"] == "cafeteria_ordering"
+    cl = u["clarification"]
+    assert cl["state"] == "INCOMPLETE" and cl["requires_confirmation"] is False
+    assert any(i.get("field") == "food" and i.get("severity") == "low" for i in cl["issues"])
+    assert any(a.get("type") == "follow_up" for a in cl["actions"])
+    assert u["output_cards"] and u["output_cards"][0]["template"] == "order_summary"
+    # 社区 normal：办证缺材料 → 低严重度追问
+    r = client.post("/api/understand", json={"text": "办居住证"}).json()
+    u = r["understanding"]
+    assert u["scene"] == "community_service"
+    assert any(i.get("field") == "materials" for i in u["clarification"]["issues"])
+    # 已经在问材料时不重复追问
+    r = client.post("/api/understand", json={"text": "办居住证要带哪些材料？"}).json()
+    assert r["understanding"]["clarification"]["issues"] == []
+    # 医院 strict：输出给医生看的信息卡（缺失项标待补充）
+    r = client.post("/api/understand", json={"text": "帮我买点那个药，老早吃过的。"}).json()
+    cards = r["understanding"]["output_cards"]
+    assert cards and cards[0]["template"] == "medical_summary"
+    items = {i["field"]: i for i in cards[0]["items"]}
+    assert items["medicine_name"]["status"] == "缺少" and items["medicine_name"]["value"] == "待补充"
+    assert items["duration"]["status"] == "待确认"

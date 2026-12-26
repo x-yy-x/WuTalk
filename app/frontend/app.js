@@ -502,6 +502,16 @@
         <p class="hint">确认后会重新计算普通话释义、场景和回应建议；改过的词会自动记住。</p>
       </div>`;
     }
+    const outputCards = Array.isArray(u.output_cards) ? u.output_cards : [];
+    const outputCardsHtml = outputCards.map((card) => {
+      const items = Array.isArray(card.items) ? card.items : [];
+      const copyText = [card.title, ...items.map((i) => `${i.label}：${i.value}`), card.note || ''].filter(Boolean).join('\n');
+      return `<div class="output-card">
+        <div class="output-card-head"><span>📋 ${esc(card.title || '信息卡')}</span><button type="button" class="link-btn" data-copy-text="${esc(copyText)}">复制信息卡</button></div>
+        <ul class="output-card-items">${items.map((i) => `<li><span class="oc-label">${esc(i.label)}</span><span class="${i.status === '缺少' ? 'oc-missing' : 'oc-value'}">${esc(i.value)}</span></li>`).join('')}</ul>
+        ${card.note ? `<p class="hint">${esc(card.note)}</p>` : ''}
+      </div>`;
+    }).join('');
     return `
       <div class="understanding-block">
         <div class="understanding-head">
@@ -513,6 +523,7 @@
           ${u.timing_ms != null ? `<span class="hint">耗时 ${Math.round(u.timing_ms)} ms</span>` : ''}
         </div>
         ${clarifyHtml}
+        ${outputCardsHtml}
         ${chips.length ? `<div class="entities">${chips.join('')}</div>` : ''}
         ${explanations.length ? `<div class="explanations"><div class="section-title">方言词语 · 点击看词条</div><div class="explain-list">${expChips}</div></div>` : ''}
         ${u.suggested_response ? `
