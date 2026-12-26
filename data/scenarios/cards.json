@@ -101,7 +101,16 @@
         "还有啥小菜？",
         "还有什么菜？"
       ]
-    ]
+    ],
+    "clarification_policy": "normal",
+    "important_entities": [
+      "food",
+      "materials",
+      "quantity",
+      "price"
+    ],
+    "critical_fields": [],
+    "safety_note": null
   },
   "community_service": {
     "name": "社区服务",
@@ -137,7 +146,15 @@
         "明朝几点可以去登记？",
         "明天几点可以去登记？"
       ]
-    ]
+    ],
+    "clarification_policy": "normal",
+    "important_entities": [
+      "materials",
+      "location",
+      "deadline"
+    ],
+    "critical_fields": [],
+    "safety_note": null
   },
   "family": {
     "name": "家庭交流",
@@ -172,7 +189,11 @@
         "阿爸，外头落雨了。",
         "爸爸，外面下雨了。"
       ]
-    ]
+    ],
+    "clarification_policy": "normal",
+    "important_entities": [],
+    "critical_fields": [],
+    "safety_note": null
   },
   "general": {
     "name": "日常交流",
@@ -187,6 +208,164 @@
         "阿拉明朝一道去白相。",
         "我们明天一起去玩。"
       ]
+    ],
+    "clarification_policy": "normal",
+    "important_entities": [],
+    "critical_fields": [],
+    "safety_note": null
+  },
+  "hospital": {
+    "name": "医院问诊",
+    "keywords": [
+      "药",
+      "医院",
+      "医生",
+      "挂号",
+      "看病",
+      "配药",
+      "买药",
+      "吃药",
+      "药片",
+      "药名",
+      "剂量",
+      "过敏",
+      "发烧",
+      "发热",
+      "咳嗽",
+      "胸闷",
+      "胸痛",
+      "胸口闷",
+      "头疼",
+      "头痛",
+      "肚皮痛",
+      "肚子痛",
+      "胃痛",
+      "气喘",
+      "喘不过气",
+      "气透不过来",
+      "气透勿过来",
+      "恶心",
+      "呕吐",
+      "头晕",
+      "乏力",
+      "不舒服",
+      "疼",
+      "痛",
+      "阿司匹林",
+      "布洛芬",
+      "头孢",
+      "胰岛素",
+      "降压药",
+      "降糖药",
+      "感冒药",
+      "退烧药",
+      "止咳药",
+      "止痛药",
+      "消炎药",
+      "胃药",
+      "药膏",
+      "眼药水",
+      "吃过"
+    ],
+    "guide": "只做沟通转述与信息整理，不诊断、不推荐药物。药名、剂量、过敏史、症状持续时间等关键信息必须明确；缺失时向对方追问，并提示不要擅自购买或服用。",
+    "examples": [
+      [
+        "我夜里厢胸口闷，气透勿过来。",
+        "我晚上胸闷，喘不过气来。"
+      ],
+      [
+        "帮我买点那个药，老早吃过的。",
+        "帮我买点之前吃过的药。"
+      ],
+      [
+        "搿个药片一日吃几趟？",
+        "这个药片一天吃几次？"
+      ]
+    ],
+    "clarification_policy": "strict",
+    "safety_note": "仅供沟通辅助，不能替代医生诊断或用药建议。",
+    "important_entities": [
+      "symptom",
+      "duration",
+      "medicine_name",
+      "dosage",
+      "allergy",
+      "appointment_time"
+    ],
+    "critical_fields": [
+      "medicine_name",
+      "dosage",
+      "allergy"
+    ],
+    "output_templates": [
+      "medical_summary",
+      "follow_up_questions"
+    ],
+    "follow_ups": [
+      {
+        "field": "medicine_name",
+        "when_any": [
+          "药",
+          "买药",
+          "配药",
+          "吃药"
+        ],
+        "question": "您说的是之前常吃的那种药吗？药盒上写的名字是什么？有没有药盒或者照片？",
+        "warning": "目前还不能确定药物名称，建议先向对方确认，不要直接购买或服用。",
+        "severity": "high"
+      },
+      {
+        "field": "allergy",
+        "when_any": [
+          "药",
+          "吃药",
+          "打针",
+          "挂水"
+        ],
+        "require_present": [
+          "medicine_name"
+        ],
+        "question": "这个药您以前吃过有没有过敏？",
+        "severity": "high"
+      },
+      {
+        "field": "dosage",
+        "when_any": [
+          "药",
+          "吃药",
+          "剂量"
+        ],
+        "require_present": [
+          "medicine_name"
+        ],
+        "question": "这个药一次吃几片、一天吃几次？",
+        "severity": "medium"
+      },
+      {
+        "field": "duration",
+        "when_any": [
+          "痛",
+          "疼",
+          "咳嗽",
+          "发烧",
+          "发热",
+          "胸闷",
+          "胸口闷",
+          "不舒服",
+          "恶心",
+          "呕吐",
+          "头晕",
+          "气喘",
+          "喘不过气",
+          "气透不过来",
+          "气透勿过来"
+        ],
+        "question": "这个情况大概持续多久了？",
+        "severity": "medium",
+        "when_entities": [
+          "symptom"
+        ]
+      }
     ]
   }
 }

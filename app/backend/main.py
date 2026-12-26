@@ -469,6 +469,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "confidence": result.get("confidence"),
                     "evidence": result.get("evidence") or [],
                     "mode": result.get("mode") or mode,
+                    "clarification": result.get("clarification"),
                 }
                 mode = result.get("mode") or mode
             except ProviderError as exc:
@@ -846,6 +847,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 corrected_text, history, [],
                 hotwords=db_.personal_corrections(),
                 scene_description=session.get("scene_description"),
+                confirmed=True,
             )
         except ProviderError as exc:
             status = 504 if "TIMEOUT" in exc.code else 502

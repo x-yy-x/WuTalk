@@ -418,6 +418,12 @@
     if (Array.isArray(entities.materials) && entities.materials.length) pushChip('食材 / 材料', entities.materials.join('、'));
     if (entities.quantity) pushChip('数量', entities.quantity);
     if (entities.price) pushChip('价格', entities.price);
+    const extraLabels = { symptom: '症状', medicine_name: '药名', dosage: '剂量', allergy: '过敏', duration: '持续时间', appointment_time: '预约时间' };
+    for (const [key, label] of Object.entries(extraLabels)) {
+      const val = entities[key];
+      if (Array.isArray(val) && val.length) pushChip(label, val.join('、'));
+      else if (typeof val === 'string' && val) pushChip(label, val);
+    }
 
     const sceneCode = u.scene || 'general';
     const sceneName = (state.scenarios[sceneCode] && state.scenarios[sceneCode].name) || sceneCode;
@@ -429,8 +435,52 @@
       </button>`).join('');
 
     const clarifications = Array.isArray(u.clarifications) ? u.clarifications : [];
+    const clarification = (u.clarification && typeof u.clarification === 'object') ? u.clarification : null;
+    const stateLabelMap = { UNDERSTOOD: '信息明确', UNCERTAIN: '识别不确定', AMBIGUOUS: '存在歧义', INCOMPLETE: '信息不完整', CONFIRMED: '已确认' };
+    const fieldLabelMap = { medicine_name: '药名', dosage: '剂量', allergy: '过敏史', duration: '持续时间', appointment_time: '预约时间', food: '菜品', materials: '材料' };
     let clarifyHtml = '';
-    if (u.needs_confirmation) {
+    let stateChip = '';
+    if (clarification) {
+      const st = clarification.state || 'UNDERSTOOD';
+      stateChip = `<span class="state-chip state-${esc(st)}" title="沟通状态（信息明确/识别不确定/存在歧义/信息不完整/已确认）">状态 · ${esc(stateLabelMap[st] || st)}</span>`;
+      const issues = Array.isArray(clarification.issues) ? clarification.issues : [];
+      const warnings = Array.isArray(clarification.warnings) ? clarification.warnings : [];
+      if (issues.length || warnings.length || clarification.safety_note) {
+        let issueHtml = '';
+        let needTextConfirm = false;
+        issues.forEach((issue) => {
+          if (issue.type === 'low_asr_confidence' || issue.type === 'ambiguous_term') {
+            needTextConfirm = true;
+            const term = issue.term || '';
+            const conf = (issue.confidence !== null && issue.confidence !== undefined)
+              ? `声学置信度 ${Math.round(Number(issue.confidence) * 100)}%` : '';
+            const cands = (Array.isArray(issue.candidates) ? issue.candidates : []).filter((c) => c && c !== term);
+            issueHtml += `<div class="clarify-item">
+              <span>${issue.type === 'ambiguous_term' ? '这里有歧义：' : '我听到的是'}</span><span class="clarify-term">“${esc(term)}”</span>
+              ${conf ? `<span class="hint">${esc(conf)}</span>` : ''}
+              <button type="button" class="btn btn-ghost btn-sm" data-confirm-turn="${esc(turn.id)}" data-confirm-text="${esc(displayTextOf(turn))}">✓ 对，就这样</button>
+              ${cands.map((c) => `<button type="button" class="btn btn-ghost btn-sm" data-confirm-turn="${esc(turn.id)}" data-confirm-from="${esc(issue.term)}" data-confirm-to="${esc(c)}">改成「${esc(c)}」</button>`).join('')}
+            </div>`;
+          } else if (issue.type === 'missing_field') {
+            const label = fieldLabelMap[issue.field] || issue.field;
+            issueHtml += `<div class="clarify-item">
+              <span>缺少关键信息：<b>${esc(label)}</b></span>
+              ${issue.question ? `<button type="button" class="btn btn-ghost btn-sm" data-use-reply="${esc(issue.question)}">用这句话问对方 →</button>` : ''}
+            </div>`;
+          }
+        });
+        clarifyHtml = `<div class="clarify-card${clarification.strict ? ' is-strict' : ''}" data-clarify-turn="${esc(turn.id)}">
+          <div class="clarify-title">⚠ 沟通确认 · ${esc(stateLabelMap[st] || st)}</div>
+          ${issueHtml}
+          ${warnings.map((w) => `<p class="alert alert-warn">⚠ ${esc(w)}</p>`).join('')}
+          <div class="clarify-actions">
+            ${needTextConfirm ? `<button type="button" class="btn btn-primary btn-sm" data-confirm-turn="${esc(turn.id)}" data-confirm-text="${esc(displayTextOf(turn))}">✓ 原话没错，继续</button>` : ''}
+            <button type="button" class="btn btn-ghost btn-sm" data-action="correct" data-turn-id="${esc(turn.id)}">✎ 改一下原话</button>
+          </div>
+          <p class="hint">确认/补充后会重新计算普通话释义、场景和回应建议。${clarification.safety_note ? ' ' + esc(clarification.safety_note) : ''}</p>
+        </div>`;
+      }
+    } else if (u.needs_confirmation) {
       const items = clarifications.length ? clarifications.map((item) => {
         const conf = (item.confidence !== null && item.confidence !== undefined)
           ? `声学置信度 ${Math.round(Number(item.confidence) * 100)}%` : '';
@@ -458,6 +508,7 @@
           <span class="scene-badge" data-scene="${esc(sceneCode)}">场景 · ${esc(sceneName)}</span>
           <span class="intent-chip">意图 · ${esc(u.intent || '—')}</span>
           <span class="conf-chip ${confClass(u.confidence)}" title="规则/模型给出的理解置信等级，不是声学概率">理解置信度 ${esc(confLabel(u.confidence))}</span>
+          ${stateChip}
           ${modeTag(turn.mode)}
           ${u.timing_ms != null ? `<span class="hint">耗时 ${Math.round(u.timing_ms)} ms</span>` : ''}
         </div>
@@ -487,6 +538,12 @@
         <p class="wu-text">${esc(g.wu_text)}</p>
         ${g.note ? `<p class="gen-note">${esc(g.note)}</p>` : ''}
         ${g.needs_confirmation ? '<p class="alert alert-warn">⚠ 原话里有不确定的词，翻译可能不准确。请先确认原话，再合成语音。</p>' : ''}
+        ${(g.clarification && ((g.clarification.issues || []).length || (g.clarification.warnings || []).length)) ? `<div class="clarify-card${g.clarification.strict ? ' is-strict' : ''}">
+          <div class="clarify-title">⚠ 沟通确认 · ${esc(stateLabelMap[g.clarification.state] || g.clarification.state)}</div>
+          ${(g.clarification.warnings || []).map((w) => `<p class="alert alert-warn">⚠ ${esc(w)}</p>`).join('')}
+          ${(g.clarification.issues || []).filter((i) => i.type === 'missing_field').map((i) => `<div class="clarify-item"><span>缺少关键信息：<b>${esc(fieldLabelMap[i.field] || i.field)}</b></span>${i.question ? `<button type="button" class="btn btn-ghost btn-sm" data-use-reply="${esc(i.question)}">用这句话问对方 →</button>` : ''}</div>`).join('')}
+          ${g.clarification.safety_note ? `<p class="hint">${esc(g.clarification.safety_note)}</p>` : ''}
+        </div>` : ''}
         ${g.confidence ? `<div class="bubble-meta"><span class="conf-chip ${confClass(g.confidence)}">翻译置信度 ${esc(confLabel(g.confidence))}</span>${(g.evidence || []).length ? `<span>依据：${esc((g.evidence || []).join(' · '))}</span>` : ''}</div>` : ''}
         <div class="result-actions">${ttsControls(turn)}</div>
       </div>`;
@@ -803,6 +860,7 @@
     '食堂点餐：我在学校食堂窗口点菜，对方是食堂阿姨。',
     '社区服务：我在社区事务受理中心办事，对方工作人员习惯说沪语。',
     '家庭交流：我在家里和上海长辈聊天。',
+    '医院问诊：我在医院和医生沟通，对方习惯说沪语。',
   ];
 
   function syncSceneUI() {

@@ -150,13 +150,15 @@ class LiveProvider:
     # ------------------------------------------------- understanding / translate
     async def understand(self, text: str, history: list[str], low_conf_spans: list[dict],
                          hotwords: list[dict] | None = None,
-                         scene_description: str | None = None) -> dict:
+                         scene_description: str | None = None,
+                         confirmed: bool = False) -> dict:
         payload = {
             "text": text,
             "context": {"history": list(history)},
             "low_conf_spans": list(low_conf_spans or []),
             "hotwords": list(hotwords or []),
             "scene_description": scene_description,
+            "confirmed": bool(confirmed),
         }
         data = await self._request_json(
             "POST", f"{self.b_url}/api/understand", stage="understanding",
@@ -323,13 +325,15 @@ class MockProvider:
 
     async def understand(self, text: str, history: list[str], low_conf_spans: list[dict],
                          hotwords: list[dict] | None = None,
-                         scene_description: str | None = None) -> dict:
+                         scene_description: str | None = None,
+                         confirmed: bool = False) -> dict:
         payload = {
             "text": text,
             "context": {"history": list(history)},
             "low_conf_spans": list(low_conf_spans or []),
             "hotwords": list(hotwords or []),
             "scene_description": scene_description,
+            "confirmed": bool(confirmed),
         }
         data = await self._call_b("/api/understand", payload, "understanding")
         understanding = data.get("understanding")

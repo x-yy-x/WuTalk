@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import wu_llm
+from .clarify import evaluate_clarification
 from .correction import analyze_corrections, clarify_candidates, tidy_text
 from .wu_knowledge import (
     CANDIDATE, CARDS, LEXICON, PRICE, QUANTITY, entities, explain, intent_reply,
@@ -51,6 +52,7 @@ class Input(BaseModel):
     low_conf_spans: list[Span] = Field(default_factory=list)
     hotwords: list[Hotword] = Field(default_factory=list, max_length=50)
     scene_description: str | None = Field(default=None, max_length=200)
+    confirmed: bool = False
 
 
 class TranslateInput(Input):
@@ -316,6 +318,69 @@ def _clarifications(req, doubts, work, scene):
     return items
 
 
+def _grounded_value(value, ctx):
+    if isinstance(value, str):
+        v = value.strip()
+        return v if v and v in ctx else None
+    if isinstance(value, list):
+        out = []
+        for item in value:
+            if isinstance(item, str) and item.strip() and item.strip() in ctx and item.strip() not in out:
+                out.append(item.strip())
+        return out
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return value if str(value) in ctx else None
+    return None
+
+
+_GENERIC_MEDICINE = {"药", "药片", "吃药", "买药", "配药", "那种药", "那个药", "这种药", "这个药"}
+
+
+def _clean_medicine_names(value):
+    if isinstance(value, str):
+        value = [value]
+    if not isinstance(value, list):
+        return []
+    out = []
+    for item in value:
+        if not isinstance(item, str):
+            continue
+        v = item.strip()
+        if not v or v in _GENERIC_MEDICINE:
+            continue
+        if re.search(r"那个|那种|这个|这种|哪种|之前|以前|老早|吃过", v):
+            continue
+        if v not in out:
+            out.append(v)
+    return out
+
+
+def merge_scene_fields(data, model, work, history, scene_config):
+    """把 LLM 按场景配置提取的字段做原文依据校验后合并进 entities。"""
+    fields = getattr(model, "fields", None) if model is not None else None
+    if not isinstance(fields, dict):
+        return data
+    ctx = work + " " + " ".join(history or [])
+    for field in scene_config.get("important_entities") or []:
+        raw = fields.get(field)
+        if field == "medicine_name":
+            raw = _clean_medicine_names(raw)
+        grounded = _grounded_value(raw, ctx)
+        if grounded in (None, "", []):
+            continue
+        current = data.get(field)
+        if isinstance(grounded, list):
+            merged = list(current) if isinstance(current, list) else []
+            for item in grounded:
+                if item not in merged:
+                    merged.append(item)
+            if merged:
+                data[field] = merged
+        elif current in (None, "", []):
+            data[field] = grounded
+    return data
+
+
 def safe_translation(text, value, baseline):
     """Reject changes to explicit prices, counts, digits and important negations."""
     for regex in (PRICE, QUANTITY, re.compile(r"\d+")):
@@ -356,7 +421,8 @@ async def understand(req: Input):
     mode, model = "rules", None
     prompt = wu_llm.messages(work, history, scene, cards, "understand", None,
                              {"intent": intent, "mandarin": mandarin, "reply": reply},
-                             correction=corr, scene_description=req.scene_description)
+                             correction=corr, scene_description=req.scene_description,
+                             scene_config=CARDS.get(scene, {}))
     model, mode = await wu_llm.complete(prompt, wu_llm.Interpretation)
     corrected_text, corrections = merge_llm_corrections(original, corr, model)
     if corrected_text != work:
@@ -390,10 +456,13 @@ async def understand(req: Input):
         mandarin = safe_translation(work, model.mandarin, mandarin)
     mandarin = mandarin_wording(mandarin)
     data = entities(work, history, scene)
+    scene_config = CARDS.get(scene, {})
     if model and scene == "cafeteria_ordering":
         for field in ("food", "materials"):
             if not data[field]:
                 data[field] = list(dict.fromkeys(s for s in getattr(model, field) if s and s in work))
+    if model and scene_config.get("important_entities"):
+        data = merge_scene_fields(data, model, work, history, scene_config)
     if not llm_reply_used:
         reply = contextual_reply(work, scene, intent, reply, data)
     elif scene == "cafeteria_ordering" and data.get("food") and not (data["food"][0] in reply or reply_alt):
@@ -418,10 +487,18 @@ async def understand(req: Input):
             if data[key] and any(d in data[key] or data[key] in d for d in doubts):
                 data[key] = None
         mandarin = work
+    clar_items = _clarifications(req, doubts, work, scene) if doubts else []
+    clarification = evaluate_clarification(
+        text=work, history=history, scene=scene, config=CARDS.get(scene, {}),
+        doubts=doubts, clarifications=clar_items, corrections=corrections,
+        entities=data, confirmed=bool(req.confirmed),
+    )
     result = dict(scene=scene, intent=intent, entities=data, explanations=cards,
                   suggested_response=reply, suggested_response_alt=reply_alt or None,
-                  summary=None, needs_confirmation=bool(doubts),
-                  clarifications=_clarifications(req, doubts, work, scene) if doubts else [],
+                  summary=None,
+                  needs_confirmation=bool(doubts) or clarification["requires_confirmation"],
+                  clarifications=clar_items,
+                  clarification=clarification,
                   confidence="low" if doubts else "medium",
                   corrected_text=corrected_text, corrections=corrections,
                   scene_description=req.scene_description,
@@ -444,7 +521,8 @@ async def translate(req: TranslateInput, direction: Direction | None = None):
     value = translate_rules(work, reverse, req.style)
     mode, model = "rules", None
     prompt = wu_llm.messages(work, history, scene, cards, direction, req.style, value,
-                             correction=corr, scene_description=req.scene_description)
+                             correction=corr, scene_description=req.scene_description,
+                             scene_config=CARDS.get(scene, {}))
     model, mode = await wu_llm.complete(prompt, wu_llm.Translation)
     corrected_text, corrections = (original, []) if reverse else merge_llm_corrections(original, corr, model)
     if corrected_text != work:
@@ -463,9 +541,16 @@ async def translate(req: TranslateInput, direction: Direction | None = None):
     note = "礼貌表达，适合向陌生人询问或提出请求。" if req.style == "polite" else "日常口语，适合熟人交流。"
     if doubts:
         note = "原话有不确定的词，请确认后再翻译。"
+    t_data = entities(work, history, scene)
+    t_clar = evaluate_clarification(
+        text=work, history=history, scene=scene, config=CARDS.get(scene, {}),
+        doubts=doubts, clarifications=_clarifications(req, doubts, work, scene) if doubts else [],
+        corrections=corrections, entities=t_data, confirmed=bool(req.confirmed),
+    )
     response = {"direction": direction, "text": original, "translation": value,
                 "corrected_text": corrected_text, "corrections": corrections,
                 "mode": mode, "needs_confirmation": bool(doubts), "error": None,
+                "clarification": t_clar,
                 "evidence": ["input:text", *[e["evidence"][0] for e in cards]],
                 "confidence": "low" if doubts else "medium"}
     if reverse:

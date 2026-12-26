@@ -143,3 +143,39 @@ def test_reply_role_perspective_declarative(client):
     assert u["intent"] == "介绍菜品"
     assert "一份" in u["suggested_response"] or "来" in u["suggested_response"]
     assert not u["suggested_response"].rstrip("？?").endswith("吗")
+
+
+def test_hospital_strict_scenario(client):
+    r = client.post("/api/understand", json={"text": "帮我买点那个药，老早吃过的。"}).json()
+    u = r["understanding"]
+    assert u["scene"] == "hospital"
+    assert u["needs_confirmation"] is True
+    cl = u["clarification"]
+    assert cl["state"] == "INCOMPLETE" and cl["strict"] is True
+    assert any(i["type"] == "missing_field" and i["field"] == "medicine_name" for i in cl["issues"])
+    assert any(a["type"] == "follow_up" and "药盒" in a.get("question", "") for a in cl["actions"])
+    assert any("不能确定药物名称" in w for w in cl["warnings"])
+    assert cl["safety_note"] and u["entities"]["medicine_name"] == []
+
+
+def test_hospital_symptom_and_confirmed_states(client):
+    r = client.post("/api/understand", json={"text": "我夜里厢胸口闷，气透勿过来。"}).json()
+    u = r["understanding"]
+    assert u["scene"] == "hospital" and "胸口闷" in u["entities"]["symptom"]
+    assert u["clarification"]["state"] == "INCOMPLETE"
+    assert any(i.get("field") == "duration" for i in u["clarification"]["issues"])
+    # 明确用药信息 + 用户确认 → CONFIRMED
+    r = client.post("/api/understand", json={"text": "我吃阿司匹林，一天三次，以前没过敏", "confirmed": True}).json()
+    u = r["understanding"]
+    assert u["entities"]["medicine_name"] == ["阿司匹林"]
+    assert u["clarification"]["state"] == "CONFIRMED"
+    # 普通食堂句保持 UNDERSTOOD
+    r = client.post("/api/understand", json={"text": "今朝两份青椒肉丝一共24元。"}).json()
+    assert r["understanding"]["clarification"]["state"] == "UNDERSTOOD"
+
+
+def test_translate_strict_scenario_warning(client):
+    r = client.post("/api/translate", json={"text": "帮我买点那个药，老早吃过的。", "direction": "cmn2wu"}).json()
+    cl = r["clarification"]
+    assert cl["state"] == "INCOMPLETE"
+    assert any("不能确定药物名称" in w for w in cl["warnings"])

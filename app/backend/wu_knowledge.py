@@ -48,11 +48,11 @@ def normalize(text):
 
 
 def scene_for(text, history):
+    order = ("hospital", "community_service", "family", "cafeteria_ordering")
     for line in [text, *reversed(history)]:
         line = normalize(line)
-        # A family meal and a request at a service counter can also mention food.
-        for key in ("community_service", "family", "cafeteria_ordering"):
-            if any(w in line for w in CARDS[key]["keywords"]):
+        for key in order:
+            if key in CARDS and any(w in line for w in CARDS[key].get("keywords", [])):
                 return key
         if FOODS.search(line):
             return "cafeteria_ordering"
@@ -100,8 +100,63 @@ def translate_rules(text, reverse, style):
     return re.sub(r"^请问，(阿姨|爷叔|师傅)[，,]", r"\1，请问，", value)
 
 
+HOSPITAL_SYMPTOMS = [
+    "胸闷", "胸口闷", "胸痛", "心口痛", "头痛", "头疼", "肚皮痛", "肚子痛", "胃痛",
+    "咳嗽", "发烧", "发热", "气喘", "喘不过气", "气透不过来", "气透勿过来",
+    "恶心", "呕吐", "头晕", "乏力", "不舒服", "疼", "痛",
+]
+HOSPITAL_DRUGS = [
+    "阿司匹林", "布洛芬", "头孢", "胰岛素", "降压药", "降糖药", "感冒药", "退烧药",
+    "止咳药", "止痛药", "消炎药", "胃药", "药膏", "眼药水",
+]
+
+
+def _hospital_entities(text):
+    data = {"food": [], "materials": [], "quantity": None, "price": None,
+            "symptom": [], "medicine_name": [], "duration": None,
+            "dosage": None, "allergy": None, "appointment_time": None}
+    symptoms = []
+    for w in HOSPITAL_SYMPTOMS:
+        if w in text and not any(w in x for x in symptoms):
+            symptoms.append(w)
+    for m in re.findall(r"[\u4e00-\u9fff]{1,3}(?:痛|疼|闷|咳|喘)", text):
+        if m not in symptoms and not any(m in x or x in m for x in symptoms):
+            symptoms.append(m)
+    data["symptom"] = symptoms
+
+    drugs = [d for d in HOSPITAL_DRUGS if d in text]
+    for m in re.findall(r"[\u4e00-\u9fff]{1,6}(?:片|胶囊|颗粒|丸|口服液|药水|滴丸)", text):
+        if m in ("药片", "那个药片", "那种药片"):
+            continue
+        if m.startswith(("那个", "那种", "这个", "这种", "老早", "之前", "以前", "吃过")):
+            continue
+        if not any(m in d or d in m for d in drugs):
+            drugs.append(m)
+    data["medicine_name"] = list(dict.fromkeys(drugs))
+
+    dur = re.search(r"(?:有|已经|大概|大约)?(?:[一两三几半\d]+(?:个)?(?:天|日|周|星期|月|年)|老早|一直|最近|好长辰光|好长时间)", text)
+    if dur:
+        data["duration"] = dur.group(0)
+
+    dosings = re.findall(r"(?:一天|每日|每天)[一二两三四五六七八九十\d]+次|[一二两三四五六七八九十半\d]+[片粒颗勺]", text)
+    if dosings:
+        data["dosage"] = "、".join(dict.fromkeys(dosings))
+
+    if re.search(r"不过敏|勿过敏|呒没过敏|没过敏|没有过敏", text):
+        data["allergy"] = "无过敏"
+    elif "过敏" in text:
+        data["allergy"] = "有过敏"
+
+    ap = re.search(r"(?:明天|后天|今朝|今天|下礼拜|下周|周[一二三四五六日天]|早上|下午|上午|夜里|晚上)(?:[一两三\d]+点)?(?:半|钟)?", text)
+    if ap:
+        data["appointment_time"] = ap.group(0)
+    return data
+
+
 def entities(text, history, scene):
     data = {"food": [], "materials": [], "quantity": None, "price": None}
+    if scene == "hospital":
+        return _hospital_entities(text)
     if scene == "cafeteria_ordering":
         data["food"] = list(dict.fromkeys(FOODS.findall(text)))
         if not data["food"] and not CANDIDATE.search(text) and re.search("搿|这个|那个|再来|几钿|一份|多少钱|那就", text):
@@ -124,6 +179,14 @@ def entities(text, history, scene):
 
 
 def intent_reply(text, scene):
+    if scene == "hospital":
+        if re.search(r"买|配", text) and "药" in text:
+            return "咨询用药", "您说的是之前常吃的那种药吗？药盒上写的名字是什么？有没有药盒或者照片？"
+        if re.search(r"药|片|剂量|几趟|几次", text):
+            return "询问用药", "这个药一次吃几片、一天吃几次呀？"
+        if re.search(r"痛|疼|闷|咳|发烧|发热|喘|不舒服|恶心|呕吐|头晕", text):
+            return "描述症状", "这个情况大概持续多久了？"
+        return "咨询病情", "您能再说说具体哪里不舒服吗？"
     if scene == "cafeteria_ordering":
         if re.search("过敏|忌口|覅|不要放|别放|不吃|勿吃|少放|免辣", text):
             return "说明忌口", "好的，这道菜不要放辣，谢谢。"

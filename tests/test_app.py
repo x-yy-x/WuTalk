@@ -312,7 +312,7 @@ def test_lexicon_scenarios_and_validation(client):
     assert client.get("/api/lexicon").json()["total"] >= 100
 
     sc = client.get("/api/scenarios").json()["scenarios"]
-    assert set(sc) == {"cafeteria_ordering", "community_service", "family", "general"}
+    assert set(sc) == {"cafeteria_ordering", "community_service", "family", "general", "hospital"}
     assert sc["cafeteria_ordering"]["name"] == "食堂点餐"
 
     assert client.post("/api/dialogue/turn", json={"speaker": "other", "text": "  "}).json()["error"]["code"] == "EMPTY_INPUT"
@@ -442,3 +442,45 @@ def test_confirm_turn_and_personal_terms(client):
     assert client.post(f"/api/turns/{tid}/confirm", json={"corrected_text": ""}).status_code == 422
     assert client.post("/api/turns/not_exist/confirm", json={"corrected_text": "x"}).status_code == 404
     assert client.post("/api/personal-terms", json={"from": "a", "to": "a"}).status_code == 422
+
+
+def test_hospital_scenario_clarification_and_confirm(client):
+    # 医院场景 strict：药名不明确 → INCOMPLETE + 追问 + 风险提示，不擅自补全
+    r = client.post("/api/dialogue/turn", json={"speaker": "other", "text": "帮我买点那个药，老早吃过的。"})
+    d = r.json()
+    assert d["error"] is None
+    u = d["understanding"]
+    assert u["scene"] == "hospital"
+    assert u["needs_confirmation"] is True
+    cl = u["clarification"]
+    assert cl["state"] == "INCOMPLETE" and cl["strict"] is True
+    fields = [i.get("field") for i in cl["issues"]]
+    assert "medicine_name" in fields
+    assert any(a["type"] == "follow_up" and a.get("question") for a in cl["actions"])
+    assert any("不能确定药物名称" in w for w in cl["warnings"])
+    assert cl["safety_note"]
+    assert u["entities"].get("medicine_name") == []
+    # 确认/补充药名后重算：药名明确、无缺失（无过敏/剂量触发词时不再追问）
+    r = client.post(f"/api/turns/{d['turn_id']}/confirm", json={"corrected_text": "帮我买点阿司匹林，老早吃过的。"})
+    data = r.json()
+    assert data["ok"] is True
+    u2 = data["turn"]["understanding"]
+    assert u2["entities"]["medicine_name"] == ["阿司匹林"]
+    assert u2["clarification"]["state"] == "CONFIRMED"
+    assert u2["clarification"]["confirmed"] is True
+    assert u2["needs_confirmation"] is False
+
+
+def test_hospital_symptom_followup_and_translation_warning(client):
+    r = client.post("/api/dialogue/turn", json={"speaker": "other", "text": "我夜里厢胸口闷，气透勿过来。"})
+    u = r.json()["understanding"]
+    assert u["scene"] == "hospital"
+    assert "胸口闷" in u["entities"]["symptom"]
+    assert u["clarification"]["state"] == "INCOMPLETE"
+    assert any(i.get("field") == "duration" for i in u["clarification"]["issues"])
+    # 我说普通话：严格场景给出警告与澄清（不再静默生成确定订单式表达）
+    r2 = client.post("/api/dialogue/turn", json={"speaker": "me", "text": "帮我买点那个药，老早吃过的。"})
+    d2 = r2.json()
+    assert d2["error"] is None
+    gcl = d2["generation"]["clarification"]
+    assert gcl["state"] == "INCOMPLETE" and any("不能确定药物名称" in w for w in gcl["warnings"])

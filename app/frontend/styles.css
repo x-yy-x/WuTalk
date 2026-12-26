@@ -700,3 +700,14 @@ button:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visib
 .live-meta { font-size: 11.5px; color: var(--muted, #777); white-space: nowrap; }
 .auto-end-field { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--muted, #6b6459); cursor: pointer; user-select: none; }
 .auto-end-field input { accent-color: var(--jade-deep, #1f6b55); }
+
+
+/* 沟通状态徽章（澄清引擎） */
+.state-chip { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line, #d9d0c3); background: #fff; color: var(--ink, #2d2a26); }
+.state-chip.state-UNDERSTOOD { background: #e8f5ee; border-color: #9fd3b8; color: #155c43; }
+.state-chip.state-UNCERTAIN { background: #fff4d6; border-color: #e8c56a; color: #6b4e00; }
+.state-chip.state-AMBIGUOUS { background: #fff0e0; border-color: #e7b27a; color: #7a4500; }
+.state-chip.state-INCOMPLETE { background: #ffe9e6; border-color: #e5968d; color: #8a2318; }
+.state-chip.state-CONFIRMED { background: #e3f1fb; border-color: #9cc4e4; color: #154a73; }
+.clarify-card.is-strict { background: #fff1ee; border-color: #e5968d; color: #5c1d15; }
+.clarify-card.is-strict .clarify-title { color: #8a2318; }
