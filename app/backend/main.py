@@ -433,7 +433,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             # 2a) 对方（沪语使用者）：B 的理解 -> understanding（内含普通话释义、词条、建议回复）
             try:
                 result = await provider_.understand(text, history, spans, hotwords=hotwords,
-                                                   scene_description=effective_scene)
+                                                   scene_description=effective_scene,
+                                                   acoustic_candidates=(asr.get("acoustic_candidates")
+                                                                        if isinstance(asr, dict) else None))
                 understanding = result["understanding"]
                 mode = result.get("mode")
                 mandarin = result.get("mandarin")

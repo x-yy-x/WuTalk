@@ -3,9 +3,9 @@
 针对“ASR 同音/异体字写法（孛相/白相、客乐/克勒、缸头/豇豆、母头/馒头）导致 LLM 按字面误释且自信”的问题，按“资源层 → ASR 后处理 → LLM 证据校验 → 会话状态/UI”四层改造；**不维护变体映射表、不重训模型**。
 
 ## 1. 资源层（读音 + 规范词表）
-- `data/lexicon/shanghai.csv`：规范沪语词条（现 176 条），补充 `克勒/馒头` 等 canonical 词条与吴语读音（Verbavia 匹配 + 少量人工 canonical reading）；不为错误写法建映射。
+- `data/lexicon/shanghai.csv`：规范沪语词条（现 176 条，全部带 `reading` + `reading_source` + `reading_confidence`），补充 `克勒/馒头/嘎讪胡/扎台型` 等 canonical 词条与吴语读音（Verbavia 匹配 + 人工 canonical reading + 字读音推导）；不为错误写法建映射。
 - 下载 Verbavia `shanghainese-word-frequency`（CC0）到 `data/lexicon/verbavia/`，复制读音数据到 `data/lexicon/wordfreq_readings.tsv`。
-- `data/lexicon/char_readings.csv`：由词读音按字对齐得到 1,751 个字级读音（1,723 字，多音字保留多读音+计数）。
+- `data/lexicon/char_readings.csv`：由词读音按字对齐 + 缺失字补充，现 1,762 个字级读音（1,734 字，多音字保留多读音+计数）。
 - `data/lexicon/corpus_ngram.json`：由论文 4,851 条 Bench 转写统计的字/词 bigram（142,012 字、3,042 unigram、16,492 bigram），用于判断“字面组合是否合理”。
 
 ## 2. ASR 后处理：全句读音候选（`app/backend/phonetic.py` + `correction.py`）
@@ -39,4 +39,33 @@
 - `伊穿了客乐个` → `客乐→克勒` 自动规范化 + 词义解释；`阿拉今朝夜里向去孛相好伐？` → `孛相→白相`，普通话释义「我们今天晚上去玩好吗？」；
 - 普通句「今天天气很好，我们去公园散步。」→ 无误纠、无多余方言词推测；
 - 医院「帮我买点那个药，老早吃过的。」→ 状态 `INCOMPLETE`、pending 药名；我发追问 → pending.asked_turn_id 关联且追问句可合成沪语；确认 `field_answers medicine_name=阿司匹林` → pending 清除、状态 `ready`、事实带 `user_confirmed`；
-- 测试：`test_phonetic.py` 9 项 + 现有全套通过（单跑 `tests/` 54 passed；与已加载 TTS/ASR 同时跑时 ASR 模型内存敏感，单独跑 confidence 用例通过）。
+- 测试：`test_phonetic.py` 9 项 + 现有全套通过（当时 `tests/` 54 passed；与已加载 TTS/ASR 同时跑时 ASR 模型内存敏感，单独跑 confidence 用例通过）。
+
+
+## 7. 读音覆盖审计 + 多读音匹配 + 声学 CTC 候选择优（2026-12-27 续）
+
+### 7.1 词典读音补全与来源标记
+- `shanghai.csv` 新增 `reading_source` / `reading_confidence` 两列；此前 73 条缺读音的词条全部补齐，**0 条缺失**：
+  - 文化/小吃词人工核对读音：`嘎讪胡 ka sae wu`（`wuu_dict_normalized`）、`扎台型 tsaq de yin`、`坍台 thae de`、`拎勿清 lin veh tshin`、`轧闹猛 gaq nau man`、`油爆虾 yeu bo ho`、`酒酿圆子 tsieu gnian yoe tsy`、`腌笃鲜 ie toh sie`、`粢饭糕 tshy vae kau`、`亭子间 din tsy kae`、`四大金刚 sy da cin kaon`；
+  - `gang豆` 作为 `variant_alias` 低置信别名（`kaon deu`）；
+  - 其余 61 条由扩展后的字级读音推导（`derived_char`, medium）；
+  - 已有读音中来自 Verbavia 的 99 条标记 `verbavia/high`，其余标记 `curated_legacy/medium`。
+- `char_readings.csv` 保持严格三列 `char,reading,count`，新增 `迭/昼/粢/扎/型/拎/嘎/讪/爆/酿/亚` 等缺失字读音（1,751→1,762 条，1,723→1,734 字）。
+- `docs/LEXICON.md` 重新生成，展示全部 176 条及读音来源/置信度。
+
+### 7.2 多读音匹配（`phonetic.py`）
+- `word_reading_options(term)` 返回规范读音 + 有界多音字组合（每字前 3 个读音、总组合上限 12，规范读音优先）；`word_reading(term)` 保持原单值语义兼容旧测试。
+- `phonetic_candidates` 对滑窗取全部多读音组合、目标词取规范读音（或字音组合），取最大相似度；候选新增 `from_reading / to_reading / reading_source / reading_confidence`。
+- 新增 `reading_metadata(term)`，`understanding_service` 的读音候选 hints 和 `evidence_gate` 的 `dialect_terms` 都带 `reading_source/reading_confidence`，LLM prompt 可见来源。
+- 结果：`word_reading("嘎讪胡")==["ka","sae","wu"]`，`嘉山河/解山河/茄山河 → 嘎讪胡`、`亚索 → 爷叔` 均通过读音召回；`孛相→白相`、`客乐→克勒`、`缸头→豇豆` 回归通过。
+
+### 7.3 可选声学 CTC 候选重打分（`asr_confidence.py` + `asr_engine.py` + `correction.py`）
+- `CtcConfidenceScorer` 复用同一次 ONNX logits，对 `phonetic_candidates` 的高相似度候选（最多 3 个）做 CTC 路径 log-prob 对比：`acoustic_delta = (alt_lp - orig_lp)/帧数`，标记 `support / neutral / against`；ASR 结果新增 `acoustic_candidates`，经 app→B 的 `acoustic_candidates` 字段传入 `analyze_corrections`。
+- 使用策略（经真实 TTS 回环校准）：
+  - **support**（delta > 0.02）：中等置信候选（相似度 ≥ 0.85）可进入候选并加 0.06 分，够 0.80 则高置信自动应用；
+  - **against**：仅作为诊断元数据保留，**不否决**读音/词典支持的高置信纠错。原因：同一 CTC 模型天然偏向自己的转写用字——实测 TTS「阿拉坐下来嘎讪胡。」被识别为「解山河」，模型对「嘎讪胡」的 CTC delta 为 -0.36（`against`），但词典读音证据仍应纠正为「嘎讪胡」。
+- 实测（live + DeepSeek，2026-12-27）：TTS 合成「阿拉坐下来嘎讪胡。」→ ASR `解山河`（conf 0.8646）→ `phonetic:解山河≈嘎讪胡` 自动纠正为 `阿拉坐下来嘎讪胡`，`dialect_terms` 给出 `嘎讪胡：闲聊、聊天，读音 ka sae wu，source=phonetic`，建议回复「好呀，坐下来慢慢聊。」。
+
+### 7.4 测试
+- 新增用例见 `tests/test_phonetic.py`（读音来源/覆盖、多读音、`嘉山河/茄山河/亚索` 召回、声学提示支持/不否决）、`tests/test_asr_confidence.py`（合成 logits 验证 CTC 候选重打分）、`tests/test_b.py`（`acoustic_candidates` 接口流）。
+- 全套 `py -m pytest tests -q`：**60 passed**。

@@ -163,7 +163,14 @@ def messages(text, history, scene, cards, task, style, baseline, correction=None
         "最近对话": history,
         "参考初稿": baseline,
         "候选纠错": (correction or {}).get("corrections") or [],
-        "沪语读音候选": phonetic_hints or [],
+        "沪语读音候选": [
+            {k: v for k, v in hint.items() if k in (
+                "surface", "canonical", "meaning", "reading",
+                "reading_source", "reading_confidence", "similarity",
+                "evidence", "confidence",
+            )}
+            for hint in (phonetic_hints or []) if isinstance(hint, dict)
+        ],
         "会话场景描述": scene_description or "",
         "角色设定": {
             "我": "普通话使用者（用户本人），reply 的说话人；场景描述里可进一步说明我在该场景的身份（如顾客/办事人）",

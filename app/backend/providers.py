@@ -151,12 +151,14 @@ class LiveProvider:
     async def understand(self, text: str, history: list[str], low_conf_spans: list[dict],
                          hotwords: list[dict] | None = None,
                          scene_description: str | None = None,
-                         confirmed: bool = False) -> dict:
+                         confirmed: bool = False,
+                         acoustic_candidates: list[dict] | None = None) -> dict:
         payload = {
             "text": text,
             "context": {"history": list(history)},
             "low_conf_spans": list(low_conf_spans or []),
             "hotwords": list(hotwords or []),
+            "acoustic_candidates": list(acoustic_candidates or []),
             "scene_description": scene_description,
             "confirmed": bool(confirmed),
         }
@@ -326,12 +328,14 @@ class MockProvider:
     async def understand(self, text: str, history: list[str], low_conf_spans: list[dict],
                          hotwords: list[dict] | None = None,
                          scene_description: str | None = None,
-                         confirmed: bool = False) -> dict:
+                         confirmed: bool = False,
+                         acoustic_candidates: list[dict] | None = None) -> dict:
         payload = {
             "text": text,
             "context": {"history": list(history)},
             "low_conf_spans": list(low_conf_spans or []),
             "hotwords": list(hotwords or []),
+            "acoustic_candidates": list(acoustic_candidates or []),
             "scene_description": scene_description,
             "confirmed": bool(confirmed),
         }

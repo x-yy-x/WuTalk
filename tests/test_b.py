@@ -241,3 +241,34 @@ def test_evidence_gate_unverified_llm_term_is_low_confidence():
                                            rule_terms=[], corrections=[])
     assert terms and any(t["surface"] == "早饭" and t["source"] == "llm_guess"
                          and t["confidence"] == "low" for t in terms)
+
+
+def test_acoustic_candidates_endpoint_flow(client):
+    # 嘉山河 is recalled via reading and auto-applied; an acoustic "against"
+    # hint prevents the correction from being applied on that audio.
+    r = client.post("/api/understand", json={"text": "阿拉坐下来嘉山河"}).json()
+    assert r["asr"]["corrected_text"] == "阿拉坐下来嘎讪胡"
+
+    r = client.post("/api/understand", json={
+        "text": "阿拉坐下来嘉山河",
+        "acoustic_candidates": [{
+            "from": "嘉山河", "to": "嘎讪胡", "start": 5, "end": 8,
+            "acoustic_delta": -0.36, "acoustic_support": "against",
+        }],
+    }).json()
+    # Negative acoustic delta is metadata only; reading/lexicon correction wins.
+    assert r["asr"]["corrected_text"] == "阿拉坐下来嘎讪胡"
+    c = next(x for x in r["asr"]["corrections"] if x["from"] == "嘉山河")
+    assert c["confidence"] == "high" and c["applied"] is True
+    assert c["acoustic_support"] == "against"
+    assert "asr:acoustic_against" not in c["evidence"]
+
+    # Acoustic support upgrades a medium phonetic recall (客乐≈克勒).
+    r = client.post("/api/understand", json={
+        "text": "伊穿了客乐个",
+        "acoustic_candidates": [{
+            "from": "客乐", "to": "克勒", "start": 3, "end": 5,
+            "acoustic_delta": 0.08, "acoustic_support": "support",
+        }],
+    }).json()
+    assert r["asr"]["corrected_text"] == "伊穿了克勒个"

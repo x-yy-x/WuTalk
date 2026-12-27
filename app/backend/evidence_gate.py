@@ -39,11 +39,14 @@ def rule_dialect_terms(explanations: list[dict], corrections: list[dict]) -> lis
         if not isinstance(card, dict) or not card.get("term"):
             continue
         canonical = card.get("canonical") or card["term"]
+        lex_row = LEXICON.get(canonical) or {}
         _add_term(out, seen, {
             "surface": card["term"],
             "canonical": canonical,
             "meaning": card.get("meaning") or "",
-            "reading": card.get("reading") or "",
+            "reading": card.get("reading") or lex_row.get("reading") or "",
+            "reading_source": lex_row.get("reading_source") or "",
+            "reading_confidence": lex_row.get("reading_confidence") or "",
             "evidence": list(card.get("evidence") or []) + ([f"lexicon:{canonical}"] if canonical in LEXICON else []),
             "confidence": card.get("confidence") or "medium",
             "source": "lexicon",
@@ -67,6 +70,8 @@ def rule_dialect_terms(explanations: list[dict], corrections: list[dict]) -> lis
             "canonical": to,
             "meaning": meaning,
             "reading": lex.get("reading") or "",
+            "reading_source": lex.get("reading_source") or "",
+            "reading_confidence": lex.get("reading_confidence") or "",
             "evidence": list(c.get("evidence") or []) + [f"lexicon:{to}"],
             "confidence": "high" if c.get("applied") else "medium",
             "source": "phonetic" if "phonetic" in reason else "lexicon",
@@ -133,6 +138,8 @@ def validate_dialect_terms(
                 "canonical": canonical,
                 "meaning": meaning,
                 "reading": reading or (lex or {}).get("reading", ""),
+                "reading_source": (lex or {}).get("reading_source", ""),
+                "reading_confidence": (lex or {}).get("reading_confidence", ""),
                 "evidence": list(dict.fromkeys(evidence + [f"lexicon:{canonical}"])),
                 "confidence": "high" if lex else conf,
                 "source": "lexicon",
@@ -162,6 +169,8 @@ def validate_dialect_terms(
                 "canonical": canon,
                 "meaning": lex_meaning or meaning,
                 "reading": lex2.get("reading", ""),
+                "reading_source": lex2.get("reading_source", ""),
+                "reading_confidence": lex2.get("reading_confidence", ""),
                 "evidence": list(dict.fromkeys(evidence + list(suggestion.get("evidence") or [])
                                                + [f"phonetic:{surface}≈{canon}", f"lexicon:{canon}"])),
                 "confidence": "high" if suggestion.get("applied") else "medium",

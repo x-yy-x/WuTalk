@@ -101,10 +101,29 @@ def analyze_corrections(
     low_conf_spans: list[dict] | None = None,
     scene_hint: str | None = None,
     hotwords: list[dict] | None = None,
+    acoustic_hints: list[dict] | None = None,
 ) -> dict[str, Any]:
-    """Recall correction candidates, rescore with context, auto-apply high-confidence ones."""
+    """Recall correction candidates, rescore with context, auto-apply high-confidence ones.
+
+    ``acoustic_hints`` (optional) come from ASR CTC candidate re-scoring: each item
+    has from/to/start/end plus acoustic_delta/acoustic_support ("support" /
+    "against" / "neutral").  They only adjust phonetic candidates, never replace
+    the lexicon/reading evidence.
+    """
     text = text or ""
     history = [h for h in (history or []) if isinstance(h, str)]
+    acoustic_by_key: dict[tuple, dict] = {}
+    acoustic_by_pair: dict[tuple[str, str], dict] = {}
+    for hint in acoustic_hints or []:
+        if not isinstance(hint, dict):
+            continue
+        h_from = str(hint.get("from") or "")
+        h_to = str(hint.get("to") or "")
+        if not h_from or not h_to:
+            continue
+        key = (h_from, h_to, hint.get("start"), hint.get("end"))
+        acoustic_by_key[key] = hint
+        acoustic_by_pair.setdefault((h_from, h_to), hint)
     low_terms = []
     for s in low_conf_spans or []:
         if isinstance(s, dict) and s.get("term"):
@@ -166,20 +185,44 @@ def analyze_corrections(
     existing_candidates = list(candidates)
     has_existing = bool(existing_candidates)
     for pc in phonetic_candidates(text, top_k=5, history=history):
+        hint = acoustic_by_key.get(
+            (pc.get("from"), pc.get("to"), pc.get("start"), pc.get("end"))
+        ) or acoustic_by_pair.get((pc.get("from"), pc.get("to")))
+        support = str(hint.get("acoustic_support") or "") if hint else ""
         high = pc.get("confidence") == "high"
         # Merge auto-applicable (high) recalls plus very strong medium recalls
         # (reading similarity >= 0.90) that stay unapplied for confirmation;
-        # weaker medium guesses would turn ordinary sentences AMBIGUOUS.
+        # weaker medium guesses would turn ordinary sentences AMBIGUOUS.  An
+        # acoustically supported medium recall (sim >= 0.85) may also enter.
         if not high and pc.get("similarity", 0.0) < 0.90:
-            continue
+            if not (support == "support" and pc.get("similarity", 0.0) >= 0.85):
+                continue
         # Existing hotword/rule candidates keep priority over medium recalls;
         # overlap skipping covers duplicate spans as well.
-        if has_existing and not high:
+        if has_existing and not high and support != "support":
             continue
         if any(_overlaps(pc, kept) for kept in existing_candidates):
             continue
         pc = dict(pc)
         pc["applied"] = False
+        if hint:
+            try:
+                delta = float(hint.get("acoustic_delta") or 0.0)
+            except (TypeError, ValueError):
+                delta = 0.0
+            pc["acoustic_delta"] = round(delta, 4)
+            pc["acoustic_support"] = support or "neutral"
+            evidence = list(pc.get("evidence") or [])
+            if support == "support":
+                pc["score"] = round(min(0.99, float(pc.get("score") or 0.0) + 0.06), 3)
+                if pc["score"] >= AUTO_APPLY_THRESHOLD:
+                    pc["confidence"] = "high"
+                evidence.append("asr:acoustic_support")
+            # Acoustic "against" is kept as diagnostic metadata only.  The same
+            # CTC model tends to favour its own (possibly biased) surface chars
+            # for rare canonical terms — e.g. 解山河/嘉山河 over 嘎讪胡 — so it
+            # must never veto a reading/lexicon-backed correction.
+            pc["evidence"] = list(dict.fromkeys(evidence))
         candidates.append(pc)
 
     # 3) resolve overlapping candidates: higher score, then longer span

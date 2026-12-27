@@ -15,6 +15,8 @@ Resources (all offline, stdlib only, lazy-loaded and cached):
 
 Public API:
   word_reading(term)                    -> list[str] | None
+  word_reading_options(term)            -> list[list[str]]
+  reading_metadata(term)                -> dict  (source / confidence)
   reading_similarity(a_readings, b_readings) -> float in [0, 1]
   corpus_plausibility(surface)          -> float in [0, 1]
   phonetic_candidates(text, top_k=5, history=None) -> list[dict]
@@ -79,6 +81,8 @@ def _load_lexicon() -> dict[str, dict[str, Any]]:
                 bench = 0
             out[term] = {
                 "reading": (row.get("reading") or "").strip(),
+                "reading_source": (row.get("reading_source") or "").strip(),
+                "reading_confidence": (row.get("reading_confidence") or "").strip(),
                 "bench_count": bench,
             }
     return out
@@ -163,53 +167,105 @@ def _load_corpus_ngram() -> dict[str, Any]:
     return model
 
 
+_MAX_CHAR_ALTERNATIVES = 3
+_MAX_READING_COMBINATIONS = 12
+
+
+def _char_reading_combinations(term: str) -> tuple[tuple[str, ...], ...]:
+    """Cartesian product of the top char readings (bounded, primary first)."""
+    char_readings = _load_char_readings()
+    combos: list[tuple[str, ...]] = [()]
+    for ch in term:
+        options = char_readings.get(ch)
+        if not options:
+            return ()
+        alternatives = [rd for rd, _ in options[:_MAX_CHAR_ALTERNATIVES]]
+        combos = [prefix + (rd,) for prefix in combos for rd in alternatives]
+        if len(combos) > _MAX_READING_COMBINATIONS:
+            combos = combos[:_MAX_READING_COMBINATIONS]
+    return tuple(combos)
+
+
+@lru_cache(maxsize=4096)
+def _word_reading_options_cached(term: str) -> tuple[tuple[str, ...], ...]:
+    """All plausible readings for ``term``: canonical reading first, then
+    bounded polyphone character combinations (deduplicated, order stable)."""
+    options: list[tuple[str, ...]] = []
+    info = _load_lexicon().get(term)
+    if info and info["reading"]:
+        syllables = tuple(info["reading"].split())
+        if len(syllables) == len(term):
+            options.append(syllables)
+    for combo in _char_reading_combinations(term):
+        if combo not in options:
+            options.append(combo)
+    return tuple(options)
+
+
+@lru_cache(maxsize=4096)
+def _term_reading_options_cached(term: str) -> tuple[tuple[str, ...], ...]:
+    """Readings used when a term is a *target* canonical entry.
+
+    If the lexicon has an aligned curated reading, trust it alone; otherwise
+    use the polyphone character combinations.
+    """
+    info = _load_lexicon().get(term)
+    if info and info["reading"]:
+        syllables = tuple(info["reading"].split())
+        if len(syllables) == len(term):
+            return (syllables,)
+    return _char_reading_combinations(term)
+
+
 @lru_cache(maxsize=1)
-def _lexicon_index() -> tuple[dict[str, tuple[str, ...]], dict[int, tuple[tuple[str, tuple[str, ...]], ...]], frozenset[str]]:
-    """Pre-compute canonical term readings, grouped by term length."""
+def _lexicon_index() -> tuple[dict[str, tuple[tuple[str, ...], ...]], dict[int, tuple[tuple[str, tuple[tuple[str, ...], ...]], ...]], frozenset[str]]:
+    """Pre-compute canonical term reading options, grouped by term length."""
     lex = _load_lexicon()
-    readings: dict[str, tuple[str, ...]] = {}
+    readings: dict[str, tuple[tuple[str, ...], ...]] = {}
     for term in lex:
-        rd = word_reading(term)
-        if rd:
-            readings[term] = tuple(rd)
-    by_len_lists: dict[int, list[tuple[str, tuple[str, ...]]]] = defaultdict(list)
-    for term, rd in readings.items():
-        by_len_lists[len(term)].append((term, rd))
+        opts = _term_reading_options_cached(term)
+        if opts:
+            readings[term] = opts
+    by_len_lists: dict[int, list[tuple[str, tuple[tuple[str, ...], ...]]]] = defaultdict(list)
+    for term, opts in readings.items():
+        by_len_lists[len(term)].append((term, opts))
     by_len = {n: tuple(vals) for n, vals in by_len_lists.items()}
     return readings, by_len, frozenset(lex)
 
 
 # ------------------------------------------------------------ readings API --
-@lru_cache(maxsize=4096)
-def _word_reading_cached(term: str) -> tuple[str, ...] | None:
-    info = _load_lexicon().get(term)
-    if info and info["reading"]:
-        syllables = info["reading"].split()
-        if len(syllables) == len(term):
-            return tuple(syllables)
-
-    char_readings = _load_char_readings()
-    out: list[str] = []
-    for ch in term:
-        options = char_readings.get(ch)
-        if not options:
-            return None
-        out.append(options[0][0])
-    return tuple(out)
-
-
 def word_reading(term: str) -> list[str] | None:
-    """Return the Wu reading syllables of ``term``, or None if unknown.
+    """Return the primary Wu reading syllables of ``term``, or None if unknown.
 
     Uses the canonical lexicon reading when present (and aligned to the
     characters); otherwise falls back to the highest-count character reading
-    for each character in ``term``.
+    for each character in ``term``.  Alternative polyphone readings are
+    available through :func:`word_reading_options`.
     """
     term = (term or "").strip()
     if not term:
         return None
-    result = _word_reading_cached(term)
-    return list(result) if result is not None else None
+    options = _word_reading_options_cached(term)
+    return list(options[0]) if options else None
+
+
+def word_reading_options(term: str) -> list[list[str]]:
+    """Return all plausible Wu reading variants for ``term`` (canonical first)."""
+    term = (term or "").strip()
+    if not term:
+        return []
+    return [list(opt) for opt in _word_reading_options_cached(term)]
+
+
+def reading_metadata(term: str) -> dict[str, str]:
+    """Return reading provenance (``reading``, ``reading_source``,
+    ``reading_confidence``) for a lexicon term; empty strings if absent."""
+    info = _load_lexicon().get((term or "").strip()) or {}
+    return {
+        "reading": str(info.get("reading") or ""),
+        "reading_source": str(info.get("reading_source") or ""),
+        "reading_confidence": str(info.get("reading_confidence") or ""),
+    }
 
 
 # --------------------------------------------------------- similarity core --
@@ -388,8 +444,9 @@ def phonetic_candidates(
     """Return phonetic correction candidates for sliding character windows.
 
     For each 2..4 char window of ``text`` (skipping windows that are already
-    canonical terms or contain non-CJK characters), compare its Wu reading
-    with every canonical lexicon term of the same length.  Keep matches with
+    canonical terms or contain non-CJK characters), compare every plausible
+    Wu reading of the window (polyphone character combinations, bounded) with
+    every canonical lexicon term of the same length.  Keep matches with best
     reading similarity >= 0.70 and score them as::
 
         score = 0.65 * similarity + 0.20 * prior
@@ -418,14 +475,20 @@ def phonetic_candidates(
             if span in lex_terms:
                 # Already a canonical term; do not rewrite correct text.
                 continue
-            a_readings = _word_reading_cached(span)
-            if not a_readings:
+            a_options = _word_reading_options_cached(span)
+            if not a_options:
                 continue
             end = start + length
-            for term, b_readings in pool:
+            for term, b_options in pool:
                 if term == span:
                     continue
-                sim = _reading_similarity_cached(a_readings, b_readings)
+                sim = 0.0
+                best_a, best_b = a_options[0], b_options[0]
+                for a_reading in a_options:
+                    for b_reading in b_options:
+                        s = _reading_similarity_cached(a_reading, b_reading)
+                        if s > sim:
+                            sim, best_a, best_b = s, a_reading, b_reading
                 if sim < MIN_SIMILARITY:
                     continue
                 prior = _term_prior(term)
@@ -439,6 +502,7 @@ def phonetic_candidates(
                 if existing is not None and existing["score"] >= score:
                     continue
                 sim_r = round(sim, 3)
+                meta = reading_metadata(term)
                 candidate = {
                     "from": span,
                     "to": term,
@@ -449,6 +513,10 @@ def phonetic_candidates(
                     "reason": "phonetic_lexicon",
                     "evidence": [f"phonetic:{span}≈{term}", f"lexicon:{term}"],
                     "confidence": "high" if score >= AUTO_CONFIDENCE else "medium",
+                    "from_reading": " ".join(best_a),
+                    "to_reading": " ".join(best_b),
+                    "reading_source": meta.get("reading_source", ""),
+                    "reading_confidence": meta.get("reading_confidence", ""),
                 }
                 best[key] = candidate
 

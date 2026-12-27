@@ -124,3 +124,35 @@ def test_real_wenet_model_confidence_and_spans():
     for span in r["low_conf_spans"]:
         assert span["term"] in r["dialect_text"]
         assert 0.0 < span["confidence"] < 0.4
+
+
+def test_ctc_candidate_rescoring_prefers_acoustically_supported_alternative(monkeypatch):
+    # Original text 阿嘉山河 vs candidate 嘉山河 -> 嘎讪胡.  Logits strongly
+    # emit 阿/嘎/讪/胡 so the alternate path must score higher.
+    vocab = 9
+    token_to_id = {"阿": 1, "嘉": 2, "山": 3, "河": 4, "嘎": 5, "讪": 6, "胡": 7}
+    frames = [(1, .92), (5, .90), (6, .90), (7, .92), (0, .99), (0, .99)]
+    log_probs = np.stack([_row(idx, p, vocab) for idx, p in frames])
+    scorer = CtcConfidenceScorer("unused.onnx", "unused.txt")
+    scorer._session = _FakeSession(log_probs)
+    scorer._token_to_id = token_to_id
+    monkeypatch.setattr(scorer, "_fbank", lambda samples: np.zeros((len(frames), 80), dtype=np.float32))
+
+    text = "阿嘉山河"
+    cand = {"from": "嘉山河", "to": "嘎讪胡", "start": 1, "end": 4, "similarity": 1.0}
+    out = scorer.score(np.zeros(16000, dtype=np.float32), list("阿嘉山河"), text=text,
+                       candidates=[cand])
+    rescored = out["acoustic_candidates"]
+    assert len(rescored) == 1
+    assert rescored[0]["to"] == "嘎讪胡"
+    assert rescored[0]["acoustic_delta"] > 0.02
+    assert rescored[0]["acoustic_support"] == "support"
+
+    # A candidate that would replace 嘉山河 with something acoustically absent
+    # is judged "against"; unknown/unalignable candidates are skipped silently.
+    bad = {"from": "嘉山河", "to": "阿嘉山", "start": 1, "end": 4}
+    unknown = {"from": "嘉山河", "to": "龘靐", "start": 1, "end": 4}
+    out2 = scorer.score(np.zeros(16000, dtype=np.float32), list("阿嘉山河"), text=text,
+                        candidates=[bad, unknown])
+    assert [c["to"] for c in out2["acoustic_candidates"]] == ["阿嘉山"]
+    assert out2["acoustic_candidates"][0]["acoustic_support"] == "against"

@@ -46,12 +46,24 @@ class Hotword(BaseModel):
     target: str = Field(alias="to", min_length=1, max_length=20)
 
 
+class AcousticCandidate(BaseModel):
+    """ASR CTC candidate re-scoring hint (from/asr_engine.py, optional)."""
+    model_config = ConfigDict(populate_by_name=True)
+    source: str = Field(alias="from", min_length=1, max_length=30)
+    target: str = Field(alias="to", min_length=1, max_length=30)
+    start: int | None = None
+    end: int | None = None
+    acoustic_delta: float = 0.0
+    acoustic_support: Literal["support", "against", "neutral"] = "neutral"
+
+
 class Input(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     text: str = Field(min_length=1, max_length=500)
     context: Context = Field(default_factory=Context)
     low_conf_spans: list[Span] = Field(default_factory=list)
     hotwords: list[Hotword] = Field(default_factory=list, max_length=50)
+    acoustic_candidates: list[AcousticCandidate] = Field(default_factory=list, max_length=10)
     scene_description: str | None = Field(default=None, max_length=200)
     confirmed: bool = False
 
@@ -169,6 +181,11 @@ def prepare(req, reverse=False):
     hint_scene = desc_scene if desc_scene != "general" else raw_scene
     spans = [item.term for item in req.low_conf_spans if item.term in req.text]
     hot = [{"from": h.source, "to": h.target} for h in req.hotwords]
+    acoustic = [
+        {"from": a.source, "to": a.target, "start": a.start, "end": a.end,
+         "acoustic_delta": a.acoustic_delta, "acoustic_support": a.acoustic_support}
+        for a in req.acoustic_candidates
+    ]
     if reverse:
         corr = {"original_text": req.text, "corrected_text": req.text,
                 "corrections": [], "auto_corrected": False}
@@ -176,7 +193,7 @@ def prepare(req, reverse=False):
         corr = analyze_corrections(
             req.text, history=history,
             low_conf_spans=[x.model_dump() for x in req.low_conf_spans],
-            scene_hint=hint_scene, hotwords=hot,
+            scene_hint=hint_scene, hotwords=hot, acoustic_hints=acoustic,
         )
     work = corr["corrected_text"]
     work_scene = scene_for(work, history) if work != req.text else raw_scene
@@ -318,10 +335,22 @@ def _collect_phonetic_hints(original, corr):
         if key in seen:
             return
         seen.add(key)
+        lex = LEXICON.get(canonical, {})
+        reading = str(lex.get("reading") or "").strip()
+        if not reading:
+            try:
+                from .phonetic import word_reading_options
+                opts = word_reading_options(canonical)
+                reading = " ".join(opts[0]) if opts else ""
+            except Exception:  # noqa: BLE001
+                reading = ""
         hints.append({
             "surface": surface,
             "canonical": canonical,
             "meaning": meaning or "",
+            "reading": reading,
+            "reading_source": str(lex.get("reading_source") or "").strip(),
+            "reading_confidence": str(lex.get("reading_confidence") or "").strip(),
             "similarity": similarity,
             "evidence": list(evidence or []),
             "confidence": confidence,

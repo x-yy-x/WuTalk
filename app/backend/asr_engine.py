@@ -118,11 +118,13 @@ class ASREngine:
             self.model_load_ms = round((time.perf_counter() - t0) * 1000, 1)
         return self._rec
 
-    def _score_confidence(self, samples, tokens, text):
+    def _score_confidence(self, samples, tokens, text, candidates=None):
         """Second pass: CTC forced alignment on the ONNX logits -> token posteriors.
 
         sherpa-onnx's Wenet CTC export does not populate ys_log_probs, so we use
         onnxruntime + the same model file. Any failure keeps confidence=None / [].
+        Optional ``candidates`` are re-scored on the same logits (CTC candidate
+        selection); a failure still degrades gracefully.
         """
         if self._confidence_disabled:
             return None
@@ -133,11 +135,30 @@ class ASREngine:
 
                     self._confidence_scorer = CtcConfidenceScorer(self.model_path, self.tokens_path)
                 scorer = self._confidence_scorer
-            return scorer.score(samples, tokens, text)
+            return scorer.score(samples, tokens, text, candidates=candidates)
         except Exception:  # noqa: BLE001 - confidence is best-effort, never break ASR
             logger.warning("ASR confidence scoring unavailable; keeping confidence=null", exc_info=True)
             self._confidence_disabled = True
             return None
+
+    @staticmethod
+    def _acoustic_candidates(text: str):
+        """Top phonetic correction candidates to verify acoustically with CTC."""
+        try:
+            from .phonetic import phonetic_candidates
+            cands = phonetic_candidates(text, top_k=5) or []
+        except Exception:  # noqa: BLE001 - optional layer
+            return []
+        picked = []
+        for c in cands:
+            if float(c.get("similarity") or 0) < 0.85:
+                continue
+            picked.append({"from": c.get("from", ""), "to": c.get("to", ""),
+                           "start": c.get("start"), "end": c.get("end"),
+                           "similarity": c.get("similarity")})
+            if len(picked) >= 3:
+                break
+        return picked
 
     def decode_partial(self, samples) -> tuple[str, list[str]]:
         """Quick decode of 16k mono float32 samples for streaming partial results."""
@@ -170,12 +191,16 @@ class ASREngine:
             "timing_ms": elapsed_ms,
             "rtf": round(elapsed_ms / 1000.0 / duration, 4) if duration > 0 else None,
             "tokens": tokens,
+            "acoustic_candidates": [],
         }
-        scored = self._score_confidence(samples, tokens, text)
+        candidates = self._acoustic_candidates(text)
+        scored = self._score_confidence(samples, tokens, text, candidates=candidates)
         if scored:
             if scored.get("confidence") is not None:
                 asr["confidence"] = scored["confidence"]
             asr["low_conf_spans"] = scored.get("low_conf_spans") or []
+            if scored.get("acoustic_candidates"):
+                asr["acoustic_candidates"] = scored["acoustic_candidates"]
         if include_mandarin:
             asr["mandarin"] = wu_to_mandarin(text)
         return asr

@@ -103,6 +103,100 @@ class CtcConfidenceScorer:
         return np.stack([fb.get_frame(i) for i in range(n)]).astype(np.float32)
 
     @staticmethod
+    def _ctc_best_logprob(log_probs: np.ndarray, ids: np.ndarray) -> float:
+        """Total log-probability of the best CTC path for ``ids`` over all frames.
+
+        Used only for *relative* hypothesis comparison on the same audio/logits;
+        larger is better.  Returns ``-inf`` for empty inputs.
+        """
+        T = int(log_probs.shape[0])
+        L = int(len(ids))
+        if T == 0:
+            return float("-inf")
+        if L == 0:
+            return float(np.sum(log_probs[:, 0]))
+        S = 2 * L + 1
+        ext = np.zeros(S, dtype=np.int64)
+        ext[1::2] = ids
+        NEG = -1e30
+        dp = np.full(S, NEG, dtype=np.float64)
+        dp[0] = float(log_probs[0, 0])
+        dp[1] = float(log_probs[0, ids[0]])
+        allow_skip = np.zeros(S, dtype=bool)
+        allow_skip[2:] = (ext[2:] != 0) & (ext[2:] != ext[:-2])
+        for t in range(1, T):
+            prev = dp
+            from1 = np.empty(S, dtype=np.float64)
+            from1[0] = NEG
+            from1[1:] = prev[:-1]
+            from2 = np.full(S, NEG, dtype=np.float64)
+            from2[2:] = prev[:-2]
+            from2 = np.where(allow_skip, from2, NEG)
+            dp = np.maximum(np.maximum(prev, from1), from2) + log_probs[t, ext]
+        return float(max(dp[-2:]))
+
+    def _encode_text(self, text: str) -> np.ndarray | None:
+        """Tokenise plain text with the model char vocabulary; None if any char is unknown."""
+        assert self._token_to_id is not None
+        ids: list[int] = []
+        for ch in str(text or ""):
+            if ch.isspace():
+                continue
+            idx = self._token_to_id.get(ch)
+            if idx is None:
+                return None
+            ids.append(idx)
+        return np.array(ids, dtype=np.int64) if ids else None
+
+    def _rescore_candidates(
+        self,
+        log_probs: np.ndarray,
+        text: str,
+        candidates: list[dict[str, Any]],
+    ) -> list[dict[str, Any]]:
+        """Acoustically re-score text correction candidates with CTC log-likelihood.
+
+        For each candidate replacing ``text[start:end]`` (== ``from``) with ``to``,
+        compare the best CTC path log-probability of the original and alternate
+        character sequences on the same logits.  ``acoustic_delta`` is the
+        difference normalized by frame count; a positive delta means the audio
+        supports the candidate.  Candidates that cannot be aligned are skipped.
+        """
+        if not candidates:
+            return []
+        orig_ids = self._encode_text(text)
+        if orig_ids is None:
+            return []
+        frames = max(1, int(log_probs.shape[0]))
+        orig_lp = self._ctc_best_logprob(log_probs, orig_ids)
+        out: list[dict[str, Any]] = []
+        for cand in candidates:
+            try:
+                start, end = int(cand["start"]), int(cand["end"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            frm, to = str(cand.get("from") or ""), str(cand.get("to") or "")
+            if not frm or not to or text[start:end] != frm:
+                continue
+            alt_text = text[:start] + to + text[end:]
+            alt_ids = self._encode_text(alt_text)
+            if alt_ids is None:
+                continue
+            alt_lp = self._ctc_best_logprob(log_probs, alt_ids)
+            delta = round((alt_lp - orig_lp) / frames, 4)
+            if delta > 0.02:
+                support = "support"
+            elif delta < -0.02:
+                support = "against"
+            else:
+                support = "neutral"
+            item = dict(cand)
+            item["acoustic_delta"] = delta
+            item["acoustic_support"] = support
+            out.append(item)
+        return out
+
+    @staticmethod
     def _align(log_probs: np.ndarray, ids: np.ndarray) -> np.ndarray:
         """CTC Viterbi forced alignment of ``ids`` against frame log-probs.
 
@@ -153,8 +247,11 @@ class CtcConfidenceScorer:
                 confs[k] = float(np.exp(log_probs[frames, ids[k]]).max())
         return confs
 
-    def score(self, samples: np.ndarray, tokens: list[str], text: str | None = None) -> dict[str, Any]:
-        """Return {'confidence': float|None, 'low_conf_spans': list[dict]}.
+    def score(self, samples: np.ndarray, tokens: list[str], text: str | None = None,
+              candidates: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+        """Return {'confidence': float|None, 'low_conf_spans': list[dict]} plus,
+        when ``candidates`` are given, acoustic re-scoring under
+        ``acoustic_candidates``.
 
         Raises on unexpected input/shape so the caller can degrade gracefully.
         """
@@ -178,7 +275,8 @@ class CtcConfidenceScorer:
             ["log_probs"],
             {"x": feats[None, :, :], "x_lens": np.array([feats.shape[0]], dtype=np.int64)},
         )[0][0]
-        confs = self._align(log_probs.astype(np.float64), ids)
+        log_probs = log_probs.astype(np.float64)
+        confs = self._align(log_probs, ids)
         confidence = round(float(np.mean(confs)), 4) if confs.size else None
         text = text if text is not None else "".join(tokens)
         spans: list[dict] = []
@@ -195,4 +293,7 @@ class CtcConfidenceScorer:
                 i = j + 1
             else:
                 i += 1
-        return {"confidence": confidence, "low_conf_spans": spans[:MAX_SPANS]}
+        result: dict[str, Any] = {"confidence": confidence, "low_conf_spans": spans[:MAX_SPANS]}
+        if candidates:
+            result["acoustic_candidates"] = self._rescore_candidates(log_probs, text, candidates)
+        return result

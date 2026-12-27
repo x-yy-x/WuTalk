@@ -10,8 +10,10 @@ from app.backend.correction import analyze_corrections
 from app.backend.phonetic import (
     corpus_plausibility,
     phonetic_candidates,
+    reading_metadata,
     reading_similarity,
     word_reading,
+    word_reading_options,
 )
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -230,3 +232,113 @@ def test_no_false_high_confidence_on_normal_mandarin():
         assert res["corrected_text"] == text
         assert all(c["confidence"] != "high" for c in res["corrections"]), text
         assert all(c["applied"] is False for c in res["corrections"]), text
+
+
+# ----------------------------------------------------- coverage / metadata --
+def test_curated_readings_metadata_and_coverage():
+    import csv as _csv
+
+    with open(LEX_DIR / "shanghai.csv", encoding="utf-8-sig", newline="") as f:
+        rows = list(_csv.DictReader(f))
+    assert rows and {"reading_source", "reading_confidence"} <= set(rows[0])
+    # Every lexicon entry now has a reading plus provenance metadata.
+    assert all(row["reading"].strip() for row in rows)
+    assert all(row["reading_source"].strip() for row in rows)
+    assert all(row["reading_confidence"].strip() for row in rows)
+    by_term = {row["term"]: row for row in rows}
+
+    # Curated cultural/food readings are real readings, not literal Mandarin.
+    assert word_reading("嘎讪胡") == ["ka", "sae", "wu"]
+    assert word_reading("爷叔") == ["ya", "soh"]
+    assert word_reading("扎台型") == ["tsaq", "de", "yin"]
+    assert word_reading("拎勿清") == ["lin", "veh", "tshin"]
+    assert word_reading("粢饭糕") == ["tshy", "vae", "kau"]
+    assert word_reading("酒酿圆子") == ["tsieu", "gnian", "yoe", "tsy"]
+    assert reading_metadata("嘎讪胡") == {
+        "reading": "ka sae wu",
+        "reading_source": "wuu_dict_normalized",
+        "reading_confidence": "medium",
+    }
+    assert reading_metadata("爷叔")["reading_source"] == "verbavia"
+    assert reading_metadata("爷叔")["reading_confidence"] == "high"
+    assert by_term["豇豆"]["reading_source"] in {"curated_legacy", "verbavia", "derived_char"}
+    assert by_term["豇豆"]["reading"] == "kaon deu"
+
+    # Character reading fallback now covers 亚/索 and other previously missing chars.
+    assert word_reading("亚索") == ["ya", "soh"]
+    assert word_reading("茄山河") == ["ga", "sae", "wu"]
+    assert word_reading("上昼") == ["zaon", "tseu"]
+    # Polyphone options expose all plausible readings, not only the top one.
+    le_options = word_reading_options("乐")
+    assert ["loh"] in le_options and ["yah"] in le_options
+    assert word_reading_options("") == []
+
+
+def test_phonetic_recall_curated_and_multireading_surfaces():
+    # 嘉山河 is the observed ASR output for 嘎讪胡 (TTS round-trip).
+    cands = phonetic_candidates("阿拉坐下来嘉山河")
+    assert cands[0]["from"] == "嘉山河" and cands[0]["to"] == "嘎讪胡"
+    assert cands[0]["similarity"] == 1.0
+    assert cands[0]["confidence"] == "high"
+    assert cands[0]["to_reading"] == "ka sae wu"
+    assert cands[0]["from_reading"] == "ka sae wu"
+    assert cands[0]["reading_source"] == "wuu_dict_normalized"
+
+    res = analyze_corrections("阿拉坐下来嘉山河")
+    assert res["corrected_text"] == "阿拉坐下来嘎讪胡"
+    assert res["auto_corrected"] is True
+
+    cands = phonetic_candidates("亚索，侬好")
+    assert cands[0]["from"] == "亚索" and cands[0]["to"] == "爷叔"
+    assert cands[0]["confidence"] == "high"
+    assert analyze_corrections("亚索，侬好")["corrected_text"] == "爷叔，侬好"
+
+    # 茄山河 (another common spelling) is still recalled via near reading ga≈ka.
+    cands = phonetic_candidates("坐下来茄山河")
+    hit = next(c for c in cands if c["from"] == "茄山河" and c["to"] == "嘎讪胡")
+    assert hit["similarity"] >= 0.85
+
+    # Canonical 嘎讪胡 is never rewritten.
+    assert analyze_corrections("阿拉坐下来嘎讪胡")["corrected_text"] == "阿拉坐下来嘎讪胡"
+
+
+def test_evidence_terms_carry_reading_source():
+    from app.backend.evidence_gate import rule_dialect_terms
+
+    terms = rule_dialect_terms([], [{
+        "from": "嘉山河", "to": "嘎讪胡", "reason": "phonetic_lexicon",
+        "applied": True, "evidence": ["phonetic:嘉山河≈嘎讪胡"],
+    }])
+    assert terms and terms[0]["canonical"] == "嘎讪胡"
+    assert terms[0]["reading"] == "ka sae wu"
+    assert terms[0]["reading_source"] == "wuu_dict_normalized"
+    assert terms[0]["reading_confidence"] == "medium"
+
+
+def test_acoustic_hints_adjust_phonetic_candidates():
+    # Without acoustics 客乐→克勒 is a medium (unapplied) recall.
+    base = analyze_corrections("伊穿了客乐个")
+    ke = next(c for c in base["corrections"] if c["from"] == "客乐" and c["to"] == "克勒")
+    assert ke["confidence"] == "medium" and ke["applied"] is False
+
+    # CTC acoustic support promotes it to an auto-applied high-confidence fix.
+    hint = {"from": "客乐", "to": "克勒", "start": 3, "end": 5,
+            "acoustic_delta": 0.06, "acoustic_support": "support"}
+    supported = analyze_corrections("伊穿了客乐个", acoustic_hints=[hint])
+    assert supported["corrected_text"] == "伊穿了克勒个"
+    k2 = next(c for c in supported["corrections"] if c["from"] == "客乐" and c["to"] == "克勒")
+    assert k2["confidence"] == "high" and k2["applied"] is True
+    assert k2["acoustic_support"] == "support"
+    assert "asr:acoustic_support" in k2["evidence"]
+
+    # Negative acoustic delta is diagnostic only and must not veto a strong
+    # reading/lexicon correction: the CTC model itself is biased toward its
+    # surface output (observed 解山河/嘉山河 for 嘎讪胡 on real TTS audio).
+    against = {"from": "嘉山河", "to": "嘎讪胡", "start": 5, "end": 8,
+               "acoustic_delta": -0.36, "acoustic_support": "against"}
+    kept = analyze_corrections("阿拉坐下来嘉山河", acoustic_hints=[against])
+    assert kept["corrected_text"] == "阿拉坐下来嘎讪胡"
+    c = next(c for c in kept["corrections"] if c["from"] == "嘉山河")
+    assert c["confidence"] == "high" and c["applied"] is True
+    assert c["acoustic_support"] == "against" and c["acoustic_delta"] == -0.36
+    assert "asr:acoustic_against" not in c["evidence"]

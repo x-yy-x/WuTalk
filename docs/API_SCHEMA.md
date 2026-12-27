@@ -19,6 +19,10 @@
     "language": "shanghainese | mandarin | code_mixed",
     "confidence": 0.92,
     "low_conf_spans": [{"term": "gang豆", "confidence": 0.55}],
+    "acoustic_candidates": [
+      {"from": "解山河", "to": "嘎讪胡", "start": 5, "end": 8,
+       "similarity": 1.0, "acoustic_delta": -0.36, "acoustic_support": "against"}
+    ],
     "timing_ms": 130
   },
 
@@ -50,6 +54,7 @@
 - A 产出 `asr`（+ 调 TTS 前的文本）；B 产出 `understanding` 与 `generation.wu_text`；C 负责拆分、持久化、展示与超时降级。
 - 任何模块失败：对应块为 `null`，`error: {code, message}`，不阻塞其它块展示。
 - 低置信度必须显式给出，不得让前端或 LLM 静默猜测；解释类输出必须带 `evidence` 和 `confidence`。
+- `asr.acoustic_candidates`（可选）为 CTC 候选重打分结果，随 `POST /api/understand` 以同名可选字段传给 B；`acoustic_support="against"` 只作诊断，不否决读音/词典证据（见 `docs/PRONUNCIATION_EVIDENCE_STATE.md`）。
 - 文本字段统一 UTF-8；音频统一转 16k 单声道 wav（pydub/ffmpeg）。
 
 ## REST 端点（初版）
@@ -71,7 +76,7 @@
 
 1. 第 1 周：C 先写 mock server（返回固定示例 JSON），A/B 用 mock 反接；schema 字段名不再改。
 2. 第 2 周：A 的 `/api/asr`、B 的 `/api/understand`、A 的 `/api/tts` 分别替换 mock；C 做 `POST /api/dialogue/turn` 编排与超时降级（如 understand 超时 10s 只返回 asr）。
-3. 所有模块本地 HTTP 端口：后端 8000，ASR 8001（库内调用可省），TTS 8002（单独 Python 3.10 环境，独立进程）。
+3. 所有模块本地 HTTP 端口：后端 8000，ASR 8001（库内调用可省），TTS 8002（独立 `app/tts_service/venv313` Python 3.13 环境，独立进程）。
 
 ## 目录建议
 
