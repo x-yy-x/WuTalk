@@ -51,6 +51,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from .db import Database, utc_now
+from .session_state import apply_field_answers, update_state_from_turn
 from .providers import ProviderError, build_provider
 
 logger = logging.getLogger("wutalk.app")
@@ -127,6 +128,10 @@ def _tts_error(code: str, message: str, status: int = 400) -> JSONResponse:
         content={"tts_audio_url": None, "timing_ms": None, "duration_s": None,
                  "error": {"code": code, "message": message}},
     )
+
+
+def _is_question_like(text: str) -> bool:
+    return bool(re.search(r"[？?]|吗|什么|哪|怎么|几|多少|是否|有没有|哪能|啥", text or ""))
 
 
 def _clean_spans(value: Any) -> list[dict]:
@@ -470,6 +475,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "evidence": result.get("evidence") or [],
                     "mode": result.get("mode") or mode,
                     "clarification": result.get("clarification"),
+                    "reference_only": bool(
+                        isinstance(result.get("clarification"), dict)
+                        and result["clarification"].get("strict")
+                        and result["clarification"].get("requires_confirmation")
+                        and not _is_question_like(text)
+                    ),
                 }
                 mode = result.get("mode") or mode
             except ProviderError as exc:
@@ -504,6 +515,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             logger.exception("failed to persist turn")
             return _json_error("DB_ERROR", f"保存对话失败：{exc}", 500)
 
+        existing_state = None
+        try:
+            existing_state = db_.get_session_state(session_id)
+        except Exception:  # noqa: BLE001
+            existing_state = None
+        communication_state = update_state_from_turn(
+            existing_state, understanding=understanding, turn_id=turn["id"],
+            speaker=speaker, text=text,
+        )
+        try:
+            db_.set_session_state(session_id, communication_state)
+        except Exception:  # noqa: BLE001
+            logger.exception("failed to persist communication state for %s", session_id)
+
         response = dict(envelope)
         response.update({
             "session_id": session_id, "turn_id": turn["id"], "seq": turn["seq"],
@@ -511,6 +536,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "understanding": understanding, "generation": generation, "error": error,
             "mode": mode, "input_audio_url": turn.get("input_audio_url"),
             "scene_description": effective_scene,
+            "communication_state": communication_state,
         })
         logger.info(
             "turn %s saved (session=%s speaker=%s error=%s)", turn["id"], session_id, speaker,
@@ -654,9 +680,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             session = state.db.get_session(session_id)
             if session is None:
                 return _json_error("SESSION_NOT_FOUND", "会话不存在。", 404)
+            session = dict(session)
+            session["communication_state"] = state.db.get_session_state(session_id)
             return {"session": session, "turns": state.db.get_turns(session_id)}
         q = (q or "").strip()[:100]
         return {"sessions": state.db.list_sessions(q or None), "q": q}
+
+    @app.get("/api/history/{session_id}/state")
+    async def session_state_get(session_id: str, request: Request):
+        state = request.app.state
+        if state.db.get_session(session_id) is None:
+            return _json_error("SESSION_NOT_FOUND", "会话不存在。", 404)
+        return {"session_id": session_id,
+                "communication_state": state.db.get_session_state(session_id)}
 
     @app.get("/api/history/{session_id}/export")
     async def history_export(session_id: str, request: Request, format: str = "md"):
@@ -833,6 +869,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return _json_error("EMPTY_TEXT", "corrected_text 不能为空。", 422)
         if len(corrected_text) > MAX_TEXT:
             return _json_error("TEXT_TOO_LONG", f"文字不能超过 {MAX_TEXT} 个字符。", 422)
+        field_answers = body.get("field_answers")
+        if field_answers is not None and not isinstance(field_answers, dict):
+            return _json_error("BAD_FIELD_ANSWERS", "field_answers 必须是对象。", 422)
         session = db_.get_session(turn["session_id"]) or {}
         history: list[str] = []
         for t in db_.get_turns(turn["session_id"]):
@@ -865,12 +904,37 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         raw_text = str(asr.get("dialect_text") or "")
         if corrected_text != prev_text and corrected_text != raw_text:
             db_.add_feedback(turn_id, prev_text, corrected_text)
+        # 会话级沟通状态：合并本轮重算结果；支持 field_answers 直接回填字段
+        comm_state = update_state_from_turn(
+            db_.get_session_state(turn["session_id"]),
+            understanding=understanding, turn_id=turn_id, speaker="other", text=final_text,
+        )
+        if field_answers:
+            answers = {}
+            for field, val in list(field_answers.items())[:20]:
+                field = str(field).strip()
+                if not field:
+                    continue
+                if isinstance(val, list):
+                    clean = [str(x).strip() for x in val if str(x).strip()][:10]
+                else:
+                    clean = str(val).strip()
+                if not clean:
+                    continue
+                answers[field] = clean
+                ent = understanding.get("entities")
+                if isinstance(ent, dict):
+                    ent[field] = clean
+            if answers:
+                comm_state = apply_field_answers(comm_state, turn_id, answers)
+        db_.set_session_state(turn["session_id"], comm_state)
         updated = db_.update_turn_analysis(
             turn_id, text=final_text, asr=asr, understanding=understanding,
             generation=turn.get("generation"), error=None, mode=mode,
         )
         return {"ok": True, "turn": updated, "understanding": understanding,
-                "asr": asr, "mode": mode, "error": None}
+                "asr": asr, "mode": mode, "error": None,
+                "communication_state": comm_state}
 
     # ------------------------------------------------------- personal terms
     @app.get("/api/personal-terms")

@@ -130,6 +130,8 @@ def _hospital_entities(text):
     for m in re.findall(r"[\u4e00-\u9fff]{1,6}(?:片|胶囊|颗粒|丸|口服液|药水|滴丸)", text):
         if m in ("药片", "药丸", "小丸子", "那个药片", "那种药片"):
             continue
+        if m.endswith(("照片", "相片", "名片", "卡片", "图片", "纸片", "碎片", "胶片", "鱼丸", "肉丸")):
+            continue
         if any(w in m for w in med_stop) or m.endswith(("药片", "药丸", "小丸子")):
             continue
         if not any(m in d or d in m for d in drugs):

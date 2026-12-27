@@ -206,3 +206,38 @@ def test_config_driven_followups_and_output_cards(client):
     items = {i["field"]: i for i in cards[0]["items"]}
     assert items["medicine_name"]["status"] == "缺少" and items["medicine_name"]["value"] == "待补充"
     assert items["duration"]["status"] == "待确认"
+
+
+def test_dialect_terms_evidence_and_guess_downgrade(client):
+    r = client.post("/api/understand", json={"text": "今朝有生煎馒头"}).json()
+    terms = r["understanding"]["dialect_terms"]
+    assert any(t["surface"] == "今朝" and t["canonical"] == "今朝"
+               and t["meaning"] == "今天" and t["source"] == "lexicon" for t in terms)
+
+
+def test_evidence_gate_conflict_literal_vs_phonetic():
+    from app.backend.evidence_gate import validate_dialect_terms
+    class T:
+        def model_dump(self):
+            return {"surface": "客乐", "canonical": "客乐", "meaning": "客人高兴",
+                    "evidence": [], "confidence": "high"}
+    corrections = [{"from": "客乐", "to": "老克勒", "applied": False,
+                    "reason": "phonetic_lexicon", "evidence": ["phonetic:客乐≈老克勒"],
+                    "confidence": "medium"}]
+    terms, issues = validate_dialect_terms([T()], work="伊老客乐个", original="伊老客乐个",
+                                           rule_terms=[], corrections=corrections)
+    assert any(t["canonical"] == "老克勒" and t["source"] == "phonetic" for t in terms)
+    assert any(i["type"] == "ambiguous_term" and i["term"] == "客乐" for i in issues)
+    assert not any(t["meaning"] == "客人高兴" and t["confidence"] == "high" for t in terms)
+
+
+def test_evidence_gate_unverified_llm_term_is_low_confidence():
+    from app.backend.evidence_gate import validate_dialect_terms
+    class T:
+        def model_dump(self):
+            return {"surface": "早饭", "canonical": "早饭", "meaning": "早上吃的饭",
+                    "evidence": ["llm:self"], "confidence": "high"}
+    terms, issues = validate_dialect_terms([T()], work="侬早饭吃过了伐", original="侬早饭吃过了伐",
+                                           rule_terms=[], corrections=[])
+    assert terms and any(t["surface"] == "早饭" and t["source"] == "llm_guess"
+                         and t["confidence"] == "low" for t in terms)

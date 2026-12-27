@@ -25,6 +25,8 @@ import re
 from functools import lru_cache
 from typing import Any
 
+from .phonetic import phonetic_candidates
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DATA_DIR = os.path.join(ROOT, "data")
 RULES_PATH = os.path.join(DATA_DIR, "lexicon", "corrections.csv")
@@ -158,13 +160,37 @@ def analyze_corrections(
                     "score": score, "applied": False,
                 })
 
+    # 2b) phonetic recall from canonical readings (no variant mapping table).
+    # Existing hotword/rule candidates keep priority: skip phonetic candidates
+    # that overlap an existing candidate span (which also removes duplicates).
+    existing_candidates = list(candidates)
+    has_existing = bool(existing_candidates)
+    for pc in phonetic_candidates(text, top_k=5, history=history):
+        high = pc.get("confidence") == "high"
+        # Merge auto-applicable (high) recalls plus very strong medium recalls
+        # (reading similarity >= 0.90) that stay unapplied for confirmation;
+        # weaker medium guesses would turn ordinary sentences AMBIGUOUS.
+        if not high and pc.get("similarity", 0.0) < 0.90:
+            continue
+        # Existing hotword/rule candidates keep priority over medium recalls;
+        # overlap skipping covers duplicate spans as well.
+        if has_existing and not high:
+            continue
+        if any(_overlaps(pc, kept) for kept in existing_candidates):
+            continue
+        pc = dict(pc)
+        pc["applied"] = False
+        candidates.append(pc)
+
     # 3) resolve overlapping candidates: higher score, then longer span
     chosen: list[dict[str, Any]] = []
     for cand in sorted(candidates, key=lambda c: (-c["score"], -(c["end"] - c["start"]))):
         if any(_overlaps(cand, kept) for kept in chosen):
             continue
         chosen.append(cand)
-    chosen.sort(key=lambda c: c["start"])
+    # Existing rules/hotwords keep priority in the output list; phonetic
+    # candidates follow (each group ordered by position in the text).
+    chosen.sort(key=lambda c: (0 if c.get("reason") != "phonetic_lexicon" else 1, c["start"]))
 
     corrected = text
     for cand in sorted(chosen, key=lambda c: -c["start"]):

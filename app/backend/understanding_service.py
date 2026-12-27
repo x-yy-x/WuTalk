@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from . import wu_llm
 from .clarify import evaluate_clarification
 from .correction import analyze_corrections, clarify_candidates, tidy_text
+from .evidence_gate import rule_dialect_terms, validate_dialect_terms
 from .wu_knowledge import (
     CANDIDATE, CARDS, LEXICON, PRICE, QUANTITY, entities, explain, intent_reply,
     scene_for, translate_rules,
@@ -305,6 +306,48 @@ def contextual_reply(text, scene, intent, fallback, data):
     return fallback
 
 
+def _collect_phonetic_hints(original, corr):
+    """给 LLM 的沪语读音候选（来自规则纠错 + 可选 phonetic 模块），不是硬编码变体表。"""
+    hints = []
+    seen = set()
+
+    def add(surface, canonical, meaning, similarity, evidence, confidence):
+        if not surface or not canonical or surface == canonical:
+            return
+        key = (surface, canonical)
+        if key in seen:
+            return
+        seen.add(key)
+        hints.append({
+            "surface": surface,
+            "canonical": canonical,
+            "meaning": meaning or "",
+            "similarity": similarity,
+            "evidence": list(evidence or []),
+            "confidence": confidence,
+        })
+
+    for c in (corr or {}).get("corrections") or []:
+        if "phonetic" not in str(c.get("reason") or ""):
+            continue
+        lex = LEXICON.get(c.get("to", ""), {})
+        add(c.get("from", ""), c.get("to", ""), lex.get("meaning", ""),
+            c.get("similarity"), c.get("evidence"),
+            "high" if c.get("applied") else "medium")
+    try:  # 可选依赖：phonetic.py 由资源层提供
+        from .phonetic import phonetic_candidates
+        for c in phonetic_candidates(original, top_k=5) or []:
+            if float(c.get("similarity") or 0) < 0.85:
+                continue  # 低相似度近音词不入 prompt，避免把普通话常用词当方言词
+            lex = LEXICON.get(c.get("to", ""), {})
+            add(c.get("from", ""), c.get("to", ""), lex.get("meaning", ""),
+                c.get("similarity"), c.get("evidence"),
+                "high" if c.get("applied") else "medium")
+    except Exception:  # noqa: BLE001
+        pass
+    return hints[:8]
+
+
 def _clarifications(req, doubts, work, scene):
     span_conf = {s.term: s.confidence for s in req.low_conf_spans}
     items = []
@@ -335,7 +378,8 @@ def _grounded_value(value, ctx):
 
 _GENERIC_MEDICINE = {"药", "药片", "吃药", "买药", "配药", "那种药", "那个药", "这种药", "这个药"}
 _MEDICINE_STOPWORDS = ("那个", "那种", "这个", "这种", "哪种", "之前", "以前", "老早", "吃过",
-                       "医生", "开", "记得", "白色", "小丸", "名字", "叫", "是", "个", "买", "配")
+                       "医生", "开", "记得", "白色", "小丸", "名字", "叫", "是", "个", "买", "配",
+                       "照片", "相片", "名片", "卡片", "图片")
 
 
 def _clean_medicine_names(value):
@@ -352,7 +396,7 @@ def _clean_medicine_names(value):
             continue
         if any(w in v for w in _MEDICINE_STOPWORDS):
             continue
-        if v.endswith(("药片", "药丸", "小丸子")):
+        if v.endswith(("药片", "药丸", "小丸子", "照片", "相片", "名片", "卡片", "图片")):
             continue
         if v not in out:
             out.append(v)
@@ -476,10 +520,11 @@ async def understand(req: Input):
     reply_alt = ""
     mandarin = translate_rules(work, False, "casual")
     mode, model = "rules", None
+    phonetic_hints = _collect_phonetic_hints(original, corr)
     prompt = wu_llm.messages(work, history, scene, cards, "understand", None,
                              {"intent": intent, "mandarin": mandarin, "reply": reply},
                              correction=corr, scene_description=req.scene_description,
-                             scene_config=CARDS.get(scene, {}))
+                             scene_config=CARDS.get(scene, {}), phonetic_hints=phonetic_hints)
     model, mode = await wu_llm.complete(prompt, wu_llm.Interpretation)
     corrected_text, corrections = merge_llm_corrections(original, corr, model)
     if corrected_text != work:
@@ -544,11 +589,16 @@ async def understand(req: Input):
             if data[key] and any(d in data[key] or data[key] in d for d in doubts):
                 data[key] = None
         mandarin = work
+    rule_terms = rule_dialect_terms(cards, corrections)
+    dialect_terms, conflict_issues = validate_dialect_terms(
+        getattr(model, "dialect_terms", None) if model is not None else None,
+        work=work, original=original, rule_terms=rule_terms, corrections=corrections,
+    )
     clar_items = _clarifications(req, doubts, work, scene) if doubts else []
     clarification = evaluate_clarification(
         text=work, history=history, scene=scene, config=CARDS.get(scene, {}),
         doubts=doubts, clarifications=clar_items, corrections=corrections,
-        entities=data, confirmed=bool(req.confirmed),
+        entities=data, confirmed=bool(req.confirmed), extra_issues=conflict_issues,
     )
     result = dict(scene=scene, intent=intent, entities=data, explanations=cards,
                   suggested_response=reply, suggested_response_alt=reply_alt or None,
@@ -556,6 +606,7 @@ async def understand(req: Input):
                   needs_confirmation=bool(doubts) or clarification["requires_confirmation"],
                   clarifications=clar_items,
                   clarification=clarification,
+                  dialect_terms=dialect_terms,
                   confidence="low" if doubts else "medium",
                   corrected_text=corrected_text, corrections=corrections,
                   scene_description=req.scene_description,
@@ -578,9 +629,10 @@ async def translate(req: TranslateInput, direction: Direction | None = None):
     work = corr["corrected_text"]
     value = translate_rules(work, reverse, req.style)
     mode, model = "rules", None
+    phonetic_hints = _collect_phonetic_hints(original, corr)
     prompt = wu_llm.messages(work, history, scene, cards, direction, req.style, value,
                              correction=corr, scene_description=req.scene_description,
-                             scene_config=CARDS.get(scene, {}))
+                             scene_config=CARDS.get(scene, {}), phonetic_hints=phonetic_hints)
     model, mode = await wu_llm.complete(prompt, wu_llm.Translation)
     corrected_text, corrections = (original, []) if reverse else merge_llm_corrections(original, corr, model)
     if corrected_text != work:
@@ -600,15 +652,29 @@ async def translate(req: TranslateInput, direction: Direction | None = None):
     if doubts:
         note = "原话有不确定的词，请确认后再翻译。"
     t_data = entities(work, history, scene)
+    t_rule_terms = rule_dialect_terms(cards, corrections)
+    t_dialect_terms, t_conflicts = validate_dialect_terms(
+        getattr(model, "dialect_terms", None) if model is not None else None,
+        work=work, original=original, rule_terms=t_rule_terms, corrections=corrections,
+    )
     t_clar = evaluate_clarification(
         text=work, history=history, scene=scene, config=CARDS.get(scene, {}),
         doubts=doubts, clarifications=_clarifications(req, doubts, work, scene) if doubts else [],
         corrections=corrections, entities=t_data, confirmed=bool(req.confirmed),
+        extra_issues=t_conflicts,
     )
+    if re.search(r"[？?]|吗|什么|哪|怎么|几|多少|是否|有没有|哪能|啥", work or ""):
+        # 我要说的本身就是一句追问/提问（如“您说的是哪种药？”），不应因缺少药名被 gate 掉
+        t_clar["issues"] = [i for i in t_clar.get("issues") or [] if i.get("type") != "missing_field"]
+        if not t_clar["issues"]:
+            t_clar["state"] = "CONFIRMED" if req.confirmed else "UNDERSTOOD"
+            t_clar["requires_confirmation"] = False
+            t_clar["warnings"] = []
+            t_clar["actions"] = [a for a in t_clar.get("actions") or [] if a.get("type") != "follow_up"]
     response = {"direction": direction, "text": original, "translation": value,
                 "corrected_text": corrected_text, "corrections": corrections,
                 "mode": mode, "needs_confirmation": bool(doubts), "error": None,
-                "clarification": t_clar,
+                "clarification": t_clar, "dialect_terms": t_dialect_terms,
                 "evidence": ["input:text", *[e["evidence"][0] for e in cards]],
                 "confidence": "low" if doubts else "medium"}
     if reverse:

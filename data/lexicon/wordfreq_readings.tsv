@@ -1,0 +1,2525 @@
+rank	word	reading	pos	gloss	flags	combined_per_million	rank_ci_low	rank_ci_high	spoken_range_speakers	written_range_articles
+1	个	gheh	part.	attributive particle (like Mandarin 的); general classifier	grammar	56649.32	1	1	20	2392
+2	是	zy	v.	to be; yes, that's right		21763.75	2	2	20	2264
+3	侬	non	pron.	you (one person)		15425.92	3	9	20	42
+4	搿	geh	pron.	this		14706.90	3	9	20	372
+5	我	ngu	pron.	I, me		14441.88	3	12	20	82
+6	了	'leh	part.	sentence-final particle: something has come about (the older word is 哉)	grammar	14235.01	3	10	20	287
+7	勿	veh	adv.	not		13474.42	4	10	20	1158
+8	伊	yi	pron.	he, she, it		13350.58	4	12	20	947
+9	讲	kaon	v.	to say, to speak, to tell		13034.33	5	11	20	463
+10	就	zieu	adv.	then, right away; exactly		11157.81	6	16	20	550
+11	要	iau	v.	to want; to need; to be going to		11133.23	6	15	20	345
+12	一	ih	num.	one		10817.25	9	16	20	1500
+13	对	te	adj.	right, correct		10026.66	6	19	20	651
+14	伐	va	part.	yes-no question particle (like Mandarin 吗)	grammar	9078.24	10	24	20	71
+15	有	yeu	v.	to have; there is		8848.37	13	20	20	1439
+16	呢	'ne	part.	what about…? (侬呢？ = and you?)		8646.16	11	29	19	21
+17	也	gha	adv.	also, too		8560.08	12	26	20	1176
+18	吃	chih	v.	to eat; to drink; to smoke		7666.92	9	38	20	112
+19	好	hau	adj.	good; fine		7654.01	15	24	20	571
+20	阿拉	a la	pron.	we, us; our		7510.25	13	32	19	186
+21	侪	ze	adv.	all, both, every one of them		7375.85	15	27	20	852
+22	人	nyin	n.	person, people		6933.62	18	28	20	1254
+23	到	tau	v.	to arrive; to get to		6681.98	18	29	20	1184
+24	现在	yie ze	n.	now		6517.86	17	34	20	204
+25	啊	a	part.	oh!; ah (softening a question)		6069.71	21	33	20	38
+26	去	chi	v.	to go		5958.49	20	34	20	308
+27	勒	leh	part.	at, in (after a verb: 摆勒台子浪)		5922.43	20	35	20	672
+28	还	wae	adv.	still, yet; even		5899.49	18	37	20	487
+29	只	tsah	class.	only, just; (counts animals: 一只猫)		5814.62	21	35	20	653
+30	年	nyie	n.	year		5788.01	19	35	19	1492
+31	啥	sa	pron.	what		5553.22	24	36	20	129
+32	格末	kah meh	conj.	so, well then		5524.09	20	42	19	1
+33	老	lau	adv.	very (before an adjective); old		5464.25	24	37	20	367
+34	搿个	geh gheh	pron.	this one		5381.97	21	41	19	565
+35	来	le	v.	to come		4744.10	29	42	20	785
+36	种	tson	class.	kind, sort		4406.96	31	44	20	573
+37	嘛	ma	part.	obviously, of course (at the end)		4366.64	28	49	19	3
+38	哦	o	interj.	oh (understanding, or surprise)	interjection,spoken-only	4078.26	33	51	20	0
+39	做	tsu	v.	to do, to make		4053.51	30	53	20	323
+40	辰光	zen kuaon	n.	time; when		4046.38	35	46	20	1193
+41	没	meh	v.	not to have (short for 呒没); to be gone (没脱)		3978.06	34	49	20	133
+42	大	du	adj.	big		3882.94	37	47	19	1288
+43	伊拉	yi la	pron.	they, them		3870.55	35	52	20	350
+44	垃拉	laeh la	prep.	at, in; to be (somewhere)		3452.36	39	51	17	1261
+45	诶	e	interj.	eh, hey (calling attention)	interjection,spoken-only	3362.78	35	82	19	0
+46	拿	'ne	v.	to take, to hold; (object marker) like Mandarin 把		3238.68	37	69	20	599
+47	点	tie	class.	o'clock; a dot		3040.69	42	66	20	355
+48	人家	nyin ka	pron.	other people; someone		2976.10	41	75	20	43
+49	因为	in we	conj.	because		2924.29	44	71	19	602
+50	叫	ciau	v.	to call; to be called		2912.41	41	79	20	512
+51	买	ma	v.	to buy		2845.52	37	105	18	58
+52	介	ka	adv.	so, such, to this extent		2729.63	45	79	20	84
+53	所以	su i	conj.	so, therefore		2655.87	44	89	17	223
+54	再	tse	adv.	again (not yet happened); then		2630.35	45	85	20	242
+55	就是	zieu zy	adv.	that is; it's just that		2593.25	45	86	20	289
+56	看	khoe	v.	to look at, to watch, to read		2592.58	50	75	20	152
+57	啦	'la	part.	particle for a lively exclamation or list	grammar	2557.47	42	100	18	13
+58	三	sae	num.	three		2547.62	47	84	20	519
+59	会	we	v.	will (probably); to know how to		2517.72	49	85	18	569
+60	拨	peh	v.	to give; (passive marker) by		2497.63	53	79	20	108
+61	搿能	geh nen	adv.	like this, this way		2447.89	49	87	20	25
+62	小	siau	adj.	small, little		2444.42	48	92	19	403
+63	多	tu	adj.	many, much		2440.95	53	81	19	806
+64	高	kau	adj.	tall, high		2434.43	50	87	20	457
+65	喃	noe	part.	particle asking what about…? (like Mandarin 呢)	grammar	2420.52	35	234	10	3
+66	脱	theh	part.	completive suffix on verbs: away, off (like Mandarin 掉)	grammar	2417.87	50	87	19	640
+67	十	zeh	num.	ten		2403.35	43	109	16	382
+68	里	li	n.	in, inside (after a noun: 学堂里, 手里)		2382.37	47	95	18	467
+69	里向	li shian	n.	inside		2361.79	50	88	19	657
+70	搭	taeh	conj.	and; with (搭侬讲 = tell you)		2327.85	59	79	13	1383
+71	过	ku	part.	ever, before (have done: 去过)		2297.35	55	89	20	464
+72	蛮	mae	adv.	quite, fairly		2252.80	53	97	20	204
+73	一个	ih gheh	num.	one (of something)		2236.30	52	98	19	686
+74	像	zian	v.	to look like, to resemble		2221.84	55	93	20	163
+75	头	deu	n.	head		2173.97	54	102	20	482
+76	咯	loh	part.	sentence-final particle: of course, that's how it is	grammar	2155.16	52	109	19	12
+77	天	thie	n.	sky; weather		2109.34	55	105	19	412
+78	哪能	na nen	adv.	how?; how come?		2108.81	57	100	19	31
+79	两	lian	num.	two (before a classifier); a couple of		2082.45	63	95	19	523
+80	想	sian	v.	to think; to miss (someone)		2072.53	56	109	18	157
+81	㑚	na	pron.	you (two or more)		2064.41	49	123	20	2
+82	五	ng	num.	five		1980.11	50	139	17	248
+83	唻	le	part.	particle closing a sentence: still going on (like Mandarin 呢)	grammar	1951.62	57	126	17	70
+84	上	zaon	n.	on top; last (上个礼拜); to go up		1906.85	69	107	19	665
+85	就是讲	zieu zy kaon	conj.	that is to say, in other words		1881.65	49	152	17	13
+86	烧	sau	v.	to cook; to boil		1872.30	43	328	11	72
+87	出来	tsheh le	v.	to come out		1848.00	63	126	20	239
+88	自家	zy ka	pron.	oneself; one's own		1845.33	62	126	17	401
+89	小人	siau nyin	n.	child (older word)		1827.13	48	219	11	16
+90	以后	i gheu	n.	after, later; from now on		1815.18	58	135	16	169
+91	物事	meh zy	n.	thing, stuff		1778.34	62	137	19	114
+92	呀	ia	part.	sentence-final exclamatory particle	grammar	1748.50	61	140	20	5
+93	开	khe	v.	to open; to switch on; to drive		1731.30	67	126	17	490
+94	晓得	shiau teh	v.	to know (a fact)		1717.07	76	125	19	88
+95	但是	dae zy	conj.	but (the everyday word)		1683.07	68	137	16	108
+96	倒	tau	v.	to pour; to fall over		1670.71	57	162	18	93
+97	出	tsheh	v.	to put up, to pay (出一半 = pay half); to go out		1653.25	84	119	17	644
+98	又	yeu	adv.	again (it has happened again)		1645.83	78	123	19	352
+99	几	ci	num.	how many; a few		1644.30	71	141	18	286
+100	勿好	veh hau	adj.	not good		1641.16	70	141	18	87
+101	上海	zaon he	n.	Shanghai		1631.06	71	138	12	342
+102	交关	ciau kuae	adv.	a lot; very		1627.83	77	128	17	705
+103	乃末	ne meh	conj.	so, and so then		1563.41	72	166	16	25
+104	万	vae	num.	ten thousand		1553.28	53	252	10	319
+105	得	teh	part.	to get, to obtain; (verb complement marker)		1530.68	75	149	19	466
+106	老早	lau tsau	adv.	long ago		1523.00	80	144	18	197
+107	号	ghau	n.	date, day of the month; size		1519.61	84	134	5	795
+108	事体	zy thi	n.	matter, affair, something to do		1497.94	80	156	17	230
+109	起来	chi le	v.	to get up		1457.38	86	159	17	148
+110	高头	kau deu	n.	on top, above		1457.28	80	160	16	185
+111	用	yon	v.	to use		1428.55	90	141	12	596
+112	月	yuih	n.	month (三个月); moon		1377.77	97	138	4	747
+113	摆	pa	v.	to put, to place		1356.83	79	200	19	82
+114	为	we	prep.	because of, for		1340.16	101	143	11	800
+115	进去	tsin chi	v.	to go in		1333.91	77	243	16	29
+116	还有	wae yeu	conj.	and also, besides		1332.78	98	153	18	175
+117	呐	ne	interj.	there you are, look	interjection	1331.35	42	1681	4	1
+118	觉着	ciah zah	v.	to feel, to think		1308.01	93	184	16	32
+119	跑	bau	v.	to go, to walk off; to run		1301.67	75	237	15	125
+120	后头	gheu deu	n.	behind		1268.95	81	239	14	91
+121	钞票	tshau phiau	n.	money, banknotes		1255.35	90	213	15	69
+122	块	khue	class.	piece, lump; yuan (五块)		1245.61	86	250	14	102
+123	真个	tsen gheh	adv.	really, honestly (真个是…)		1243.70	92	183	19	18
+124	屋里向	oh li shian	n.	at home, indoors		1242.06	89	202	15	18
+125	心	sin	n.	heart		1215.10	100	178	15	186
+126	总归	tson kue	adv.	always; after all		1205.82	89	239	17	7
+127	地方	di faon	n.	place		1196.89	86	215	17	274
+128	路	lu	n.	road; way		1186.34	108	160	9	415
+129	发	faeh	v.	to send; to break out (a fever, a rash)		1181.71	107	171	14	464
+130	分	fen	class.	minute; cent		1180.14	110	163	17	513
+131	嗯	'ng	interj.	mm, uh-huh	spoken-only	1173.40	74	324	16	0
+132	养	yan	v.	to keep (a pet); to raise		1168.62	78	401	9	88
+133	欢喜	huoe shi	v.	to like; happy		1166.29	89	241	13	112
+134	四	sy	num.	four		1153.54	100	201	16	333
+135	弄	lon	v.	to do, to fiddle with, to get (something) done		1147.40	98	211	19	75
+136	少	sau	adj.	few, little		1135.13	103	200	18	266
+137	拉	'la	part.	plural suffix on pronouns (阿拉 we, 伊拉 they)	grammar	1132.07	120	155	8	849
+138	开始	khe sy	v.	to begin, to start		1129.87	118	167	14	593
+139	二	nyi	num.	two (in counting and in numbers)		1129.85	104	204	12	471
+140	帮	paon	v.	to help; for (someone)		1126.27	98	227	14	218
+141	银行	nyin ghaon	n.	bank		1105.72	62	929	4	26
+142	地	di	n.	the ground, the floor		1088.22	119	173	10	677
+143	趟	thaon	class.	trip, time (去一趟)		1085.13	114	201	19	225
+144	听	thin	v.	to listen, to hear		1072.04	111	213	17	75
+145	家	ka	class.	home; family (一家店)		1068.86	115	192	13	485
+146	茶叶	zo yih	n.	tea leaves		1061.09	50	2266	2	3
+147	可以	khu i	v.	can, may, to be allowed to		1054.82	113	207	17	183
+148	蛮好	mae hau	adj.	pretty good, not bad		1036.83	101	237	16	12
+149	鱼	ng	n.	fish		1036.35	79	769	6	54
+150	好像	hau zian	adv.	seem to, as if		1019.80	103	276	15	6
+151	埃个	e gheh	pron.	that one		1018.17	97	335	13	4
+152	水	syu	n.	water		1008.17	111	244	13	269
+153	打	tan	v.	to hit; to make (a phone call)		997.42	120	221	14	218
+154	加	ka	v.	to add		977.82	120	221	15	379
+155	大家	da ka	pron.	everybody		976.39	93	357	12	66
+156	每	'me	det.	every, each		976.35	121	226	14	176
+157	带	ta	v.	to bring, to take along		973.92	118	252	14	245
+158	调	diau	v.	to set (a clock); to transfer		968.96	103	324	11	147
+159	眼	ngae	class.	a bit (一眼, 有眼)		967.04	95	367	12	115
+160	浪	laon	part.	on, on top of (台子浪)		964.76	126	213	13	410
+161	学	ghoh	v.	to learn		958.03	132	206	15	404
+162	饭店	vae tie	n.	restaurant		951.51	78	629	6	10
+163	比较	pi ciau	adv.	fairly, comparatively		950.01	118	254	16	117
+164	么	meh	part.	as for (空调么)		915.69	102	342	11	179
+165	样子	yan tsy	n.	appearance, look		907.88	97	370	14	31
+166	一道	ih dau	adv.	together		903.27	123	263	15	134
+167	成	zen	class.	tenth (三成 = thirty per cent)		899.77	138	222	9	601
+168	长	zan	adj.	long; tall (of a person)		899.77	141	214	13	539
+169	一样	ih yan	adj.	the same		895.71	130	251	16	156
+170	蹲	ten	v.	to stay, to live (at a place)		895.20	120	296	13	35
+171	山	sae	n.	mountain, hill		887.31	120	251	5	384
+172	有辰光	yeu zen kuaon	adv.	sometimes		885.09	121	312	13	67
+173	下	gho	n.	below; next (下趟, 下个月)		882.65	128	253	13	423
+174	新	sin	adj.	new		881.87	141	223	9	520
+175	西	si	n.	west		880.87	147	208	4	651
+176	比	pi	prep.	than (in comparisons); to compare		868.92	138	232	17	268
+177	面	mie	n.	noodles		864.59	149	221	16	409
+178	区	chiu	n.	district		856.23	159	209	6	601
+179	下来	gho le	v.	to come down; (after a verb) down, off		855.28	138	257	16	129
+180	海	he	n.	sea		853.96	140	239	9	420
+181	一直	ih zeh	adv.	all the way; all along		851.38	132	289	15	219
+182	菜	tshe	n.	dish; vegetables		834.54	115	385	10	28
+183	六	loh	num.	six		831.08	125	325	12	169
+184	最	tsoe	adv.	most		811.29	151	254	13	293
+185	八	paeh	num.	eight		795.06	134	319	12	204
+186	出去	tsheh chi	v.	to go out		793.95	135	310	14	32
+187	搞	gau	v.	to do, to mess about with		783.35	126	363	13	111
+188	当	taon	v.	to treat as, to take for (拿侬当自家)		782.32	154	265	12	426
+189	多少	tu sau	pron.	how many, how much		781.81	146	301	15	36
+190	当中	taon tson	n.	in the middle		781.26	152	251	9	543
+191	名	min	n.	name (签个名 = sign your name)		768.93	164	242	5	638
+192	生	san	v.	to light (a stove); to give birth to		768.43	157	261	14	338
+193	跟	ken	v.	to follow		765.77	151	289	17	83
+194	后	gheu	n.	after; behind		762.02	175	235	8	576
+195	等	ten	v.	to wait		759.27	166	253	12	501
+196	生活	san weh	n.	work, a job to do (Shanghainese); life		754.03	138	321	14	144
+197	部	bu	class.	part, section; (counts vehicles, films)		752.80	157	271	6	504
+198	喏	noh	interj.	here you are!; look!		744.65	137	335	16	1
+199	从	zon	prep.	from		744.57	171	255	11	538
+200	已经	i cin	adv.	already		740.39	164	278	18	247
+201	第	di	part.	prefix making ordinal numbers (第一, 第二)	grammar	740.06	157	284	8	484
+202	基本	ci pen	adv.	basically		735.36	138	372	11	133
+203	畀	peh	part.	by (the written passive; speech says 拨)	written-only	735.22	192	230	0	692
+204	东	ton	n.	east		733.30	178	247	4	533
+205	公司	kon sy	n.	company, firm		728.96	130	419	7	141
+206	上去	zaon chi	v.	to go up		722.56	150	336	13	12
+207	懂	ton	v.	to understand		720.93	111	730	9	8
+208	股票	ku phiau	n.	shares, stock		719.29	110	842	4	4
+209	勿大	veh du	adv.	not very, hardly		713.21	154	336	12	89
+210	道	dau	v.	to say (in writing: 伊写道)		713.17	163	301	9	341
+211	着	zah	v.	to manage to (after a verb: 寻着 = found, 困着 = fell asleep)		708.82	146	345	13	189
+212	南	noe	n.	south		706.57	182	261	4	486
+213	哎哟	e yau	interj.	ouch!, oh dear!	spoken-only	701.18	151	349	18	0
+214	问题	ven di	n.	problem; question		696.47	161	332	15	124
+215	勒海	leh he	prep.	at; in the middle of (doing)		694.87	155	335	18	31
+216	起	chi	prep.	from (a time: 下个月起)		690.89	176	286	13	340
+217	或者	weh tse	conj.	or		690.22	151	352	11	238
+218	啥物事	sa meh zy	pron.	what (thing)?	spoken-only	686.87	170	320	16	0
+219	进	tsin	v.	to enter		685.29	166	318	13	311
+220	然后	zoe gheu	adv.	then, after that		680.72	130	556	10	12
+221	会得	we teh	v.	to be able to (a learned skill)		678.63	115	652	3	190
+222	朋友	ban yeu	n.	friend		672.40	131	461	9	24
+223	七	tshih	num.	seven		668.55	156	368	14	138
+224	行	ghaon	n.	trade, line of work		668.13	183	290	9	399
+225	家庭	cia din	n.	family, household		666.25	121	685	6	34
+226	一般	ih poe	adj.	ordinary; usually		665.03	153	349	14	252
+227	新妇	sin vu	n.	daughter-in-law		660.42	98	2113	3	3
+228	投	deu	v.	to throw; to vote		657.60	108	1087	4	87
+229	百	pah	num.	hundred		657.35	150	416	11	160
+230	让	nyan	v.	to let, to allow		651.84	177	320	9	358
+231	度	du	class.	degree (of temperature)		651.71	163	363	9	258
+232	道理	dau li	n.	reason, sense		649.92	170	361	17	9
+233	百万	pah vae	num.	a million		648.67	109	1253	5	30
+234	中国	tson kueh	n.	China		639.57	202	290	8	459
+235	王	waon	n.	Wang (a surname)		639.22	146	383	5	261
+236	教	kau	v.	to teach		638.55	168	363	9	234
+237	国家	kueh cia	n.	country, nation		636.72	180	317	8	381
+238	儿子	nyi tsy	n.	son		633.72	136	519	8	97
+239	一定	ih din	adv.	definitely		633.50	181	336	16	74
+240	房子	vaon tsy	n.	house, flat		628.06	158	448	10	46
+241	住	zyu	v.	to live (at a place)		624.92	155	407	11	143
+242	假使	ka sy	conj.	if		619.73	138	517	10	54
+243	娘	nyan	n.	mother (in 爷娘, 老娘)		618.26	130	571	9	36
+244	千	tshie	num.	thousand		617.84	164	411	10	152
+245	口	kheu	class.	mouth; (counts people in a family)		612.85	171	372	12	178
+246	泡	phau	v.	to brew (tea), to steep		611.89	107	1261	5	15
+247	好吃	hau chih	adj.	tasty, delicious		606.45	152	535	8	9
+248	只有	tsah yeu	adv.	only		605.33	157	443	15	158
+249	闲话	ghae gho	n.	what someone says; language, speech		604.62	182	372	12	102
+250	先	sie	adv.	first, beforehand		601.80	170	412	10	231
+251	阿	a	part.	prefix on kinship words and pet names (阿哥, 阿姨, 阿拉)	grammar	598.89	164	419	5	285
+252	北	poh	n.	north		598.27	208	311	5	440
+253	送	son	v.	to give (as a present); to see off; to deliver		598.03	132	673	10	87
+254	等于	ten yu	v.	to be equal to, to amount to		595.40	181	388	15	15
+255	汏	da	v.	to wash (clothes, hands, vegetables)		594.32	133	856	7	10
+256	半	poe	num.	half		593.96	172	462	10	171
+257	日	nyih	n.	day (一日, 两日)		593.63	209	320	9	341
+258	白相	bah sian	v.	to play, to have fun		593.61	161	460	11	31
+259	勿过	veh ku	conj.	but, however		588.60	232	293	2	653
+260	跌	tih	v.	to fall over; (of prices) to drop		585.45	142	744	5	16
+261	肉	nyoh	n.	meat; pork		584.04	148	635	9	45
+262	云南	yuin noe	n.	Yunnan (province)	name	580.55	113	1271	4	13
+263	回来	we le	v.	to come back		580.55	186	400	17	13
+264	场	zan	class.	venue, ground; (counts events: 一场雨)		578.27	195	384	7	288
+265	单位	tae we	n.	work unit, workplace		578.12	113	920	5	74
+266	日本	zeh pen	n.	Japan	name	574.59	187	374	4	238
+267	老好	lau hau	adj.	very good	spoken-only	572.39	178	420	14	0
+268	油	yeu	n.	oil		572.13	128	1030	4	60
+269	光	kuaon	adj.	used up, all gone (卖光)		567.87	196	376	11	228
+270	可能	khu nen	adv.	possibly, maybe		566.75	159	455	13	129
+271	仔	tsy	part.	perfective suffix on verbs (like Mandarin 了)	grammar,written-only	565.43	243	302	0	439
+272	之后	tsy gheu	n.	after (a time)		561.55	241	309	3	450
+273	交	ciau	v.	to hand in, to hand over		559.38	202	384	8	271
+274	气	chi	n.	air; temper		557.46	205	372	12	163
+275	信	sin	n.	letter (post)		557.40	169	490	8	166
+276	穿	tshoe	v.	to put on, to wear		555.58	148	658	8	39
+277	本	pen	class.	volume, copy (一本书)		554.67	224	343	6	422
+278	算	soe	v.	to work out, to add up; to count as		553.21	192	434	11	144
+279	主	tsyu	adj.	main (主水管 = the mains)		550.80	211	363	6	419
+280	埃	e	pron.	that (over there)		543.99	170	523	11	37
+281	下头	gho deu	n.	below, underneath		543.73	206	414	11	142
+282	外头	nga deu	n.	outside		542.36	196	418	14	45
+283	办法	bae faeh	n.	way (of doing something)		537.14	206	430	12	76
+284	今朝	cin tsau	n.	today		534.80	205	413	14	89
+285	问	ven	v.	to ask		534.42	173	546	9	61
+286	埃面	e mie	pron.	over there		531.64	166	569	11	4
+287	动	don	v.	to move		529.19	228	369	9	321
+288	号头	ghau deu	n.	month (a calendar month)		525.87	155	692	11	34
+289	蒸	tsen	v.	to steam (food)		519.89	134	1540	3	16
+290	门	men	n.	door		515.53	213	408	9	269
+291	哎	e	interj.	hey!; oh!	spoken-only	515.15	124	1108	7	0
+292	有点	yeu tie	adv.	a bit, rather		514.99	204	477	14	24
+293	前	zie	adj.	previous (前一天 = the day before)		513.48	247	361	8	383
+294	味道	vi dau	n.	taste (of a dish)		509.55	163	737	9	12
+295	通	thon	v.	to be open (a road, a line)		509.06	197	443	5	274
+296	节	tsih	class.	festival; section (一节课)		506.53	213	427	9	143
+297	转	tsoe	v.	to turn		505.83	202	450	9	245
+298	位	we	class.	position, place (polite: counts people)		502.91	232	396	7	305
+299	全	zie	adj.	whole, entire (全弄堂 = the whole lane)		498.62	256	367	8	376
+300	卖	ma	v.	to sell		492.96	200	507	12	68
+301	能	nen	v.	can, to be able to		491.74	241	412	10	251
+302	变	pie	v.	to change, to turn into		488.92	245	404	8	293
+303	马	mo	n.	horse		488.34	234	401	4	311
+304	该	ke	v.	should (该放下 = should put it down)		487.81	186	497	11	173
+305	鲜	sie	adj.	fresh; savoury, full of flavour		487.46	144	962	6	23
+306	江	kaon	n.	river (a big one)		487.38	248	394	2	252
+307	线	sie	n.	line; thread		485.78	220	428	3	245
+308	廿	nyae	num.	twenty		484.26	183	603	9	74
+309	干	koe	adj.	dry		483.45	205	517	8	137
+310	报	pau	v.	to report		483.23	213	524	9	110
+311	定	din	v.	to fix, to settle (a date, a plan)		480.66	247	402	5	364
+312	应该	in ke	v.	should, ought to		480.06	212	500	13	53
+313	看到	khoe tau	v.	to see, to catch sight of		479.52	223	479	14	57
+314	为啥	we sa	adv.	why?		478.75	206	604	10	12
+315	音	in	n.	pronunciation, sound (of a word)		477.84	216	495	2	152
+316	啥人	sa nyin	pron.	who?		470.97	233	471	14	18
+317	热	nyih	adj.	hot (weather, food)		469.08	185	624	9	98
+318	方面	faon mie	n.	side, aspect		464.89	224	523	10	94
+319	理	li	v.	to pay attention to (覅去理伊 = ignore him)		464.59	242	448	8	285
+320	关系	kuae yi	n.	relationship; connection		463.54	185	598	7	171
+321	条	diau	class.	strip, item (counts long thin things)		461.33	243	440	9	228
+322	大概	da ke	adv.	probably, about		461.02	188	638	13	28
+323	社会	zo we	n.	society		460.66	201	596	7	168
+324	保险	pau shie	n.	insurance		449.59	144	1942	3	6
+325	手	seu	n.	hand		446.64	248	478	8	251
+326	车	tsho	n.	vehicle, car		443.69	242	492	9	98
+327	实际	zeh tsi	adj.	real, actual; in fact		440.08	238	512	12	104
+328	队	de	n.	queue; team		439.88	227	545	8	122
+329	茶	zo	n.	tea		439.85	148	1331	3	21
+330	排	ba	v.	to line up, to arrange		437.64	240	502	8	148
+331	试	sy	v.	to try		430.44	183	843	6	58
+332	黄	waon	adj.	yellow		430.41	232	589	7	133
+333	收	seu	v.	to receive; to put away		429.48	239	556	8	168
+334	喔唷	o yoh	interj.	oh my!, ow!	interjection,spoken-only	429.29	209	742	7	0
+335	牢	lau	part.	firmly, fast (记牢)		428.55	259	476	12	155
+336	世纪	sy ci	n.	century	written-only	428.29	306	391	0	409
+337	造	zau	v.	to build		425.76	274	442	4	294
+338	比方	pi faon	n.	an example (比方屋里有…)		425.06	229	599	9	118
+339	爷娘	ya nyan	n.	parents		423.69	164	1504	4	12
+340	网	maon	n.	net; the internet		419.84	228	584	9	97
+341	养老	yan lau	v.	to provide for old age; retirement		417.16	187	953	5	3
+342	哉	tse	part.	particle closing a sentence: now it is so (like Mandarin 了)	grammar,written-only	416.86	326	388	0	493
+343	指	tsy	v.	to point		415.04	254	486	3	384
+344	靠	khau	v.	to lean on; to rely on		414.02	240	555	10	121
+345	关	kuae	v.	to close, to switch off		413.12	278	478	8	269
+346	冷	lan	adj.	cold		412.71	188	816	7	69
+347	克	kheh	class.	gram	written-only	412.51	311	416	0	317
+348	美国	'me kueh	n.	America		411.45	257	495	4	220
+349	数	su	v.	to count		410.08	298	452	8	237
+350	猫	'mau	n.	cat		409.76	192	1019	5	14
+351	米	mi	n.	uncooked rice; metre		408.51	290	455	6	281
+352	教育	ciau yoh	n.	education		408.35	202	848	6	57
+353	站	zae	n.	station, stop		407.87	288	468	3	130
+354	老公	lau kon	n.	husband		405.57	209	761	8	8
+355	肯定	khen din	adv.	certainly		405.03	241	610	12	8
+356	岛	tau	n.	island		404.76	255	508	2	166
+357	都			(Mandarin word) — Shanghainese says 侪	mandarin	404.73	236	589	5	164
+358	汤	thaon	n.	soup		404.70	176	1036	5	39
+359	字	zy	n.	written character, word		404.12	285	478	2	276
+360	省	san	v.	to save (money, time)		402.20	300	439	5	304
+361	皮	bi	n.	skin; peel		401.82	206	832	6	58
+362	下去	gho chi	v.	to go down		401.60	239	621	11	27
+363	地区	di chiu	n.	region, area		401.24	320	419	1	379
+364	理财	li ze	v.	to manage one's money		401.22	149	2282	3	1
+365	投资	deu tsy	v.	to invest		399.81	196	1088	4	37
+366	回	we	v.	to go back, to return		398.04	263	521	8	220
+367	在			(Mandarin word) — Shanghainese says 垃拉	mandarin	396.60	284	476	4	235
+368	重	zon	adj.	heavy		393.75	280	502	6	266
+369	提	di	v.	to carry (in the hand); to bring up (a subject)		392.76	260	536	8	206
+370	白	bah	adj.	white		392.44	287	500	8	171
+371	近	jin	adj.	near, close		391.35	285	506	8	260
+372	总	tson	adv.	always, in any case		390.65	289	502	8	257
+373	糟	tsau	adj.	a mess, bad		390.17	164	2120	2	4
+374	成为	zen we	v.	to become	written-only	389.65	340	415	0	452
+375	如果	zyu ku	conj.	if (the everyday word)		388.76	283	541	12	30
+376	流	lieu	v.	to flow		387.76	294	494	6	255
+377	老婆	lau bu	n.	wife		386.75	164	1250	4	22
+378	清	tshin	adv.	clearly (听勿清 = can't hear it clearly)		386.19	293	499	5	253
+379	工作	kon tsoh	n.	job, work		384.79	224	724	8	58
+380	情况	zin khuaon	n.	situation		384.47	248	646	9	99
+381	张	tsan	class.	sheet (counts flat things: 一张票)		381.78	286	517	7	194
+382	旅游	liu yeu	v.	to travel, to go sightseeing		380.98	163	1064	5	50
+383	牛肉	nyeu nyoh	n.	beef		380.76	167	1799	3	3
+384	各	koh	det.	each		379.16	284	546	8	196
+385	虾	ho	n.	shrimp		378.58	200	1349	4	11
+386	九	cieu	num.	nine		378.55	263	639	7	134
+387	确实	chiah zeh	adv.	indeed, truly		378.04	179	1232	6	10
+388	城	zen	n.	city walls; town		375.12	330	459	1	308
+389	走	tseu	v.	to walk; to leave		374.74	263	621	8	133
+390	花	ho	n.	flower		373.87	245	643	7	117
+391	特别	deh bih	adv.	particularly, specially		373.75	259	671	9	68
+392	间	kae	class.	room (一间房间)		373.23	277	572	6	205
+393	鸽子	keh tsy	n.	a pigeon	spoken-only	372.05	196	2414	3	0
+394	办	bae	v.	to deal with (哪能办 = what should we do)		371.47	275	641	8	134
+395	风	fon	n.	wind		370.99	275	608	6	185
+396	另外	lin nga	adv.	besides, another		368.91	259	619	8	131
+397	传	zoe	v.	to pass on, to spread		367.31	275	551	4	265
+398	鸡	ci	n.	chicken		367.06	205	1048	4	37
+399	红	ghon	adj.	red		366.58	194	934	4	119
+400	真	tsen	adv.	really, truly		366.03	270	613	9	111
+401	嘞	leh	part.	particle for a friendly assurance or a warning	grammar	365.75	175	1571	3	23
+402	岁	soe	class.	years old		365.17	277	631	7	135
+403	属于	zoh yu	v.	to belong to		364.94	262	657	8	124
+404	星	sin	n.	star		364.20	250	647	2	178
+405	呒没	m meh	v.	not to have; there isn't; did not		363.44	270	610	5	197
+406	开心	khe sin	adj.	happy, glad		363.18	249	688	11	8
+407	忒	theh	adv.	too, excessively		363.02	268	635	13	30
+408	样	yan	class.	kind, item (每样物事)		361.45	256	709	8	89
+409	下趟	gho thaon	n.	next time		361.01	278	645	11	6
+410	讲究	kaon cieu	v.	to be particular about		358.83	231	882	8	2
+411	轻	chin	adj.	light (not heavy)		358.73	294	568	10	79
+412	坏	wa	adj.	bad; broken		356.72	188	1175	4	65
+413	越	yuih	adv.	the more (越…越…)		355.98	258	702	4	112
+414	第一	di ih	num.	first		354.73	284	611	6	224
+415	部分	bu ven	n.	part, section		351.81	306	513	2	352
+416	配	phe	v.	to match, to go with		351.66	222	896	6	74
+417	相信	sian sin	v.	to believe		351.44	241	976	4	31
+418	年纪	nyie ci	n.	age (of a person)		351.05	294	613	13	12
+419	照	tsau	v.	to shine on; to take (a photo)		348.62	262	665	10	116
+420	管	kuoe	v.	to be in charge of; to mind about		346.98	290	637	10	94
+421	往	uaon	prep.	towards		345.90	255	755	8	91
+422	前头	zie deu	n.	in front		344.20	265	755	10	48
+423	明朝	men tsau	n.	tomorrow		343.24	312	597	10	113
+424	认为	nyin we	v.	to think, to consider		342.82	291	614	4	220
+425	难	nae	adj.	difficult		342.31	284	650	9	142
+426	低	ti	adj.	low		340.84	258	792	6	97
+427	领	lin	v.	to collect, to pick up (a parcel, a prize)		340.32	337	536	5	266
+428	炒	tshau	v.	to stir-fry		339.46	271	782	8	10
+429	放	faon	v.	to put, to place; to let go		338.40	312	599	8	159
+430	涨	tsan	v.	to go up (prices, water)		337.29	193	1874	3	14
+431	说			(Mandarin word) — Shanghainese says 讲	mandarin	335.24	331	568	11	117
+432	退休	the shieu	v.	to retire		335.11	248	957	8	10
+433	寻	zin	v.	to look for		335.01	261	711	9	92
+434	勿同	veh don	adj.	different		334.88	331	557	5	250
+435	生意	san i	n.	business		330.60	242	877	7	19
+436	片	phie	class.	slice, thin piece (一片面包)		329.31	239	881	2	138
+437	城市	zen zy	n.	city		328.57	315	590	2	229
+438	主要	tsyu iau	adj.	main		327.26	335	573	5	300
+439	约	iah	v.	to arrange to meet		326.17	354	545	6	271
+440	之间	tsy cie	n.	between		325.60	228	910	6	104
+441	屋里	oh li	n.	home; at home		323.36	281	789	8	34
+442	补	pu	v.	to mend; to make up for		323.36	285	803	7	32
+443	女儿	nyu r	n.	daughter (Mandarin-style)	mandarin-style	322.98	284	816	8	14
+444	宠物	tshon veh	n.	pet		321.34	215	1894	3	11
+445	球	jieu	n.	ball		321.34	334	596	3	142
+446	接	tsih	v.	to meet (someone arriving); to pick up (a call)		321.21	331	615	6	230
+447	丝	sy	n.	shreds, thin strips (in cooking)		321.02	206	1256	4	41
+448	派	pha	v.	to send (someone)		317.91	360	563	3	210
+449	快	khua	adj.	fast, quick		317.82	312	710	7	97
+450	搭仔	taeh tsy	conj.	and, together with	written-only	317.81	403	499	0	384
+451	饿	ngu	adj.	hungry		317.53	251	1077	5	4
+452	身体	sen thi	n.	body; health		317.21	287	845	8	44
+453	上趟	zaon thaon	n.	last time		316.99	290	794	10	3
+454	包括	pau kuaeh	v.	to include		316.15	356	575	6	257
+455	开水	khe syu	n.	boiled water		315.90	232	2191	3	2
+456	写	sia	v.	to write		311.38	377	558	3	271
+457	电	die	n.	electricity		309.69	346	628	4	141
+458	而且	r tshia	conj.	and also, moreover		309.59	310	740	10	32
+459	乃朝	ne tsau	adv.	nowadays, these days		309.43	398	523	2	386
+460	立	lih	v.	to stand		305.94	372	563	2	284
+461	需要	siu iau	v.	to need		305.30	325	717	8	93
+462	啥地方	sa di faon	pron.	where?		304.31	299	787	10	7
+463	改	ke	v.	to change, to correct		301.91	365	593	4	266
+464	空	khon	adj.	empty; free (not busy)		301.30	358	612	6	162
+465	荤	huen	n.	meat dishes		301.05	240	1475	5	1
+466	衣裳	i zaon	n.	clothes		297.62	274	985	6	16
+467	书	syu	n.	book		296.69	346	629	1	214
+468	妈	'ma	n.	mum		295.99	258	1161	4	7
+469	话	gho	n.	words, what is said		294.45	385	596	6	173
+470	刚刚	kaon kaon	adv.	just now		294.36	352	719	12	13
+471	湖	wu	n.	lake		292.82	315	689	3	134
+472	班	pae	class.	class, team; shift (夜班)		291.32	297	936	6	46
+473	精	tsin	adj.	shrewd, sharp		291.15	351	716	9	69
+474	过来	ku le	v.	to come over (here)		291.15	334	725	11	77
+475	做啥	tsu sa	adv.	why; what for		289.46	338	756	11	6
+476	文化	ven ho	n.	culture		289.45	391	588	2	253
+477	清爽	tshin saon	adj.	clean; clear		287.51	348	731	11	44
+478	桩	tsaon	class.	classifier for matters and affairs	grammar	287.41	330	716	9	88
+479	糖	daon	n.	sugar; sweets		286.58	249	1403	4	14
+480	河	wu	n.	river		285.48	399	590	1	228
+481	吓	hah	v.	to frighten		284.95	249	1134	7	22
+482	影响	in shian	v.	to affect; influence		284.81	378	629	6	217
+483	别			(Mandarin word) — Shanghainese says 覅	mandarin	283.95	387	618	6	228
+484	车子	tsho tsy	n.	car		283.15	292	899	7	26
+485	假	ka	n.	days off (一天假)		282.67	329	779	9	88
+486	退	the	v.	to give back, to return (goods)		282.51	336	772	6	112
+487	死	sy	v.	to die		280.75	398	601	2	272
+488	政府	tsen fu	n.	the government		279.43	388	634	3	237
+489	台	de	class.	stand; (counts machines: 一台电脑)		278.57	403	608	2	221
+490	乘	tshen	v.	to take, to ride (a bus, the metro)		277.61	222	1216	3	57
+491	杯	pe	class.	cup, glass (of)		277.01	234	1272	4	27
+492	老板	lau pae	n.	boss; shop owner		274.61	251	1526	4	5
+493	差	tsha	adj.	poor, not good enough		273.87	376	690	7	167
+494	表	piau	n.	watch (short form)		273.45	355	672	2	226
+495	经常	cin zan	adv.	frequently		272.88	294	950	5	93
+496	厂	tshan	n.	factory		272.71	304	951	5	46
+497	甘蔗	koe tso	n.	sugar cane		272.43	226	2430	2	1
+498	狗	keu	n.	dog		272.27	243	1834	2	12
+499	月份	yuih ven	n.	month (which one: 几月份)		271.75	310	785	2	165
+500	世界	sy ka	n.	the world		271.72	448	570	1	305
+501	顶	tin	adv.	the most		271.65	432	595	4	261
+502	早	tsau	adj.	early		271.37	397	656	7	200
+503	资金	tsy cin	n.	funds, capital		270.09	254	1521	4	19
+504	沙	so	n.	sand		269.96	338	758	2	147
+505	专门	tsoe men	adv.	specially		269.93	274	1125	5	45
+506	礼拜	li pa	n.	week		269.93	346	772	10	33
+507	边	pie	n.	side, edge		269.48	421	607	3	288
+508	全部	zie bu	adv.	all, the whole lot		267.59	335	855	8	58
+509	实际浪	zeh tsi laon	adv.	actually, in reality		265.03	334	870	8	38
+510	推	the	v.	to push		263.43	372	737	3	196
+511	赚	zae	v.	to make money		263.02	356	881	8	9
+512	蛋	dae	n.	egg		262.86	344	904	7	22
+513	讲法	kaon faeh	n.	way of putting it		261.99	348	831	9	79
+514	结果	cih ku	n.	result; in the end		261.13	311	884	6	110
+515	脚	ciah	n.	foot, leg		260.64	394	708	8	114
+516	绿	loh	adj.	green		260.36	320	909	6	49
+517	洋钿	yan die	n.	money (old word, silver dollars)		259.75	381	793	10	4
+518	煎	tsie	v.	to pan-fry		258.66	218	2344	2	2
+519	价位	ka we	n.	price range	spoken-only	257.57	243	2443	2	0
+520	朝	zau	prep.	towards, facing (朝南 = facing south)		257.34	443	638	3	207
+521	譬如	phi zyu	conj.	for example, say		257.32	287	1063	4	72
+522	工人	kon nyin	n.	worker		255.62	317	1154	5	33
+523	原来	nyoe le	adv.	so it turns out; originally		254.53	331	951	7	35
+524	意思	i sy	n.	meaning; idea		254.05	332	946	5	102
+525	翻	fae	v.	to turn over; to flip through		253.28	309	1058	5	53
+526	楼	leu	n.	floor (of a building)		253.25	389	774	4	105
+527	包	pau	n.	bag; bun		252.96	344	855	7	87
+528	参加	tshoe ka	v.	to take part in		252.80	343	887	6	91
+529	布	pu	n.	cloth		252.67	457	623	1	248
+530	所有	su yeu	det.	all		252.48	433	680	8	154
+531	历史	lih sy	n.	history	written-only	251.42	489	593	0	330
+532	房	vaon	n.	room (in a hotel or hospital)		251.33	388	796	7	76
+533	订	tin	v.	to book, to reserve		250.18	268	1559	3	33
+534	经济	cin tsi	n.	the economy		250.14	414	720	6	141
+535	冲	tshon	v.	to rinse; to rush		249.86	369	887	7	61
+536	得来	teh le	adv.	so (… that): 好得来 = so good		249.63	396	805	11	32
+537	冰	pin	n.	ice		249.31	300	1191	4	29
+538	吃饭	chih vae	v.	to have a meal		249.25	269	1210	7	11
+539	底	ti	n.	bottom		249.12	408	719	3	223
+540	爱	e	v.	to love		247.36	360	861	5	91
+541	发生	faeh sen	v.	to happen		246.62	411	697	2	227
+542	咾	lau	conj.	and (linking two nouns); and so	written-only	246.52	491	602	0	306
+543	天天	thie thie	adv.	every day		245.44	358	904	9	4
+544	其他	ji tho	pron.	other (Mandarin-style; Shanghainese 别个)	mandarin	244.16	392	793	4	171
+545	杯子	pe tsy	n.	cup, glass	spoken-only	243.26	236	2438	2	0
+546	毛豆	mau deu	n.	green soybeans	spoken-only	243.26	267	2411	3	0
+547	抽	tsheu	v.	to draw (lots); to pull out		243.10	307	1249	6	22
+548	饭	vae	n.	rice; a meal		242.94	354	960	6	27
+549	当时	taon zy	adv.	at that time		242.62	393	849	8	83
+550	远	yoe	adj.	far		240.67	379	833	6	119
+551	火	hu	n.	fire		240.41	451	701	5	134
+552	早浪	tsau laon	n.	in the morning (early)		240.38	384	882	9	17
+553	碰着	ban zah	v.	to run into		240.22	387	883	8	38
+554	活动	weh don	n.	activity, event		238.78	380	769	3	181
+555	爬	bo	v.	to climb; to crawl		238.75	254	1401	5	13
+556	查	zo	v.	to check, to look up		237.40	378	917	4	88
+557	表示	piau zy	v.	to express, to show		237.37	444	709	3	138
+558	甜	die	adj.	sweet		236.57	239	1782	3	11
+559	角	koh	n.	corner; ten cents		236.38	376	830	4	137
+560	处理	tshyu li	v.	to deal with		235.16	348	996	5	42
+561	咾啥	lau sa	part.	and so on, and the like		235.03	445	683	2	252
+562	好看	hau khoe	adj.	good-looking; worth watching		234.40	387	951	8	8
+563	人民	zen min	n.	the people		233.78	478	662	2	254
+564	座	zu	class.	seat; (counts bridges, buildings)		233.56	455	692	3	209
+565	重要	zon iau	adj.	important		233.11	430	765	6	161
+566	粥	tsoh	n.	rice porridge, congee		232.60	258	1979	2	4
+567	想到	sian tau	v.	to think of		231.68	304	1273	5	4
+568	排队	ba de	v.	to queue		231.68	272	1366	4	3
+569	不			(Mandarin word) — Shanghainese says 勿	mandarin	231.54	456	725	4	165
+570	料	liau	n.	material, ingredients		231.19	332	1194	4	47
+571	末	meh	adj.	last (末一个, 末班车)		230.84	475	689	4	240
+572	甚至	zen tsy	adv.	even (to the point of)		230.65	345	1063	6	67
+573	工资	kon tsy	n.	wages, salary		230.59	372	1000	9	3
+574	南瓜	noe ko	n.	pumpkin		230.04	278	2347	2	2
+575	老师	lau sy	n.	teacher		229.88	247	1641	3	22
+576	煸	pie	v.	to stir-fry briefly		229.50	229	2435	1	1
+577	命	min	n.	life (a person's)		229.46	410	816	6	123
+578	味精	vi tsin	n.	MSG	spoken-only	228.96	291	2403	3	0
+579	夜	ya	class.	night (两夜 = two nights)		228.70	397	915	6	65
+580	太	tha	adv.	too (much)		227.73	431	794	2	164
+581	台湾	de uae	n.	Taiwan	name	226.90	306	1140	2	62
+582	拆	tshah	v.	to pull down, to take apart		226.84	289	1257	4	59
+583	土	thu	n.	soil, earth		225.94	482	697	4	215
+584	存	zen	v.	to save, to deposit		225.82	381	940	4	97
+585	邪气	zia chi	adv.	extremely, awfully	written-only	225.30	534	636	0	318
+586	桥	jiau	n.	bridge	written-only	224.76	473	730	0	130
+587	产品	tshae phin	n.	product		223.74	296	1219	5	30
+588	受	zeu	v.	to receive; to suffer		223.38	477	705	5	200
+589	届	ka	class.	session, term (of an event)		222.49	290	1372	3	43
+590	由	yeu	prep.	by (who is responsible): 由我来		221.11	504	670	1	287
+591	相当	sian taon	adv.	quite, considerably		220.69	363	1106	4	79
+592	奶	na	n.	milk		220.47	373	1110	5	10
+593	船	zoe	n.	boat		220.05	341	1032	2	80
+594	虽然	soe zoe	conj.	although		219.83	407	972	5	119
+595	亲	tshin	v.	to give a kiss (to a child)		219.51	466	803	6	122
+596	肯	khen	v.	to be willing		219.22	385	972	7	43
+597	吵	tshau	adj.	noisy		219.00	274	2001	3	8
+598	觉得	koh teh	v.	to think, to reckon		217.91	341	1426	4	6
+599	兜	teu	v.	to stroll around, to wander about		216.82	317	1453	5	3
+600	便宜	bie nyi	adj.	cheap		216.28	254	2198	3	3
+601	紧	cin	adj.	tight		215.80	424	896	8	69
+602	读	doh	v.	to read aloud; to study		214.83	409	944	3	76
+603	阿婆	a bu	n.	old lady; grandma	spoken-only	214.65	247	2437	2	0
+604	喊	hae	v.	to shout; to call (someone)		213.94	384	1064	6	19
+605	一眼	ih ngae	adv.	a little, a bit		213.24	399	1022	6	45
+606	活	weh	adj.	alive		212.53	404	973	6	56
+607	成功	zen kon	v.	to succeed		212.40	531	686	1	258
+608	旁边	baon pie	n.	beside, next to		212.31	426	961	7	22
+609	记	ci	v.	to note down		212.11	463	812	4	137
+610	坐	zu	v.	to sit		211.99	424	1010	6	52
+611	铁	thih	n.	iron		209.65	361	1132	4	74
+612	段	doe	class.	section, stretch (一段路)		209.62	479	765	3	205
+613	毛病	mau bin	n.	fault, defect; ailment		209.43	357	1213	6	37
+614	介绍	ka zau	v.	to introduce		209.04	382	1155	6	15
+615	付	fu	v.	to pay		208.72	397	1018	6	36
+616	勿管	veh kuoe	conj.	no matter (what, who)		208.50	420	1021	7	15
+617	组织	tsu tseh	n.	organisation		208.46	446	887	4	122
+618	步	bu	class.	step, pace		208.08	401	974	3	122
+619	词	zy	n.	word, expression; lyrics	written-only	207.89	527	724	0	156
+620	铺	phu	v.	to make (a bed), to spread out		206.71	339	1314	4	24
+621	选	sie	v.	to choose		205.97	419	884	2	141
+622	哈	ha	interj.	ha!		205.49	520	735	2	192
+623	英国	in kueh	n.	Britain	written-only	205.16	528	737	0	159
+624	百分之	pah fen tsy	num.	per cent (百分之十 = ten per cent)		204.69	365	1282	5	7
+625	层	zen	class.	layer; floor, storey (三层楼)		204.49	412	907	3	125
+626	质量	tseh lian	n.	quality		204.43	383	1097	4	30
+627	连	lie	prep.	even (连…也, 连…侪)		204.33	489	836	3	165
+628	勿来三	veh le sae	adj.	no good, not up to it		204.15	404	1107	7	6
+629	金融	cin yon	n.	finance		203.98	320	1614	3	23
+630	外加	nga ka	conj.	on top of that, and also		203.89	443	968	4	121
+631	岁数	soe su	n.	age (in years)		203.60	450	950	9	3
+632	名字	min zy	n.	name		203.41	477	839	4	165
+633	条件	diau jie	n.	condition, terms		203.28	390	1233	4	46
+634	牛	nyeu	n.	cow, ox		203.28	323	1271	4	43
+635	煮	tsyu	v.	to boil (Mandarin-style)	mandarin-style	203.06	304	2064	3	4
+636	堂	daon	class.	hall; (a class period: 一堂课)		202.64	444	936	4	96
+637	桌	tsoh	class.	table (of guests: 二十桌)		202.51	290	2283	2	3
+638	反正	fae tsen	adv.	anyway		201.42	406	1015	7	2
+639	电梯	die thi	n.	lift, elevator		200.88	276	2330	3	1
+640	更加	ken ka	adv.	all the more		200.78	391	1062	5	90
+641	烤麸	khau fu	n.	braised wheat gluten (a Shanghai cold dish)	spoken-only	200.34	315	2429	2	0
+642	本身	pen sen	pron.	itself		199.85	413	1038	6	67
+643	被			(Mandarin word) — Shanghainese says 拨	mandarin,written-only	199.18	563	720	0	221
+644	斩	tsae	v.	to chop		198.00	302	1687	3	17
+645	断	doe	v.	to break (in two)		197.42	496	824	5	148
+646	村	tshen	n.	village		197.32	502	834	2	112
+647	研究	nyie cieu	v.	to study, to research		196.65	457	935	5	91
+648	斤	cin	class.	jin, half a kilo		196.37	356	1322	5	3
+649	能够	nen keu	v.	to be able to		196.21	455	976	8	31
+650	叫做	ciau tsu	v.	to be called		195.79	430	981	2	151
+651	歌	ku	n.	song		194.48	450	988	4	56
+652	随	zoe	v.	to be up to (随侬 = up to you)		194.48	417	1036	3	113
+653	此地	tshy di	pron.	here, this place	written-only	193.74	554	746	0	185
+654	价钿	ka die	n.	price		193.64	422	1066	7	7
+655	利息	li sih	n.	interest (on money)		191.47	313	2431	2	1
+656	歇	shih	class.	a moment (一歇)		191.05	410	1021	3	129
+657	吸	shih	v.	to breathe in, to suck		190.99	429	1071	5	77
+658	同学	don ghoh	n.	classmate		190.92	357	1964	3	8
+659	结棍	cih kuen	adj.	tough, formidable; hard-hitting		190.22	436	1090	7	32
+660	酱油	tsian yeu	n.	soy sauce		188.75	363	1521	4	2
+661	害	ghe	v.	to harm; to cause (害得 = so that, with a bad result)		188.65	460	995	5	77
+662	血	shiuih	n.	blood		188.65	472	922	7	55
+663	伤	saon	n.	injury		188.33	460	948	4	92
+664	阿姐	a tsia	n.	older sister		187.66	427	1218	6	2
+665	盐	yie	n.	salt		186.95	408	1374	4	14
+666	炸	tso	v.	to deep-fry		186.86	396	1190	2	55
+667	小青年	siau tshin nyie	n.	youngster		186.57	298	2170	3	1
+668	怕	pho	v.	to be afraid of		186.41	452	1118	7	24
+669	切	tshih	v.	to cut, to slice		186.31	402	1083	3	92
+670	农家乐	non ka loh	n.	farm-stay holiday	spoken-only	186.03	363	1537	4	0
+671	考虑	khau liu	v.	to consider		185.87	442	1200	6	24
+672	碰	ban	v.	to bump into, to meet by chance		185.71	469	1038	7	45
+673	景点	cin tie	n.	tourist sight		184.78	311	1828	2	23
+674	见	cie	v.	to meet, to see (a person)		184.14	463	1012	5	96
+675	苦	khu	adj.	bitter; hard (a hard life)		184.07	425	1187	5	27
+676	发展	faeh tsoe	v.	to develop		183.33	520	833	2	187
+677	了解	liau ka	v.	to understand, to find out about		183.14	363	1793	3	21
+678	富	fu	adj.	rich		181.96	493	941	6	92
+679	落	loh	v.	to fall (rain, snow); to get off (a bus)		181.86	533	863	3	167
+680	大学	da ghoh	n.	university		181.70	540	867	2	113
+681	深	sen	adj.	deep; dark (of a colour)		181.41	430	1130	3	99
+682	唱	tshaon	v.	to sing		181.19	420	1204	4	33
+683	北京	poh cin	n.	Beijing		181.09	481	971	3	91
+684	法国	faeh kueh	n.	France	written-only	180.68	566	816	0	139
+685	把			(Mandarin word) — Shanghainese says 拿	mandarin	180.49	361	1247	3	82
+686	公园	kon yoe	n.	park		180.23	442	999	1	75
+687	读书	doh syu	v.	to study, to go to school		179.72	431	1187	5	31
+688	一些	ih sih	pron.	some (Mandarin-style; Shanghainese 有眼)	mandarin	179.62	457	1070	3	112
+689	合同	gheh don	n.	contract		179.34	335	1985	2	10
+690	香	shian	adj.	fragrant, smells good		179.01	461	1078	6	43
+691	鸭	aeh	n.	duck		178.79	375	1783	3	8
+692	困	khuen	v.	to sleep		177.54	454	1086	8	33
+693	整	tsen	adj.	whole, entire		176.04	487	942	3	150
+694	服务	voh vu	n.	service		175.97	472	1065	4	63
+695	句	ciu	class.	sentence, line (一句闲话)		175.75	461	1107	6	43
+696	图	du	n.	picture, drawing		175.17	536	899	2	130
+697	年代	nyie de	n.	decade (the eighties…)	written-only	174.69	630	774	0	219
+698	更	ken	adv.	even more		174.40	464	1002	2	151
+699	通过	thon ku	prep.	through, by means of		173.76	612	792	1	222
+700	手机	seu ci	n.	mobile phone		173.19	442	1318	5	11
+701	过去	ku chi	v.	to go over (there)		171.94	518	1033	8	49
+702	杀	saeh	v.	to kill		171.58	601	828	1	166
+703	英语	in nyu	n.	English	written-only	171.42	607	811	0	219
+704	灵	lin	adj.	great, excellent; works well		171.07	510	1009	6	61
+705	牌	ba	n.	cards (the game); a sign		171.07	452	1206	3	72
+706	正好	tsen hau	adv.	just right; just then		170.47	449	1203	6	22
+707	交通	ciau thon	n.	traffic		169.95	475	1006	1	105
+708	颜色	ngae seh	n.	colour		169.60	360	1433	2	41
+709	松	son	adj.	loose		169.28	479	1049	4	73
+710	企业	chi nyih	n.	company, enterprise		168.67	394	1527	3	33
+711	货	hu	n.	goods		168.35	420	1259	3	50
+712	中心	tson sin	n.	centre		167.77	602	855	1	172
+713	阿哥	a ku	n.	older brother		167.75	459	1236	6	15
+714	治	zy	v.	to cure	written-only	167.61	639	808	0	196
+715	群	jiuin	class.	group, crowd, flock		167.17	536	931	3	129
+716	结束	cih soh	v.	to end, to finish		167.10	526	1004	5	107
+717	首	seu	class.	head; (counts songs: 一首歌)	written-only	166.53	641	805	0	203
+718	电脑	die nau	n.	computer		166.50	435	1555	3	27
+719	赔	be	v.	to pay compensation; to lose money		165.03	378	1959	2	13
+720	超过	tshau ku	v.	to exceed		164.77	464	1076	3	113
+721	尝	zaon	v.	to taste		164.48	450	1322	5	10
+722	搿搭	geh taeh	pron.	here		162.85	502	1126	8	7
+723	满	moe	adj.	full		162.43	523	1022	3	116
+724	水果	syu ku	n.	fruit		162.30	431	1463	4	8
+725	石	zah	n.	stone	written-only	162.17	623	858	0	131
+726	套	thau	class.	set, suit; (counts flats: 一套房子)		161.98	449	1230	5	50
+727	户	wu	class.	household; door		161.18	594	924	4	114
+728	占	tsoe	v.	to take up (time, space)	written-only	161.08	651	836	0	192
+729	亏	khue	v.	to lose (money)		160.13	438	1465	5	4
+730	值	zeh	v.	to be worth		160.03	540	1058	5	69
+731	运动	yuin don	n.	exercise, sport	written-only	160.00	640	865	0	141
+732	今年	cin nyie	n.	this year		159.58	401	1479	5	4
+733	搭配	taeh phe	v.	to combine, to match		159.58	376	1981	3	3
+734	最好	tsoe hau	adv.	ideally, had better		159.58	512	1086	9	4
+735	素菜	su tshe	n.	vegetable dish		159.58	364	2271	2	2
+736	要紧	iau cin	adj.	important; urgent		159.58	421	1690	4	4
+737	考	khau	v.	to sit an exam		159.49	544	1044	5	82
+738	抢	tshian	v.	to snatch, to grab		158.56	477	1213	4	49
+739	纺织厂	faon tseh tshan	n.	textile mill		158.50	321	2425	2	1
+740	勿错	veh tshu	adj.	not bad, pretty good		157.95	510	1172	7	1
+741	媳妇	sih vu	n.	wife (colloquial); daughter-in-law		157.95	404	1724	4	1
+742	取	tshiu	v.	to withdraw, to collect (money, a parcel)		157.76	574	929	2	158
+743	海带	he ta	n.	kelp	spoken-only	157.41	393	2430	2	0
+744	黄鱼	waon ng	n.	yellow croaker (fish)	spoken-only	157.41	366	2438	2	0
+745	夜到	ya tau	n.	in the evening, after dark		157.25	505	1206	6	17
+746	敢	koe	v.	to dare		156.16	463	1292	6	17
+747	装	tsaon	v.	to install; to pack		156.06	551	1038	4	103
+748	声	sen	class.	sound, voice; (counts calls: 叫三声)		155.42	580	967	2	98
+749	骨	kueh	n.	bone		155.29	472	1354	3	40
+750	搬	poe	v.	to move (house); to carry		154.97	542	1050	4	91
+751	离	li	prep.	away from (distance)		154.97	562	1004	5	102
+752	学堂	ghoh daon	n.	school		154.43	523	1124	3	58
+753	根据	ken ciu	prep.	on the basis of		153.95	597	935	2	170
+754	笔	pih	n.	pen		153.82	424	1511	3	28
+755	档	taon	class.	grade, level; (a programme: 一档节目)		153.28	487	1230	6	32
+756	感觉	koe koh	n.	feeling, sense		152.89	513	1248	5	16
+757	苏州	su tseu	n.	Suzhou		152.70	613	975	2	93
+758	修	sieu	v.	to repair		152.54	645	892	1	156
+759	材料	ze liau	n.	material(s)		152.19	415	1582	3	26
+760	之一	tsy ih	n.	one of (任务之一)		151.45	661	866	1	218
+761	电视	die zy	n.	television		150.62	551	1084	4	45
+762	圈	chioe	n.	ring, circle; a lap		150.39	497	1328	4	50
+763	到底	tau ti	adv.	after all; in the end		150.17	519	1185	7	13
+764	随便	zoe bie	adv.	as you like, whatever		150.17	512	1305	6	12
+765	方便	faon bie	adj.	convenient		150.01	487	1305	4	30
+766	有些	yeu si	pron.	some		148.92	432	1593	3	31
+767	这			(Mandarin word) — Shanghainese says 搿	mandarin	147.90	554	1105	4	72
+768	换	woe	v.	to change, to swap		147.74	568	1086	3	91
+769	零	lin	num.	zero		147.13	544	1225	5	39
+770	呒	m	v.	not have (in 呒没, 呒啥)	written-only	146.93	700	858	0	198
+771	侬好	non hau	phrase	hello		146.91	559	1108	8	6
+772	件	jie	class.	item, piece (of clothing, of business)		146.65	594	1076	5	68
+773	上头	zaon deu	n.	above, on top		146.59	535	1190	5	40
+774	困觉	khuen kau	v.	to go to bed, to sleep		146.36	481	1414	5	4
+775	硬	ngan	adj.	hard, stiff		146.04	490	1284	5	38
+776	谈	dae	v.	to talk over, to discuss		146.04	522	1228	4	46
+777	票	phiau	n.	ticket		145.88	435	1401	2	48
+778	后首来	gheu seu le	adv.	afterwards, later on	written-only	145.85	710	857	0	218
+779	夫妻	fu tshi	n.	married couple		145.82	407	1695	4	5
+780	慢慢	mae mae	adv.	slowly, take your time		145.72	540	1164	3	92
+781	营养	yin yan	n.	nutrition		145.27	445	1707	4	4
+782	爸爸	pa pa	n.	dad (Mandarin-style; Shanghainese 阿爸)	mandarin	145.11	409	1763	2	22
+783	烦	vae	adj.	fed up, annoyed		144.73	550	1255	7	3
+784	国际	koh tsi	adj.	international		144.53	648	947	2	129
+785	牛奶	nyeu na	n.	cow's milk		144.19	433	1546	4	2
+786	不过	pih ku	conj.	but (Mandarin-style; Shanghainese 勿过)	mandarin	143.70	548	1143	5	53
+787	破	phu	adj.	torn, broken		143.61	600	1016	2	118
+788	认	nyin	v.	to recognise		143.61	592	1019	2	135
+789	至少	tsy sau	adv.	at least		143.48	458	1412	5	21
+790	越来越	yuih le yuih	adv.	more and more		143.32	449	1565	2	39
+791	亲家	tshin ka	n.	one's child's parents-in-law	spoken-only	143.10	413	2417	3	0
+792	辛苦	sin khu	adj.	hard-working, tiring	spoken-only	143.10	470	1506	5	0
+793	编	pie	v.	to make up (a story, an excuse)		142.13	552	1102	2	102
+794	管理	kuoe li	n.	management		141.75	511	1173	2	103
+795	闻	ven	v.	to smell (something)		141.59	575	1078	2	94
+796	讨	thau	v.	to ask for (money back)		141.14	411	1599	2	38
+797	南京	noe cin	n.	Nanjing		141.11	549	1093	1	73
+798	左	tsu	n.	left		140.56	629	1007	1	139
+799	市场	zy zan	n.	market		140.44	534	1199	4	45
+800	亮	lian	adj.	bright		140.22	439	1745	3	17
+801	微信	vi sin	n.	WeChat		140.22	359	1986	2	6
+802	男人	noe nyin	n.	man		140.22	435	1572	4	14
+803	缺	chiuih	v.	to be short of		140.06	487	1357	4	36
+804	游	yeu	v.	to swim (a distance)		139.80	594	1038	2	118
+805	从来	zon le	adv.	ever, all along (with a negative: never)		139.13	550	1197	6	17
+806	比如	pi zyu	conj.	for instance		139.13	474	1801	3	15
+807	病	bin	n.	illness		138.87	560	1130	2	80
+808	语言	nyu yie	n.	language	written-only	138.23	679	954	0	99
+809	赢	yin	v.	to win		137.88	469	1672	2	28
+810	演	ie	v.	to perform, to act	written-only	137.68	630	998	0	122
+811	使用	sy yon	v.	to use (formal)	written-only	137.14	713	920	0	166
+812	顶顶	tin tin	adv.	the very most	written-only	137.14	738	888	0	206
+813	乱	loe	adj.	messy, in a muddle		137.08	623	1045	2	123
+814	停	din	v.	to stop; to park		137.08	626	1059	2	110
+815	其实	ji zeh	adv.	in fact, actually		136.95	499	1350	5	14
+816	进来	tsin le	v.	to come in		136.95	566	1305	6	14
+817	慢	mae	adj.	slow		136.79	528	1352	4	30
+818	酸	soe	adj.	sour; aching		136.79	468	1559	3	16
+819	列	lih	v.	to list	written-only	136.59	728	922	0	167
+820	塞	seh	v.	to stuff, to cram		136.53	613	1062	2	102
+821	学问	ghoh ven	n.	learning, know-how		136.41	518	1383	4	9
+822	经过	cin ku	v.	to pass through; after		135.92	525	1270	3	74
+823	店	tie	n.	shop		135.76	614	1117	4	58
+824	有名	yeu min	adj.	famous		135.67	702	944	1	184
+825	花头	ho deu	n.	tricks, fancy ideas		135.32	461	1619	4	11
+826	逃	dau	v.	to run away, to escape		135.22	596	1156	3	82
+827	飞	fi	v.	to fly		135.06	599	1135	3	66
+828	咸	ghae	adj.	salty		134.29	595	1176	4	41
+829	回去	we chi	v.	to go back		134.23	600	1196	7	9
+830	客户	khah wu	n.	client, customer		134.23	457	1780	3	6
+831	老百姓	lau pah sin	n.	ordinary people		133.75	559	1213	4	75
+832	正宗	tsen tson	adj.	authentic		133.69	496	1641	4	9
+833	短	toe	adj.	short (in length)		133.59	604	1107	4	76
+834	端	toe	v.	to carry (with both hands)		133.59	612	1121	3	83
+835	公里	kon li	class.	kilometre	written-only	133.33	733	925	0	155
+836	青菜	tshin tshe	n.	green vegetables; bok choy		133.14	543	1426	5	3
+837	黑	heh	adj.	black; dark		132.72	639	1044	2	113
+838	搿样	geh yan	adv.	in this way, so		132.60	447	1994	3	7
+839	求	jieu	v.	to beg, to ask for		132.50	584	1170	3	83
+840	照顾	tsau ku	v.	to look after		132.05	500	1462	5	6
+841	支	tsy	class.	to support; (counts pens, songs)		132.02	690	991	2	138
+842	同时	don zy	adv.	at the same time		131.86	719	948	1	170
+843	踏	daeh	v.	to step on; to pedal		131.73	506	1577	2	19
+844	高兴	kau shin	adj.	glad, pleased		131.51	424	2072	3	4
+845	敲	khau	v.	to knock (on a door)		131.35	460	1767	2	21
+846	豆	deu	n.	bean		131.35	538	1477	4	15
+847	隔	kah	v.	to be separated by (隔仔门 = through the door)		131.19	569	1331	4	44
+848	菠萝	pu lu	n.	pineapple		130.96	410	2236	2	3
+849	份	ven	class.	portion, copy (一份报纸)		130.16	614	1154	2	105
+850	熟	zoh	adj.	cooked, done; familiar		130.10	626	1126	6	39
+851	当地	taon di	n.	local; the locality		130.00	627	1071	2	119
+852	各种	koh tson	det.	all kinds of		129.94	599	1237	4	69
+853	吗			(Mandarin word) — Shanghainese says 伐	mandarin	129.88	534	1499	5	2
+854	毕竟	pih cin	adv.	after all		129.88	516	1497	5	2
+855	适宜	seh nyi	adj.	suitable, agreeable		129.33	551	1348	6	1
+856	两样	lian yan	adj.	not the same, different		129.17	574	1321	5	24
+857	刀	tau	n.	knife		129.17	540	1523	4	19
+858	劲	cin	n.	energy; fun (有劲)		129.17	524	1523	4	20
+859	晚	uae	adj.	late (in the day)		128.85	644	1154	5	64
+860	信托	sin thoh	n.	trust (a financial product)	spoken-only	128.79	397	2442	2	0
+861	和睦	wu moh	adj.	harmonious	spoken-only	128.79	426	2438	2	0
+862	糖醋	daon tshu	adj.	sweet and sour	spoken-only	128.79	422	2439	2	0
+863	医院	i yoe	n.	hospital		128.53	609	1177	3	44
+864	浦东	phu ton	n.	Pudong		128.53	598	1201	2	55
+865	系统	yi thon	n.	system	written-only	127.89	739	967	0	124
+866	传统	zoe thon	n.	tradition		127.66	643	1041	1	135
+867	以前	i zie	n.	before, in the past		127.54	430	1817	2	22
+868	选择	sie zeh	n.	a choice, an option		127.38	493	1571	2	40
+869	签	tshie	v.	to sign (one's name)		127.22	458	1452	1	58
+870	顿	ten	class.	to pause; (counts meals: 一顿饭)		127.06	622	1200	3	71
+871	逼	pih	v.	to force		126.99	437	1851	2	21
+872	本来	pen le	adv.	originally, at first		126.83	548	1350	4	45
+873	请	tshin	v.	to invite; please		126.67	627	1173	5	58
+874	自由	zy yeu	adj.	free (to do as one likes)		126.58	612	1144	1	69
+875	计划	ci waeh	n.	plan		125.42	550	1317	2	64
+876	电话	die gho	n.	telephone; phone call		125.36	571	1407	5	11
+877	输	syu	v.	to lose (a game, a bet)		125.04	541	1341	3	52
+878	健康	jie khaon	adj.	healthy		124.82	637	1241	6	17
+879	哪	na	pron.	which (哪一只)		124.82	617	1249	7	15
+880	夜饭	ya vae	n.	supper, dinner		124.27	473	1690	3	6
+881	尊重	tsen zon	v.	to respect		124.27	582	1320	5	17
+882	淡	dae	adj.	bland, not salty enough		124.27	523	1565	4	16
+883	车站	tsho zae	n.	station	written-only	124.08	732	1009	0	79
+884	点钟	tie tson	n.	o'clock		123.02	470	1589	3	22
+885	压	aeh	v.	to press down		122.93	694	1077	3	101
+886	巧	chiau	adj.	lucky, a coincidence		122.48	500	1573	3	37
+887	离开	li khe	v.	to leave		122.32	508	1427	2	54
+888	拦	lae	v.	to stop, to flag down (a taxi)		122.10	530	1897	3	14
+889	骂	mo	v.	to scold, to tell off		122.10	523	1834	3	13
+890	的			(Mandarin word) — Shanghainese says 个	mandarin,written-only	121.36	753	1009	0	121
+891	腰	iau	n.	waist; lower back		121.01	552	1635	4	12
+892	交流	ciau lieu	v.	to communicate, to exchange ideas		120.85	462	1649	2	30
+893	子女	tsy nyu	n.	sons and daughters		120.46	473	1929	3	11
+894	平常	bin zan	adv.	usually, normally		120.46	633	1296	6	10
+895	愿意	nyoe i	v.	to be willing to, to want to		120.46	402	2070	1	9
+896	饱	pau	adj.	full (after eating)		119.92	555	1531	4	8
+897	李	li	n.	Li (a surname)		119.66	688	1103	3	90
+898	客	khah	class.	guest; customer; a portion (一客饭)		119.50	718	1064	2	110
+899	用场	yon zan	n.	use, purpose		119.38	556	1928	3	9
+900	马上	mo zaon	adv.	straight away		119.38	643	1302	6	7
+901	单	tae	adv.	only, just		118.96	736	1046	2	110
+902	国外	kueh nga	n.	abroad		118.83	616	1417	5	7
+903	房间	vaon kae	n.	room		118.83	513	1963	3	5
+904	勿得了	veh teh liau	adj.	terrible; tremendous		118.29	607	1337	6	7
+905	老人	lau nyin	n.	elderly person		118.29	468	2015	3	7
+906	吃力	chih lih	adj.	tired, worn out		117.74	517	2047	3	4
+907	结婚	cih huen	v.	to get married		117.58	474	1654	3	26
+908	心里向	sin li shian	n.	deep down, at heart		117.20	490	2045	3	5
+909	附近	vu jin	n.	nearby		116.78	673	1112	1	112
+910	之前	tsy zie	n.	before (a time)		116.40	665	1168	2	120
+911	宾馆	pin kuoe	n.	hotel		116.11	487	2323	2	2
+912	房产	vaon tshae	n.	property, real estate		116.11	493	2343	2	2
+913	老酒	lau tsieu	n.	yellow rice wine		116.11	483	2127	3	3
+914	胃口	we kheu	n.	appetite		116.11	535	1680	4	3
+915	聚会	ziu we	n.	get-together, party		115.57	414	2428	1	2
+916	腌	ie	v.	to salt, to pickle		115.57	425	2427	1	2
+917	豆腐	deu vu	n.	tofu		115.57	451	2333	2	2
+918	才	ze	adv.	only then, not until		115.53	753	1034	1	137
+919	基金	ci cin	n.	fund		115.41	509	1790	2	20
+920	商量	saon lian	v.	to discuss, to talk (something) over		115.02	476	2271	3	1
+921	除脱	zyu theh	prep.	except, apart from		114.92	707	1151	4	89
+922	容易	yon yih	adj.	easy		114.86	593	1444	5	26
+923	帮忙	paon maon	v.	to help (out)		114.86	508	1623	3	25
+924	说话	seh gho	v.	to speak (Mandarin; Shanghainese 讲闲话)	mandarin	114.86	511	1813	2	19
+925	图章	du tsaon	n.	seal, name stamp	spoken-only	114.48	414	2447	1	0
+926	放心	faon sin	v.	to rest easy, to stop worrying	spoken-only	114.48	635	1359	6	0
+927	栗子	lih tsy	n.	chestnut (the nut)	spoken-only	114.48	432	2438	2	0
+928	梅干菜	me koe tshe	n.	dried preserved mustard greens	spoken-only	114.48	452	2432	2	0
+929	荤菜	huen tshe	n.	meat or fish dish	spoken-only	114.48	512	2413	3	0
+930	讲起	kaon chi	v.	to talk about, to bring up	spoken-only	114.48	596	1508	5	0
+931	最后	tsoe gheu	adv.	in the end, finally		114.00	703	1159	5	64
+932	课	khu	n.	class, lesson		113.77	608	1451	4	20
+933	英文	in ven	n.	English (the written language)	written-only	113.74	805	998	0	169
+934	公共	kon gon	adj.	public, communal		113.51	685	1186	2	64
+935	同意	don i	v.	to agree		112.68	590	1515	4	21
+936	庙	miau	n.	temple	written-only	112.65	739	1113	0	77
+937	亿	i	num.	hundred million		112.20	546	1358	1	59
+938	为止	we tsy	adv.	up to, until (a point)		112.14	624	1391	5	21
+939	忙	maon	adj.	busy		112.14	523	1774	3	18
+940	理解	li cia	v.	to understand (someone's position)		112.14	509	1775	3	19
+941	南面	noe mie	n.	the south side, to the south	written-only	111.56	816	1009	0	156
+942	目前	moh zie	adv.	at present		111.44	666	1302	5	40
+943	右	yeu	n.	right (side)		111.18	766	1079	1	119
+944	登	ten	v.	to publish (in a paper)		111.18	780	1072	1	119
+945	盘	boe	n.	plate		110.89	590	1426	3	38
+946	发觉	faeh koh	v.	to discover, to realise		110.51	620	1416	5	17
+947	抓	tsa	v.	to catch, to grab		109.96	605	1435	5	15
+948	吴语	wu nyu	n.	the Wu language	written-only	109.93	738	1132	0	80
+949	借	tsia	v.	to borrow; to lend		109.64	677	1255	4	58
+950	便当	bie taon	adj.	easy, convenient		109.42	630	1416	5	15
+951	最近	tsoe jin	adv.	recently		109.42	536	1806	3	17
+952	当然	taon zoe	adv.	of course		108.88	646	1329	5	15
+953	移	yi	v.	to move (something)		108.78	677	1232	2	86
+954	响	shian	adj.	loud		108.71	577	1520	3	35
+955	进入	tsin zeh	v.	to go into, to enter (a season, a stage)		108.62	753	1121	2	120
+956	建筑	cie tsoh	n.	building, architecture	written-only	108.30	817	1041	0	124
+957	关心	kuae sin	v.	to care about		107.79	601	1862	3	14
+958	成本	zen pen	n.	cost		107.79	629	1463	4	12
+959	猪肉	tsy nyoh	n.	pork		107.79	555	1890	3	6
+960	留	lieu	v.	to leave (behind); to stay		107.53	674	1160	1	118
+961	减	kae	v.	to cut down, to reduce		106.92	608	1463	2	52
+962	庄	tsaon	n.	village (in names: 周庄)		106.92	619	1376	3	43
+963	嘴巴	tsyu po	n.	mouth		106.70	590	1648	4	10
+964	疫情	yuih zin	n.	the epidemic		106.70	670	1343	6	9
+965	替	thi	prep.	for, on behalf of; to stand in for	written-only	106.66	822	1053	0	125
+966	洋山芋	yan sae yu	n.	potato		106.15	518	2340	2	2
+967	消费	siau fi	v.	to spend, to consume		106.15	569	1899	3	10
+968	错	tshu	adj.	wrong		105.99	648	1395	4	30
+969	争	tsen	v.	to argue over, to compete for		105.90	769	1121	2	121
+970	孙子	sen tsy	n.	grandson		105.61	528	2036	2	9
+971	摊	thae	n.	stall		105.07	562	1930	3	6
+972	散	sae	v.	to break up, to disperse		104.97	736	1199	3	86
+973	税	soe	n.	tax		104.91	622	1644	3	25
+974	麻烦	mo vae	v.	to trouble (someone); a nuisance		104.52	609	1592	4	6
+975	尤其	yeu ji	adv.	especially		104.36	600	1444	4	33
+976	直接	zeh tsih	adv.	directly		104.26	773	1126	2	113
+977	所谓	su we	adj.	so-called		104.20	685	1341	4	51
+978	互相	wu sian	adv.	each other		103.82	682	1330	5	27
+979	里头	li deu	n.	inside, in there		103.27	613	1625	3	28
+980	充	tshon	v.	to charge (a phone, a card)		102.95	686	1282	3	63
+981	一记头	ih ci deu	adv.	in one go, all at once		102.89	553	2104	3	5
+982	认得	nyin teh	v.	to know (a person), to recognise		102.89	604	1699	4	4
+983	按	oe	v.	to press (a button)		102.79	716	1238	2	92
+984	凑	tsheu	v.	to pool together		102.34	484	2248	2	4
+985	样样	yan yan	pron.	everything, every kind		102.34	650	1496	5	4
+986	账	tsan	n.	the bill; accounts		102.18	621	1534	4	20
+987	上班	zaon pae	v.	to go to work		101.80	622	1664	4	3
+988	同事	don zy	n.	colleague		101.80	645	1495	5	3
+989	密	mih	adj.	dense, close together		101.38	792	1141	1	97
+990	陈	zen	n.	Chen (a surname)		101.38	776	1183	1	73
+991	宝贝	pau pe	n.	darling; treasure		101.26	490	2199	3	2
+992	浸	tsin	v.	to soak		101.26	547	2222	3	2
+993	软	nyoe	adj.	soft		101.16	733	1272	3	50
+994	发现	faeh yie	v.	to discover, to find out		100.84	804	1114	1	99
+995	公斤	kon cin	n.	kilogram		100.71	484	2430	2	1
+996	吃素	chih su	v.	to eat no meat		100.71	536	2419	2	1
+997	红烧	ghon sau	v.	to braise in soy sauce		100.71	571	2315	3	1
+998	动物	don veh	n.	animal		100.61	705	1321	2	49
+999	游戏	yeu shi	n.	game		100.61	641	1427	1	33
+1000	打扫	tan sau	v.	to clean, to sweep	spoken-only	100.17	443	2439	2	0
+1001	清淡	tshin dae	adj.	light, not greasy	spoken-only	100.17	585	2416	3	0
+1002	米线	mi sie	n.	rice noodles	spoken-only	100.17	455	2448	1	0
+1003	鸭子	aeh tsy	n.	a duck	spoken-only	100.17	494	2438	2	0
+1004	封	fon	class.	to seal; (counts letters: 一封信)	written-only	100.13	845	1110	0	106
+1005	灭	mih	v.	to put out (a fire)	written-only	100.13	857	1086	0	126
+1006	任何	zen wu	det.	any		100.07	705	1294	2	79
+1007	注意	tsyu i	v.	to pay attention, to watch out		100.01	660	1531	4	23
+1008	瓜	ko	n.	melon		98.92	513	1868	1	20
+1009	齐	zi	adj.	all present; neat		98.44	713	1307	2	56
+1010	龙	lon	n.	dragon		98.12	817	1127	1	102
+1011	根本	ken pen	adv.	(not) at all		97.83	664	1530	4	21
+1012	准备	tsen be	v.	to prepare, to get ready		97.67	713	1401	4	39
+1013	享受	shian zeu	v.	to enjoy		96.74	680	1427	5	9
+1014	尖	tsie	adj.	pointed, sharp		96.04	563	1698	1	28
+1015	北面	poh mie	n.	the north side, to the north	written-only	95.78	881	1094	0	127
+1016	渡	du	v.	to cross (water)	written-only	95.78	823	1173	0	82
+1017	凭	bin	prep.	on the strength of (凭票入场)		95.65	639	1838	3	17
+1018	外地	nga di	n.	another part of the country		95.65	592	1801	3	13
+1019	轮	len	v.	to take turns		95.33	624	1464	2	47
+1020	佬	lau	n.	(suffix) bloke, guy — names a type of person		95.11	572	1826	3	15
+1021	夹	kaeh	v.	to pick up (with chopsticks)		95.11	627	1814	3	16
+1022	掼	guae	v.	to throw, to fling		95.11	558	1814	3	15
+1023	并且	bin tshia	conj.	and also		95.01	750	1241	1	88
+1024	首先	seu sie	adv.	first of all		94.57	715	1448	5	15
+1025	地铁	di thih	n.	the metro, the underground		94.47	735	1311	1	50
+1026	旧	jieu	adj.	old, worn (of things)		94.47	801	1220	2	90
+1027	希望	shi maon	v.	to hope		94.40	665	1532	3	37
+1028	挨末	a meh	adv.	at last, in the end	written-only	94.15	906	1089	0	143
+1029	支持	tsy zy	v.	to support	written-only	94.15	860	1138	0	104
+1030	服装	voh tsaon	n.	clothing		94.02	505	2121	1	6
+1031	绝对	zih te	adv.	absolutely		94.02	722	1414	5	15
+1032	两家头	lian ka deu	n.	the two of them, a pair		93.48	562	1892	3	11
+1033	酒	tsieu	n.	alcohol, wine		93.16	723	1394	3	32
+1034	太阳	tha yan	n.	the sun		93.00	668	1408	1	45
+1035	领导	lin dau	n.	boss, leader		93.00	769	1290	3	76
+1036	经理	cin li	n.	manager		92.93	563	1977	2	10
+1037	稍许	sau shiu	adv.	slightly, a little		92.39	610	1974	2	11
+1038	圆	yoe	adj.	round		91.91	717	1345	2	60
+1039	标准	piau tsen	n.	standard		91.75	740	1317	1	66
+1040	平方	bin faon	class.	square metre	written-only	90.88	913	1117	0	125
+1041	滑	waeh	adj.	slippery		90.82	750	1334	3	30
+1042	吧	ba	part.	let's; I suppose (下趟吧)		90.76	643	1918	3	7
+1043	脑子	nau tsy	n.	brain, head (脑子里 = in one's head)		90.76	631	1996	3	6
+1044	姓	sin	v.	to be surnamed		90.27	668	1461	1	39
+1045	架	ka	n.	stand, rack		90.27	670	1405	1	58
+1046	亲眷	tshin cioe	n.	relatives, kin		90.21	650	1938	3	7
+1047	录音	loh in	n.	recording		90.21	592	2117	2	4
+1048	讲闲话	kaon ghae gho	v.	to talk, to chat		90.21	691	1579	5	7
+1049	吊	tiau	v.	to hang up (from above)		89.67	672	1663	4	7
+1050	肚皮	du bi	n.	belly, tummy		89.67	692	1626	4	5
+1051	葱	tshon	n.	spring onion		89.67	605	2097	2	7
+1052	鞋子	gha tsy	n.	shoes		89.67	648	1675	4	5
+1053	老年人	lau nyie nyin	n.	elderly people		89.12	524	2267	1	4
+1054	蜡	laeh	n.	wax		89.12	612	2349	2	2
+1055	蟹	ha	n.	crab		89.12	606	2142	2	5
+1056	负担	veu tae	n.	burden		89.12	665	1681	4	6
+1057	面馆	mie kuoe	n.	noodle shop		89.12	513	2348	1	3
+1058	故咾	ku lau	conj.	therefore, so	written-only	88.70	927	1135	0	119
+1059	忘记	maon ci	v.	to forget		88.58	638	1715	4	4
+1060	轻松	chin son	adj.	relaxed, easy		88.58	571	2229	2	3
+1061	桃	dau	n.	peach		88.42	535	1852	1	20
+1062	举	ciu	v.	to raise, to hold up		88.32	861	1196	1	98
+1063	药	yah	n.	medicine		88.10	752	1396	2	48
+1064	捏	nyaeh	v.	to pinch; to knead		88.04	649	2065	3	4
+1065	昆明	khuen min	n.	Kunming (city)	name	88.04	599	2131	3	4
+1066	鸡汤	ci thaon	n.	chicken soup		88.04	569	2424	2	1
+1067	时代	zy de	n.	the times, an era		87.78	851	1201	1	98
+1068	碗	uoe	n.	bowl		87.49	706	1648	4	3
+1069	红茶	ghon zo	n.	black tea		87.49	554	2276	2	3
+1070	家务	ka vu	n.	housework		86.95	533	2347	2	2
+1071	小心	siau sin	adj.	careful		86.95	625	2261	3	2
+1072	懒	lae	adj.	lazy		86.95	696	1707	4	2
+1073	蒜	soe	n.	garlic		86.95	582	2421	2	1
+1074	闹	nau	adj.	noisy, lively		86.79	684	1728	3	26
+1075	官方	kuoe faon	adj.	official	written-only	86.53	918	1166	0	104
+1076	难道	nae dau	adv.	surely not; could it be that		86.40	541	2430	2	1
+1077	方式	faon seh	n.	way, method		86.30	785	1291	1	89
+1078	钟	tson	n.	clock		86.30	837	1276	2	63
+1079	乱七八糟	loe tshih paeh tsau	adj.	in a mess	spoken-only	85.86	555	2431	3	0
+1080	冬瓜	ton ko	n.	winter melon	spoken-only	85.86	617	2417	3	0
+1081	功课	kon khu	n.	homework	spoken-only	85.86	691	1754	4	0
+1082	叼	tiau	adj.	picky (about food)	spoken-only	85.86	543	2439	2	0
+1083	客气	khah chi	adj.	polite; standing on ceremony	spoken-only	85.86	663	1765	4	0
+1084	排骨	ba kueh	n.	spare ribs	spoken-only	85.86	573	2435	2	0
+1085	烧菜	sau tshe	v.	to cook	spoken-only	85.86	734	1707	4	0
+1086	蹄髈	di phaon	n.	pork knuckle	spoken-only	85.86	621	2436	2	0
+1087	鲳鳊鱼	tshaon pie ng	n.	pomfret (the fish)	spoken-only	85.86	658	2422	3	0
+1088	吹	tshyu	v.	to blow		85.54	607	1611	1	44
+1089	德国	teh kueh	n.	Germany	written-only	85.44	921	1183	0	84
+1090	拍	phah	v.	to clap; to take (a photo)		84.29	782	1402	2	51
+1091	戏	shi	n.	a play, an opera		83.58	735	1435	1	37
+1092	一方面	ih faon mie	conj.	on the one hand		83.52	768	1517	4	15
+1093	机会	ci we	n.	chance, opportunity		83.36	811	1394	4	40
+1094	街	ka	n.	street	written-only	83.26	906	1216	0	79
+1095	围	we	v.	to surround		83.04	866	1280	2	78
+1096	马路	mo lu	n.	road, street		82.98	649	1868	2	15
+1097	控制	khon tsy	v.	to control	written-only	82.72	960	1152	0	119
+1098	急	cih	adj.	anxious, in a hurry		82.66	737	1424	2	49
+1099	薄	boh	adj.	thin (of things)		82.43	653	1880	2	13
+1100	味	vi	n.	taste, flavour		82.27	736	1516	3	27
+1101	原因	nyoe in	n.	reason, cause		81.95	856	1304	2	83
+1102	卫生	we sen	n.	hygiene		81.89	753	1572	4	12
+1103	床	zaon	n.	bed		81.89	629	1884	2	17
+1104	聚	ziu	v.	to get together		81.57	828	1368	3	58
+1105	变化	pie ho	n.	change		81.41	848	1311	2	74
+1106	冻	ton	v.	to freeze		81.34	648	1937	2	8
+1107	姜	cian	n.	ginger		81.34	687	1896	2	10
+1108	牙齿	nga tshy	n.	tooth, teeth		81.34	740	1586	4	6
+1109	笑	siau	v.	to laugh, to smile		81.34	611	1889	2	15
+1110	完	woe	v.	to finish, to run out	written-only	81.09	974	1164	0	121
+1111	首都	seu tu	n.	capital (city)	written-only	81.09	965	1169	0	118
+1112	缩	soh	v.	to shrink		81.02	776	1437	2	57
+1113	插	tshaeh	v.	to insert, to plug in		80.80	713	1795	3	12
+1114	经验	cin nyie	n.	experience		80.80	674	1808	3	17
+1115	浜	pan	n.	creek		80.70	850	1320	1	48
+1116	阴	in	adj.	overcast, cloudy		80.70	856	1315	1	54
+1117	比赛	pi se	n.	competition, match	written-only	80.54	788	1396	0	45
+1118	盖	ke	n.	lid		80.32	799	1369	1	73
+1119	损失	sen seh	n.	loss		80.26	671	1840	3	15
+1120	胖	phaon	adj.	fat, chubby		80.26	760	1604	4	2
+1121	免	mie	v.	to be spared, to do without		79.93	768	1506	2	40
+1122	刚	kaon	adv.	only just		79.93	760	1503	2	39
+1123	炖	ten	v.	to stew		79.71	598	2201	1	5
+1124	尽管	zin kuoe	adv.	feel free to, by all means		79.55	746	1540	3	29
+1125	抵	ti	v.	to be worth (抵得过)		79.55	674	1648	2	30
+1126	以上	i zaon	n.	over, above		79.01	619	1685	1	38
+1127	反对	fae te	v.	to object to, to oppose	written-only	78.37	967	1215	0	98
+1128	泥	nyi	n.	mud		77.92	780	1582	3	22
+1129	增加	tsen ka	v.	to increase		77.76	841	1388	3	49
+1130	犯	vae	v.	to commit (an offence); to break (a rule)		77.60	834	1358	2	48
+1131	吐	thu	v.	to throw up; to spit		77.53	608	2028	2	9
+1132	关于	kuae yu	prep.	about, concerning		77.37	765	1617	3	31
+1133	羊	yan	n.	sheep, goat		77.37	785	1579	3	17
+1134	统一	thon ih	adv.	all together, uniformly		77.21	683	1556	1	49
+1135	浇	ciau	v.	to water (plants)		76.99	647	2031	2	8
+1136	烤	khau	v.	to roast, to bake		76.99	689	2031	2	9
+1137	酱	tsian	n.	thick sauce, paste		76.99	651	2034	2	6
+1138	同样	don yan	adj.	the same (way)		76.83	766	1586	3	32
+1139	电影	die in	n.	film	written-only	76.73	918	1303	0	49
+1140	墨	meh	n.	ink		76.67	811	1493	2	39
+1141	免费	mie fi	adj.	free (of charge)		76.29	715	1730	2	18
+1142	画	gho	v.	to draw, to paint		75.80	894	1309	1	58
+1143	习惯	zih kuae	n.	habit; to be used to		75.74	757	1600	3	28
+1144	贵	kue	adj.	expensive		75.74	859	1479	4	29
+1145	西面	si mie	n.	the west side, to the west	written-only	75.64	1005	1195	0	123
+1146	精神	tsin zen	n.	energy, spirits		75.58	805	1513	2	44
+1147	筒	don	n.	tube		75.36	674	2145	2	4
+1148	后来	gheu le	adv.	later, afterwards		75.26	920	1292	1	92
+1149	根	ken	class.	root; (counts sticks: 一根香烟)		75.26	899	1309	1	78
+1150	罪	zoe	n.	suffering, a hard time (吃罪)		75.26	890	1305	1	62
+1151	港	kaon	n.	harbour	written-only	75.10	960	1266	0	75
+1152	心里	sin li	n.	in one's heart, inwardly		74.81	701	2045	3	4
+1153	双	saon	class.	pair	written-only	74.56	1003	1222	0	99
+1154	麦	mah	n.	wheat	written-only	74.56	914	1327	0	56
+1155	礼拜天	li pa thie	n.	Sunday		74.27	655	2174	2	3
+1156	聪明	tshon min	adj.	clever		74.27	631	2205	2	5
+1157	划	waeh	v.	to mark, to draw (a line)	written-only	74.01	1001	1245	0	100
+1158	一夜	ih ya	n.	all night		73.73	711	2061	3	4
+1159	洒	sa	v.	to spill, to sprinkle		73.73	654	2239	2	3
+1160	潽	phu	v.	to boil over		73.73	635	2270	2	3
+1161	讨厌	thau ie	v.	to dislike		73.73	653	2231	2	4
+1162	鸽	keh	n.	pigeon		73.73	611	2265	2	3
+1163	变成	pie zen	v.	to turn into		73.63	925	1300	1	89
+1164	救	cieu	v.	to save, to rescue		73.24	902	1374	2	59
+1165	下班	gho pae	v.	to finish work		73.18	822	1565	5	2
+1166	胆	tae	n.	nerve, courage		73.18	769	1760	4	3
+1167	起码	chi mo	adv.	at the very least		73.18	705	2186	3	3
+1168	旗	ji	n.	flag	written-only	72.92	944	1297	0	54
+1169	扔	zen	v.	to throw (Mandarin-style)	mandarin-style	72.64	614	2356	2	2
+1170	随时	zoe zy	adv.	at any time		72.64	641	2358	2	2
+1171	另	lin	adj.	another (另一个)		72.16	902	1372	2	68
+1172	故事	ku zy	n.	story		72.16	820	1422	1	57
+1173	盛	zen	v.	to ladle out, to serve (rice, soup)		72.16	901	1388	2	67
+1174	小菜	siau tshe	n.	dishes (to go with rice)		72.09	764	2266	3	1
+1175	房价	vaon ka	n.	house prices		72.09	623	2432	2	1
+1176	烫	thaon	adj.	scalding hot		72.09	665	2428	2	1
+1177	兄弟姐妹	shion di tsia me	n.	brothers and sisters	spoken-only	71.55	623	2440	2	0
+1178	养老院	yan lau yoe	n.	old people's home	spoken-only	71.55	732	2421	3	0
+1179	哟	yau	interj.	oh! (surprise, pain)	spoken-only	71.55	708	2420	3	0
+1180	啃	khen	v.	to gnaw	spoken-only	71.55	734	2424	3	0
+1181	外婆	nga bu	n.	grandmother (mother's mother)	spoken-only	71.55	688	2439	2	0
+1182	大家庭	du cia din	n.	extended family	spoken-only	71.55	714	2439	2	0
+1183	阿姨	a yi	n.	auntie (any woman of one's parents' age)	spoken-only	71.55	841	1545	5	0
+1184	鳝	zoe	n.	eel	spoken-only	71.55	599	2448	1	0
+1185	嫩	nen	adj.	tender		71.39	806	1651	3	20
+1186	负责	veu tseh	v.	to be in charge of		71.07	863	1418	2	59
+1187	毛	mau	n.	hair, fur; ten cents		70.91	925	1331	1	72
+1188	拖	thu	v.	to drag; to mop		70.30	777	1834	2	20
+1189	阿弟	a di	n.	younger brother		70.30	692	1850	2	20
+1190	潮	zau	adj.	damp, humid		70.14	874	1438	3	44
+1191	准	tsen	adj.	accurate		69.98	808	1449	1	62
+1192	惯	kuae	v.	to be used to (after a verb: 困勿惯)		69.76	796	1771	3	13
+1193	待	de	v.	to treat (someone)		69.60	766	1568	2	43
+1194	够	keu	adj.	enough		69.21	790	1748	3	19
+1195	出生	tsheh sen	v.	to be born (Mandarin-style)	mandarin-style,written-only	69.11	1015	1291	0	90
+1196	觉	kau	n.	a sleep (困一觉)		69.05	824	1593	2	38
+1197	会议	we nyi	n.	meeting		68.89	808	1505	1	48
+1198	调查	diau zo	v.	to investigate		68.89	820	1475	1	48
+1199	决定	ciuih din	v.	to decide		68.73	930	1345	1	78
+1200	沿	yie	prep.	along	written-only	68.57	1030	1279	0	89
+1201	折	tseh	class.	a discount (九折 = 10% off)		68.51	798	1593	2	31
+1202	完全	woe zie	adv.	completely		68.19	958	1316	1	89
+1203	卫	we	n.	(as in 大卫, the name David)	written-only	68.03	1039	1272	0	91
+1204	通常	thon zan	adv.	usually	written-only	68.03	1055	1275	0	95
+1205	那	'na	pron.	that (Mandarin); in Shanghai speech 那 usually writes 㑚, 'you all'	mandarin,written-only	68.03	991	1323	0	74
+1206	一共	ih gon	adv.	altogether, in total		67.58	649	1931	1	16
+1207	滴	tih	class.	a drop		67.58	718	1914	2	8
+1208	箱	sian	n.	box, case		67.58	886	1577	4	12
+1209	自然	zy zoe	adv.	naturally, of course		67.10	980	1337	1	74
+1210	追	tsoe	v.	to chase		67.10	936	1341	1	75
+1211	田	die	n.	field (farmland)	written-only	66.94	1011	1323	0	63
+1212	细	si	adj.	thin, fine; careful	written-only	66.94	972	1337	0	63
+1213	袋	de	n.	bag		66.87	709	1854	1	13
+1214	背	pe	n.	back (of the body)		66.71	924	1424	2	59
+1215	遍	pie	class.	once through (再讲一遍)		66.71	908	1425	2	58
+1216	剩	zan	v.	to be left over		66.49	821	1771	3	16
+1217	全国	zie kueh	n.	the whole country		66.01	950	1357	1	70
+1218	草	tshau	n.	grass	written-only	65.85	911	1405	0	57
+1219	项目	ghaon moh	n.	project		65.63	903	1464	2	37
+1220	欠	chie	v.	to owe		65.40	809	1876	3	13
+1221	轧	gaeh	v.	to squeeze in, to be crushed (in a crowd)		65.40	744	1936	2	14
+1222	责任	tseh zen	n.	responsibility		65.24	825	1777	2	19
+1223	反应	fae in	n.	reaction		65.08	826	1548	1	43
+1224	保证	pau tsen	v.	to promise, to guarantee		64.86	667	2034	1	11
+1225	压力	aeh lih	n.	pressure, stress		64.86	666	2021	1	13
+1226	粗	tshu	adj.	thick; rough		64.86	843	1809	3	12
+1227	贼	zeh	n.	thief		64.86	677	2095	1	8
+1228	宠	tshon	v.	to spoil (a child)		64.31	677	2017	1	13
+1229	怪	kua	v.	to blame		64.31	842	1803	3	13
+1230	刘	lieu	n.	Liu (a surname)	written-only	64.22	958	1395	0	57
+1231	捞	'lau	v.	to fish out (of water)		64.15	830	1704	2	20
+1232	戴	ta	v.	to wear (glasses, a hat, a watch)		63.83	897	1547	1	41
+1233	勿如	veh zyu	v.	it would be better to		63.77	772	1919	3	11
+1234	其中	ji tson	pron.	among them		63.29	984	1378	1	77
+1235	云	yuin	n.	cloud	written-only	63.13	1012	1380	0	60
+1236	贴	thih	v.	to stick on, to paste		63.06	803	1713	2	28
+1237	升	sen	v.	to be promoted; to go up	written-only	62.58	1062	1322	0	82
+1238	据	ciu	prep.	according to	written-only	62.58	1090	1294	0	100
+1239	穷	jion	adj.	poor		62.52	808	1712	2	30
+1240	各个	koh gheh	pron.	each, every		62.36	915	1497	2	56
+1241	中学	tson ghoh	n.	secondary school		62.20	942	1466	1	29
+1242	口味	kheu vi	n.	taste (preference)		62.14	767	2062	2	9
+1243	猪	tsyu	n.	pig		61.98	823	1803	2	14
+1244	针	tsen	n.	needle; injection		61.82	952	1474	2	49
+1245	乡下	shian gho	n.	the countryside		61.59	776	2081	2	7
+1246	休息	shieu sih	v.	to rest		61.59	862	1978	3	8
+1247	场化	zan ho	n.	place, spot	written-only	61.49	1085	1303	0	95
+1248	简单	cie tae	adj.	simple, easy		61.43	909	1607	3	23
+1249	震	tsen	v.	to shake, to vibrate		61.11	933	1531	1	34
+1250	一眼眼	ih ngae ngae	adv.	a tiny bit		61.05	916	1675	4	7
+1251	咬	ngau	v.	to bite		61.05	808	1982	3	6
+1252	我们			(Mandarin word) — Shanghainese says 阿拉	mandarin	61.05	747	2207	2	4
+1253	眼睛	ngae tsin	n.	eyes		61.05	737	2105	2	7
+1254	许多	shiu tu	adj.	many, a great many		61.05	812	2016	3	7
+1255	方言	faon yie	n.	dialect	written-only	60.95	1037	1382	0	54
+1256	继续	ci zoh	v.	to carry on		60.57	994	1400	1	74
+1257	瓶	bin	n.	bottle		60.50	779	2158	2	5
+1258	脆	tshoe	adj.	crunchy, crisp		60.50	866	2006	3	5
+1259	芽	nga	n.	sprout		60.50	772	2149	2	5
+1260	陪	be	v.	to keep (someone) company		60.50	825	2033	3	6
+1261	香港	shian kaon	n.	Hong Kong	written-only	60.41	998	1413	0	54
+1262	偷	theu	v.	to steal		60.34	871	1759	2	19
+1263	营业	yin nyih	v.	to be open for business		59.96	838	2029	3	4
+1264	规矩	kue ciu	n.	rules, manners		59.96	690	2272	1	4
+1265	东面	ton mie	n.	the east side, to the east	written-only	59.86	1093	1315	0	89
+1266	人情	nyin zin	n.	a favour owed		59.42	808	2144	3	3
+1267	将来	tsian le	n.	the future		59.42	690	2315	1	4
+1268	情愿	zin nyoe	v.	would rather		59.42	818	1959	3	3
+1269	要么	iau meh	conj.	either… or		59.42	782	2314	2	2
+1270	久	cieu	adj.	a long time	written-only	59.32	1102	1335	0	87
+1271	并勿是	bin veh zy	adv.	isn't really, not at all		59.26	935	1617	3	30
+1272	树	zyu	n.	tree		59.09	868	1588	1	43
+1273	洞	don	n.	hole		59.09	872	1603	1	37
+1274	鼓	ku	n.	drum		59.09	850	1573	1	48
+1275	一世	ih sy	n.	a lifetime		58.93	979	1444	1	51
+1276	哄	hon	v.	to coax, to soothe		58.87	796	2346	2	2
+1277	壶	wu	n.	pot, kettle		58.87	667	2436	1	2
+1278	奇怪	ji kua	adj.	strange		58.87	677	2350	1	3
+1279	戆	gaon	adj.	silly, daft		58.87	774	2338	2	3
+1280	报名	pau min	v.	to sign up		58.87	814	2196	3	2
+1281	腔调	chian diau	n.	style, flair; tone		58.87	739	2284	2	3
+1282	居民	ciu min	n.	residents	written-only	58.77	1088	1354	0	77
+1283	凉	lian	adj.	cool		58.71	848	1761	2	19
+1284	拼	phin	v.	to compete (拼勿过 = can't compete)		58.39	990	1504	1	44
+1285	中浪	tson laon	n.	at midday		58.33	866	2194	3	2
+1286	反而	fae r	adv.	on the contrary		58.33	761	2355	2	2
+1287	嗲	tia	adj.	charming, lovely; cutesy		58.33	689	2435	1	2
+1288	盯	tin	v.	to keep an eye on		58.33	855	2241	3	2
+1289	粘	'nyie	adj.	sticky		58.33	782	2345	2	2
+1290	肝	koe	n.	liver		58.33	690	2438	1	2
+1291	菇	ku	n.	mushroom		58.33	783	2349	2	2
+1292	墙	zian	n.	wall	written-only	58.23	1004	1440	0	55
+1293	守	seu	v.	to keep (to), to guard	written-only	58.23	1073	1376	0	71
+1294	导游	dau yeu	n.	tour guide		57.78	709	2435	2	1
+1295	野	ya	adj.	wild; running wild (of a child)	written-only	57.69	1110	1349	0	81
+1296	鬼	kue	n.	ghost		57.62	907	1743	3	20
+1297	一天到夜	ih thie tau ya	adv.	all day long	spoken-only	57.24	887	2427	3	0
+1298	一日到夜	ih nyih tau ya	adv.	from morning to night	spoken-only	57.24	914	1783	4	0
+1299	性价比	sin ka pi	n.	value for money	spoken-only	57.24	758	2440	2	0
+1300	昨日	zoh nyih	n.	yesterday	spoken-only	57.24	730	2441	2	0
+1301	菜场	tshe zan	n.	food market	spoken-only	57.24	831	2439	2	0
+1302	过节	ku tsih	v.	to celebrate a festival	spoken-only	57.24	769	2444	2	0
+1303	女人	nyu nyin	n.	woman		57.08	741	1927	1	15
+1304	外滩	nga thae	n.	the Bund		56.92	846	1715	1	17
+1305	宽	khuoe	adj.	wide		56.92	966	1577	2	42
+1306	明显	min shie	adj.	obvious		56.92	973	1557	2	46
+1307	机场	ci zan	n.	airport (short form)		56.76	1004	1485	1	34
+1308	篮	lae	n.	basket		56.53	828	1945	2	9
+1309	弹	dae	v.	to play (the piano, a stringed instrument)	written-only	56.05	1076	1433	0	55
+1310	街道	ka dau	n.	neighbourhood office; street	written-only	56.05	1028	1468	0	46
+1311	痛	thon	adj.	sore, painful; to hurt		55.83	963	1628	2	24
+1312	具体	jiu thi	adj.	specific, concrete	written-only	55.51	1142	1343	0	95
+1313	改造	ke zau	v.	to renovate, to rebuild	written-only	55.51	1069	1413	0	65
+1314	牵	chie	v.	to lead (by the hand, on a lead)		55.45	866	1819	2	19
+1315	角度	koh du	n.	angle, point of view		55.45	743	1888	1	20
+1316	醒	sin	v.	to wake up		55.45	925	1696	3	11
+1317	兄弟	shion di	n.	brothers		54.90	871	1833	2	20
+1318	枪	tshian	n.	gun	written-only	54.42	1064	1469	0	46
+1319	老底子	lau ti tsy	n.	the old days	written-only	54.42	1128	1374	0	77
+1320	做法	tsu faeh	n.	method, way of making (a dish)		54.20	984	1605	2	40
+1321	副	fu	class.	deputy, vice-; a pair (一副眼镜)		54.04	1028	1458	1	61
+1322	剪	tsie	v.	to cut (with scissors)		53.81	805	1984	1	9
+1323	单单	tae tae	adv.	only, merely		53.81	961	1772	3	20
+1324	幢	zaon	class.	classifier for tall buildings	grammar	53.81	856	1889	2	15
+1325	挑	thiau	v.	to pick, to choose		53.81	823	1871	2	16
+1326	严重	nyie zon	adj.	serious	written-only	53.33	1133	1398	0	67
+1327	同一	don ih	adj.	the same (one)	written-only	53.33	1120	1397	0	69
+1328	报纸	pau tsy	n.	newspaper		53.27	946	1772	3	16
+1329	摸	moh	v.	to touch, to feel		53.27	795	1939	1	17
+1330	郊区	ciau chiu	n.	the suburbs		52.72	937	1807	3	13
+1331	上海闲话	zaon he ghae gho	n.	the Shanghainese language	written-only	52.24	952	1637	0	36
+1332	汗	ghoe	n.	sweat	written-only	52.24	1012	1590	0	35
+1333	烟	ie	n.	cigarette; smoke	written-only	52.24	1008	1570	0	33
+1334	冬	ton	n.	winter (in 冬天)		51.86	978	1687	1	25
+1335	安徽	oe hue	n.	Anhui		51.86	1027	1516	1	48
+1336	批评	phi bin	v.	to criticise		51.86	1018	1539	1	43
+1337	环境	guae cin	n.	environment, surroundings		51.86	1021	1498	1	57
+1338	文件	ven jie	n.	document, file		51.64	860	1950	2	13
+1339	生日	san nyih	n.	birthday		51.64	956	1822	3	12
+1340	盆	ben	n.	basin, tub		51.64	910	1899	2	14
+1341	雪	sih	n.	snow	written-only	51.16	1100	1486	0	43
+1342	锅	ku	n.	wok, pot		51.09	912	1964	2	7
+1343	印	in	v.	to print	written-only	50.61	1155	1415	0	62
+1344	三代	sae de	n.	three generations		50.55	970	1825	3	12
+1345	押	aeh	v.	to leave as a deposit		50.55	779	2029	1	11
+1346	枝	tsy	class.	branch, twig; (counts pens: 一枝笔)		50.55	856	1949	2	11
+1347	睡			(Mandarin word) — Shanghainese says 困	mandarin	50.55	896	1956	2	10
+1348	肺	fi	n.	lungs		50.55	871	1980	2	10
+1349	虎	hu	n.	tiger		50.39	1015	1652	2	25
+1350	合作	gheh tsoh	n.	cooperation		49.68	1047	1544	1	48
+1351	很			(Mandarin word) — Shanghainese says 老	mandarin	49.46	965	1914	3	11
+1352	纸	tsy	n.	paper		49.30	914	1758	1	25
+1353	绕	nyau	v.	to go round, to make a detour		49.30	894	1736	1	35
+1354	念	nyie	v.	to read aloud		49.14	1056	1590	1	43
+1355	节目	tsih moh	n.	programme (TV, radio)		48.75	968	1702	2	20
+1356	生命	sen min	n.	life		48.59	962	1782	1	23
+1357	场地	zan di	n.	venue, grounds		48.37	807	2092	1	10
+1358	爷爷	ya ya	n.	grandpa (Mandarin-style)	mandarin-style	48.37	908	2022	2	9
+1359	外国	nga kueh	n.	abroad; foreign		48.21	985	1712	2	30
+1360	玩			(Mandarin word) — Shanghainese says 白相	mandarin	48.21	995	1706	2	20
+1361	篇	phie	class.	classifier for essays and articles	grammar	48.05	1051	1563	1	35
+1362	各地	koh di	n.	everywhere, all over	written-only	47.89	1196	1418	0	70
+1363	朆	fen	adv.	have not, did not (a contraction of 勿曾)	written-only	47.89	1196	1419	0	69
+1364	人民广场	zen min kuaon zan	n.	People's Square		47.83	885	2122	2	4
+1365	广告	kuaon kau	n.	advertisement		47.83	885	2106	2	7
+1366	感情	koe zin	n.	feelings, affection		47.83	864	2095	2	7
+1367	扇	soe	n.	fan		47.83	796	2124	1	9
+1368	普通	phu thon	adj.	ordinary		47.67	1005	1720	2	24
+1369	葛	keh	pron.	that; so then		47.67	1045	1688	2	25
+1370	跳	thiau	v.	to jump		47.67	996	1680	2	26
+1371	文章	ven tsaon	n.	article, essay		47.51	1062	1581	1	37
+1372	方向	faon shian	n.	direction	written-only	47.35	1154	1450	0	57
+1373	实在	zeh ze	adv.	really, honestly		47.28	984	2021	3	7
+1374	汁	tseh	n.	juice; sauce		47.28	894	2113	2	7
+1375	将近	tsian jin	adv.	nearly		47.12	898	1776	1	31
+1376	正常	tsen zan	adj.	normal		47.12	1001	1699	2	28
+1377	经历	cin lih	n.	experience (something lived through)		46.96	1055	1575	1	46
+1378	丢	tieu	v.	to lose; to throw away		46.74	901	2150	2	7
+1379	臭	tsheu	adj.	smelly		46.74	965	1972	3	7
+1380	蛇	zo	n.	snake		46.74	905	2092	2	7
+1381	逢	von	v.	to come across (逢人就讲)		46.74	808	2217	1	6
+1382	摇	yau	v.	to shake		46.58	907	1860	1	15
+1383	保留	pau lieu	v.	to keep, to preserve		46.42	1081	1568	1	49
+1384	他			(Mandarin word) — Shanghainese says 伊	mandarin,written-only	46.26	1036	1615	0	37
+1385	学生	ghoh san	n.	student, pupil		45.87	1084	1581	1	38
+1386	承认	zen nyin	v.	to admit		45.87	1068	1586	1	43
+1387	奖	tsian	n.	prize, award	written-only	45.71	1152	1566	0	33
+1388	运营	yuin yin	v.	to run (a service)	written-only	45.71	1127	1556	0	41
+1389	呆	nge	adj.	slow-witted; blank		45.65	953	2068	3	4
+1390	晒	sa	v.	to dry in the sun; to sunbathe		45.65	812	2319	1	4
+1391	来三	le sae	adj.	capable, up to the job		45.65	985	2083	3	5
+1392	嫌	yie	v.	to find (something) not good enough, to mind		45.49	1043	1750	2	18
+1393	沉	zen	v.	to sink		45.49	1009	1793	2	21
+1394	垫	die	n.	cushion, mat		45.11	787	2323	1	4
+1395	好处	hau tshyu	n.	advantage, benefit		45.11	982	2122	3	4
+1396	老实	lau zeh	adj.	honest		45.11	984	2112	3	4
+1397	闯	tshaon	v.	to strike out (into the world)		45.11	978	2087	3	4
+1398	记者	ci tse	n.	journalist		44.79	1029	1688	1	22
+1399	顾	ku	v.	to attend to (顾勿上 = can't see to it)	written-only	44.62	1090	1594	0	43
+1400	一口	ih kheu	n.	a mouthful		44.56	908	2277	2	3
+1401	咦	yi	interj.	eh?, huh?		44.56	970	2180	3	3
+1402	尽量	zin lian	adv.	as far as possible		44.56	1015	2141	3	3
+1403	弟弟	di di	n.	younger brother (Mandarin-style)	mandarin-style	44.56	978	2183	3	1
+1404	当初	taon tshu	n.	at the start, back then		44.56	986	2160	3	3
+1405	浪费	laon fi	v.	to waste		44.56	1019	2142	3	3
+1406	胃	we	n.	stomach		44.56	986	2063	3	2
+1407	腥	sin	adj.	fishy-smelling		44.56	945	2265	2	3
+1408	超市	tshau zy	n.	supermarket		44.56	1028	2099	3	2
+1409	醋	tshu	n.	vinegar		44.56	830	2434	1	2
+1410	面条	mie diau	n.	noodles (the general word)		44.56	916	2428	2	1
+1411	阵	zen	class.	a spell, a burst (of rain, wind)	written-only	44.08	1151	1587	0	37
+1412	准时	tsen zy	adv.	punctually, bang on time		44.02	813	2432	1	2
+1413	卫生间	we sen kae	n.	toilet, bathroom		44.02	809	2441	1	1
+1414	嫂	sau	n.	sister-in-law (elder brother's wife)		44.02	797	2445	1	1
+1415	打折	tan tseh	v.	to give a discount		44.02	901	2343	2	2
+1416	甩	huaeh	v.	to fling; to dump (someone)		44.02	865	2357	2	2
+1417	番茄	fae ga	n.	tomato		44.02	957	2350	2	2
+1418	罐	kuoe	n.	tin, jar		44.02	858	2433	1	2
+1419	脾气	bi chi	n.	temper		44.02	925	2358	2	2
+1420	裤子	khu tsy	n.	trousers		44.02	909	2338	2	2
+1421	邻居	lin ciu	n.	neighbour		44.02	924	2359	2	2
+1422	毕业	pih nyih	v.	to graduate		43.86	1027	1772	2	24
+1423	鸟	'nyau	n.	bird		43.86	1028	1818	2	18
+1424	坡	phu	n.	slope	written-only	43.54	1214	1486	0	57
+1425	呣	m	interj.	mm (hum of agreement)		43.47	885	2438	2	1
+1426	外公	nga kon	n.	grandfather (mother's father)		43.47	889	2433	2	1
+1427	小辈	siau pe	n.	the younger generation		43.47	928	2429	2	1
+1428	显示	shie zy	v.	to show, to display		43.31	945	1841	1	21
+1429	亭	din	n.	pavilion, kiosk	written-only	42.99	1141	1590	0	39
+1430	一点点			(Mandarin word) — Shanghainese says 一眼眼	mandarin,spoken-only	42.93	918	2444	2	0
+1431	夜班	ya pae	n.	night shift	spoken-only	42.93	913	2442	2	0
+1432	打招呼	tan tsau hu	v.	to say hello	spoken-only	42.93	919	2448	2	0
+1433	票子	phiau tsy	n.	ticket (colloquial)	spoken-only	42.93	809	2450	1	0
+1434	索性	soh sin	adv.	might as well	spoken-only	42.93	884	2444	2	0
+1435	鳊鱼	pie ng	n.	bream (the fish)	spoken-only	42.93	914	2444	2	0
+1436	维持	vi zy	v.	to keep going		42.61	1076	1607	1	46
+1437	安排	oe ba	v.	to arrange		42.22	950	1855	1	21
+1438	放弃	faon chi	v.	to give up		42.22	950	1855	1	22
+1439	织	tseh	v.	to knit		42.22	939	1890	1	17
+1440	翻译	fae yih	n.	translator; to translate	written-only	41.90	1218	1507	0	52
+1441	非常			(Mandarin word) — Shanghainese says 交关	mandarin	41.68	1016	1839	2	18
+1442	粒	lih	class.	grain (一粒米)		40.98	1100	1691	1	24
+1443	黄浦江	waon phu kaon	n.	the Huangpu river		40.98	1066	1660	1	28
+1444	铜	don	n.	copper		40.59	937	1903	1	19
+1445	偏	phie	adv.	stubbornly, of all things (偏偏)	written-only	40.27	1129	1621	0	36
+1446	练	lie	v.	to practise	written-only	40.27	1223	1562	0	39
+1447	欢迎	huoe nyin	v.	to welcome		40.05	1058	1870	2	19
+1448	购物	keu veh	v.	to go shopping		40.05	929	2001	1	12
+1449	棋	ji	n.	chess, board game		39.89	1033	1913	1	8
+1450	出版	tsheh pae	v.	to publish	written-only	39.73	1224	1581	0	40
+1451	拔	baeh	v.	to pull out	written-only	39.73	1265	1503	0	58
+1452	例子	li tsy	n.	example		39.50	1049	1884	2	16
+1453	永远	ion yoe	adv.	forever		39.50	1049	1868	2	16
+1454	烂	lae	adj.	rotten; mushy		39.50	966	2018	1	11
+1455	钻	tsoe	v.	to drill; to squeeze through		39.50	984	2030	1	10
+1456	塘	daon	n.	pond	written-only	39.18	1195	1616	0	32
+1457	牙	nga	n.	tooth	written-only	39.18	1182	1614	0	32
+1458	踢	thih	v.	to kick	written-only	39.18	1158	1712	0	24
+1459	抱	bau	v.	to hold in one's arms, to hug		38.96	1058	1871	2	18
+1460	煤	me	n.	coal; gas (for cooking)		38.96	930	1942	1	16
+1461	搜	seu	v.	to search		38.80	1093	1690	1	30
+1462	刺	tshy	n.	thorn, prickle	written-only	38.64	1228	1569	0	47
+1463	勾	keu	v.	to tick		38.42	1022	1948	2	7
+1464	广场	kuaon zan	n.	square, plaza		38.25	1088	1734	1	25
+1465	握	oh	v.	to grip, to hold		38.25	1112	1674	1	36
+1466	方案	faon oe	n.	plan, proposal		38.25	1094	1784	1	16
+1467	广播	kuaon pu	n.	broadcast, the radio	written-only	38.09	1200	1632	0	30
+1468	撞	zaon	v.	to crash into, to bump		37.71	1109	1783	1	16
+1469	中文	tson ven	n.	Chinese (language)	written-only	37.55	1289	1554	0	53
+1470	毒	doh	n.	poison	written-only	37.55	1243	1593	0	40
+1471	东西			(Mandarin word) — Shanghainese says 物事	mandarin,written-only	37.01	1285	1552	0	58
+1472	天气	thie chi	n.	the weather		36.78	971	2042	1	9
+1473	瞎	haeh	adv.	wildly, without thinking		36.78	1077	1946	2	13
+1474	钟头	tson deu	n.	an hour		36.62	1162	1696	1	29
+1475	附	vu	v.	to attach, to enclose		36.62	1135	1693	1	34
+1476	叔	soh	n.	uncle (father's younger brother)		36.24	949	2118	1	7
+1477	弱	zah	adj.	weak		36.08	1114	1709	1	31
+1478	报告	pau kau	n.	report		36.08	1129	1748	1	26
+1479	特殊	deh zyu	adj.	special, unusual		36.08	1131	1715	1	33
+1480	遇	nyu	v.	to come across, to run into		36.08	1131	1749	1	29
+1481	列车	lih tsho	n.	train (in announcements)	written-only	35.92	1195	1692	0	25
+1482	记录	ci loh	n.	record	written-only	35.92	1302	1554	0	52
+1483	炉	lu	n.	stove		35.69	1104	1963	2	10
+1484	伸	sen	v.	to stretch out		35.53	1114	1719	1	37
+1485	却	chiah	adv.	but, yet		35.53	1150	1728	1	31
+1486	闭	pi	v.	to shut (the eyes, a mouth)		35.53	1113	1734	1	27
+1487	染	nyie	v.	to dye	written-only	35.37	1258	1625	0	37
+1488	坍	thae	v.	to collapse; to lose face (坍台)		35.15	1079	1971	2	11
+1489	扁	pie	adj.	flat		35.15	1012	2127	1	7
+1490	仓库	tshaon khu	n.	warehouse		34.61	1085	2019	2	8
+1491	过世	ku sy	v.	to pass away		34.61	992	2057	1	11
+1492	煞	saeh	part.	terribly, to death (热煞)		34.45	1159	1737	1	29
+1493	罢	ba	v.	to finish, to be done with		34.45	1118	1794	1	23
+1494	唯一	vi ih	adj.	the only	written-only	34.28	1322	1580	0	57
+1495	撤	tsheh	v.	to withdraw	written-only	34.28	1311	1585	0	51
+1496	印象	in zian	n.	impression		34.06	1101	2032	2	8
+1497	扣	kheu	v.	to deduct; to button		34.06	1095	2027	2	8
+1498	瘫	thae	v.	to go limp, to slump		34.06	962	2089	1	10
+1499	隔壁	kah pih	n.	next door		34.06	969	2105	1	9
+1500	屋	oh	n.	house		33.90	1129	1749	1	31
+1501	灶	tsau	n.	cooking range		33.90	1120	1895	1	9
+1502	规划	kue waeh	n.	plan (for a city)	written-only	33.74	1300	1625	0	39
+1503	剥	poh	v.	to peel, to shell		33.52	1112	2061	2	8
+1504	小姐	siau tsia	n.	Miss; young woman		33.52	1103	2085	2	5
+1505	弄堂	lon daon	n.	lane, alleyway		33.52	984	2358	1	3
+1506	解决	cia ciuih	v.	to solve		33.36	1141	1774	1	27
+1507	趁	tshen	prep.	while (there is the chance)		33.36	1130	1814	1	22
+1508	捉	tsoh	v.	to catch	written-only	33.20	1332	1598	0	46
+1509	兑	de	v.	to change (money)		32.97	976	2168	1	7
+1510	试验	sy nyie	n.	experiment		32.97	1134	2056	2	8
+1511	梦	maon	n.	dream		32.81	1130	1803	1	23
+1512	静	zin	adj.	quiet	written-only	32.65	1228	1706	0	30
+1513	音乐	in yah	n.	music	written-only	32.65	1285	1669	0	30
+1514	勿然	veh zoe	conj.	otherwise		32.43	1085	2134	2	7
+1515	兴趣	shin tshiu	n.	interest		32.27	1173	1799	1	32
+1516	厚	gheu	adj.	thick		32.27	1120	1835	1	23
+1517	刻	kheh	class.	quarter of an hour	written-only	32.11	1341	1623	0	43
+1518	尾	vi	n.	tail	written-only	32.11	1284	1658	0	31
+1519	电车	die tsho	n.	tram, trolleybus	written-only	32.11	1218	1864	0	14
+1520	下半日	gho poe nyih	n.	the afternoon		31.88	1085	2164	2	5
+1521	填	die	v.	to fill in (a form)		31.72	1182	1827	1	19
+1522	挂	ko	v.	to hang up		31.72	1182	1791	1	28
+1523	砖	tsoe	n.	brick		31.72	1158	1834	1	21
+1524	累	le	adj.	tired (Mandarin-style)	mandarin-style	31.72	1176	1811	1	27
+1525	一淘	ih dau	adv.	all together	written-only	31.56	1364	1605	0	52
+1526	南京路	noe cin lu	n.	Nanjing Road		31.34	1087	2201	2	5
+1527	浦西	phu si	n.	Puxi		31.34	1106	2209	2	4
+1528	舅	jieu	n.	uncle (mother's brother)		31.34	1123	2214	2	4
+1529	表扬	piau yan	v.	to praise (formally)		31.34	992	2275	1	5
+1530	暗	oe	adj.	dark		31.18	1159	1799	1	29
+1531	加入	ka zeh	v.	to join	written-only	31.02	1356	1611	0	48
+1532	北方	poh faon	n.	the north (of China)	written-only	31.02	1352	1616	0	45
+1533	蓝	lae	adj.	blue	written-only	31.02	1343	1639	0	36
+1534	浓	nyon	adj.	strong (tea, coffee), thick		30.64	1181	1846	1	23
+1535	浮	veu	v.	to float		30.64	1169	1858	1	20
+1536	真正	tsen tsen	adv.	truly, really		30.64	1206	1818	1	28
+1537	为仔	we tsy	prep.	for the sake of; in order to	written-only	30.48	1372	1617	0	47
+1538	允许	yuin shiu	v.	to allow	written-only	30.48	1340	1641	0	40
+1539	挥	hue	v.	to wave	written-only	30.48	1361	1625	0	44
+1540	客人	khah nyin	n.	guest		30.25	1081	2332	2	2
+1541	戆大	gaon du	n.	idiot, fool		30.25	1084	2438	2	1
+1542	捣	tau	v.	to make trouble (捣蛋)		30.25	1050	2352	1	3
+1543	芹	jin	n.	celery		30.25	988	2364	1	3
+1544	费用	fi yon	n.	cost, expenses		30.25	1098	2321	2	3
+1545	跳舞	thiau vu	v.	to dance		30.25	1013	2366	1	3
+1546	想法	sian faeh	n.	idea		30.09	1167	1806	1	27
+1547	棉	mie	n.	cotton		30.09	1180	1870	1	18
+1548	汽车	chi tsho	n.	car; bus		30.09	1200	1833	1	21
+1549	兮	yi	part.	-ish (红兮兮)		29.71	1088	2363	2	2
+1550	喂	ue	interj.	hello (on the phone); hey!		29.71	991	2430	1	2
+1551	姐姐	tsia tsia	n.	older sister (Mandarin-style)	mandarin-style	29.71	1100	2350	2	2
+1552	开口	khe kheu	v.	to speak up, to open one's mouth		29.71	1115	2347	2	2
+1553	漂亮	phiau lian	adj.	pretty, beautiful		29.71	1113	2356	2	2
+1554	腻	nyi	adj.	greasy, too rich		29.71	1116	2358	2	2
+1555	跍	gu	v.	to squat; to stay put		29.71	991	2449	1	1
+1556	阿妹	a me	n.	younger sister		29.71	990	2438	1	2
+1557	工具	kon jiu	n.	tool		29.55	1175	1837	1	24
+1558	意见	i cie	n.	opinion; complaint		29.55	1158	1872	1	18
+1559	青年	tshin nyie	n.	young people		29.55	1194	1838	1	24
+1560	从此	zon tshy	adv.	from then on	written-only	29.39	1373	1629	0	45
+1561	主意	tsyu i	n.	idea, plan		29.16	994	2446	1	1
+1562	乖	kua	adj.	well-behaved (of a child)		29.16	1145	2435	2	1
+1563	实惠	zeh we	adj.	good value		29.16	1009	2448	1	1
+1564	搿么	geh meh	adv.	so, this (much)		29.16	1008	2449	1	1
+1565	中秋	tson tshieu	n.	the Mid-Autumn Festival		29.00	1113	2267	1	5
+1566	伴	boe	n.	companion		29.00	1209	1834	1	25
+1567	吨	ten	class.	tonne		29.00	1186	1876	1	18
+1568	扫	sau	v.	to sweep; to scan (a code)		29.00	1175	1908	1	18
+1569	旅行	liu yin	v.	to travel		29.00	1152	1915	1	10
+1570	灰	hue	adj.	grey		29.00	1202	1842	1	24
+1571	申请	sen tshin	v.	to apply (for)		29.00	1171	1854	1	22
+1572	演员	ie yoe	n.	actor	written-only	28.84	1331	1693	0	32
+1573	路口	lu kheu	n.	crossroads, junction	written-only	28.84	1360	1664	0	40
+1574	公房	kon vaon	n.	public housing	spoken-only	28.62	1036	2451	1	0
+1575	包子	pau tsy	n.	steamed bun	spoken-only	28.62	1112	2446	2	0
+1576	唉	e	interj.	sigh, oh dear	spoken-only	28.62	1014	2451	1	0
+1577	大扫除	du sau zyu	n.	spring clean	spoken-only	28.62	998	2452	1	0
+1578	溜	'lieu	v.	to slip off, to sneak away	spoken-only	28.62	1033	2454	1	0
+1579	稀奇	shi ji	adj.	rare, curious	spoken-only	28.62	1117	2446	2	0
+1580	绿叶菜	loh yih tshe	n.	leafy greens	spoken-only	28.62	1035	2454	1	0
+1581	裙子	jiuin tsy	n.	skirt	spoken-only	28.62	1022	2455	1	0
+1582	香喷喷	shian phen phen	adj.	smelling delicious	spoken-only	28.62	1064	2452	1	0
+1583	鲳	tshaon	n.	pomfret	spoken-only	28.62	1108	2447	2	0
+1584	停电	din die	v.	to have a power cut		28.46	1162	2252	1	4
+1585	沟	keu	n.	ditch, drain		28.46	1163	1885	1	16
+1586	猛	man	adj.	fierce		28.46	1221	1846	1	23
+1587	勿曾	veh zen	adv.	not yet; never (with 过)	written-only	28.30	1359	1699	0	29
+1588	荡	daon	v.	to wander, to hang about	written-only	28.30	1347	1705	0	37
+1589	埋	ma	v.	to bury		27.91	1171	1860	1	23
+1590	堆	te	n.	pile, heap		27.91	1189	1906	1	16
+1591	销售	siau zeu	n.	sales		27.91	1206	1907	1	13
+1592	共同	gon don	adj.	shared, common	written-only	27.75	1399	1650	0	46
+1593	广州	kuaon tseu	n.	Guangzhou	written-only	27.75	1315	1779	0	27
+1594	租	tsu	v.	to rent	written-only	27.75	1290	1785	0	25
+1595	虫	zon	n.	insect, bug	written-only	27.75	1314	1761	0	23
+1596	阔	khueh	adj.	well-off, flashy with money	written-only	27.75	1383	1666	0	41
+1597	井	tsin	n.	a well		27.37	1202	1895	1	17
+1598	惊	cin	v.	to be startled		27.37	1200	1870	1	22
+1599	作者	tsoh tse	n.	author	written-only	27.21	1371	1707	0	31
+1600	卷	cioe	v.	to roll up	written-only	27.21	1374	1706	0	32
+1601	拢总	lon tson	adv.	altogether, in all	written-only	27.21	1390	1678	0	37
+1602	普通闲话	phu thon ghae gho	n.	Mandarin (the national language)	written-only	27.21	1343	1793	0	24
+1603	危险	we shie	adj.	dangerous		26.83	1176	1917	1	15
+1604	没有			(Mandarin word) — Shanghainese says 呒没	mandarin	26.83	1241	1887	1	18
+1605	节日	tsih nyih	n.	festival, holiday		26.83	1201	1913	1	14
+1606	铜钿	don die	n.	money		26.83	1224	1896	1	18
+1607	保守	pau seu	adj.	cautious, conservative	written-only	26.67	1383	1694	0	31
+1608	改成	ke zen	v.	to change into	written-only	26.67	1407	1668	0	41
+1609	站台	zae de	n.	platform	written-only	26.67	1343	1780	0	21
+1610	经典	cin tie	adj.	classic	written-only	26.67	1394	1695	0	38
+1611	主人	tsyu nyin	n.	host; owner		26.28	1231	1900	1	18
+1612	暖	noe	adj.	warm		26.28	1232	1898	1	20
+1613	满意	moe i	adj.	satisfied		26.28	1215	1898	1	22
+1614	侧	tseh	v.	to turn sideways	written-only	26.12	1402	1680	0	41
+1615	债	tsa	n.	debt	written-only	26.12	1354	1795	0	22
+1616	灯	ten	n.	light, lamp	written-only	26.12	1355	1812	0	24
+1617	虹口	ghon kheu	n.	Hongkou (a district)	written-only	26.12	1381	1761	0	26
+1618	规定	kue din	n.	regulation	written-only	26.12	1408	1671	0	39
+1619	连续	lie zoh	adv.	in a row	written-only	26.12	1405	1705	0	35
+1620	镜	cin	n.	mirror	written-only	26.12	1339	1794	0	25
+1621	完结	woe cih	v.	to be over		25.74	1223	1925	1	19
+1622	拣	kae	v.	to pick out, to sort		25.74	1214	1937	1	15
+1623	挖	uaeh	v.	to dig		25.74	1220	1917	1	17
+1624	理由	li yeu	n.	reason, excuse		25.74	1229	1926	1	18
+1625	辆	lian	class.	classifier for vehicles	grammar,written-only	25.58	1344	1800	0	19
+1626	雨	yu	n.	rain	written-only	25.58	1388	1714	0	35
+1627	厾	toh	v.	to chuck, to throw away		25.19	1220	1934	1	13
+1628	市民	zy min	n.	residents of the city		25.19	1200	1921	1	16
+1629	期间	ji cie	n.	during		25.19	1190	1923	1	19
+1630	以来	i le	n.	since	written-only	25.03	1443	1677	0	41
+1631	池	zy	n.	pond, pool	written-only	25.03	1397	1730	0	32
+1632	滚	kuen	v.	to roll; to boil hard	written-only	25.03	1329	1868	0	13
+1633	谢	zia	v.	to thank	written-only	25.03	1380	1761	0	26
+1634	赖	la	v.	to deny, to go back on (one's word)	written-only	25.03	1399	1758	0	34
+1635	以下	i gho	n.	below, under (an age, a number)		24.65	1202	1935	1	17
+1636	司机	sy ci	n.	driver		24.65	1220	2049	1	8
+1637	外国人	nga kueh nyin	n.	foreigner		24.65	1207	1942	1	17
+1638	年级	nyie cih	n.	year, grade (at school)		24.65	1202	2125	1	4
+1639	收入	seu zeh	n.	income		24.65	1243	1927	1	18
+1640	举行	ciu yin	v.	to hold (an event)	written-only	24.49	1432	1696	0	37
+1641	冒	mau	v.	to give off (smoke, steam)	written-only	24.49	1401	1770	0	31
+1642	稳定	uen din	adj.	stable, steady	written-only	24.49	1438	1694	0	40
+1643	飞机	fi ci	n.	aeroplane	written-only	24.49	1402	1752	0	32
+1644	恨	ghen	v.	to hate		24.11	1246	1938	1	16
+1645	扶	vu	v.	to support (with the hand)		24.11	1233	1954	1	15
+1646	日常	nyih zan	adj.	everyday		24.11	1243	1959	1	16
+1647	绑	paon	v.	to tie up		24.11	1226	2005	1	12
+1648	观察	kuoe tshaeh	v.	to observe		24.11	1239	1950	1	17
+1649	港口	kaon kheu	n.	port	written-only	23.94	1419	1760	0	26
+1650	透	theu	adv.	through, thoroughly	written-only	23.94	1395	1751	0	33
+1651	倍	be	class.	-fold, times over		23.56	1218	1943	1	17
+1652	声音	sen in	n.	sound; voice		23.56	1198	2014	1	12
+1653	心情	sin zin	n.	mood		23.56	1208	2272	1	5
+1654	推板	the pae	adj.	poor, not up to much	written-only	23.40	1437	1731	0	34
+1655	凶	shion	adj.	fierce, strict		23.02	1247	2035	1	10
+1656	宰	tse	v.	to rip off (a customer)		23.02	1212	1995	1	14
+1657	摄影	seh in	n.	photography		23.02	1251	2003	1	13
+1658	筋	cin	n.	tendon		23.02	1240	2120	1	7
+1659	脏	tsaon	adj.	dirty		23.02	1232	2060	1	8
+1660	自从	zy zon	prep.	ever since		23.02	1223	1988	1	12
+1661	博物馆	poh veh kuoe	n.	museum	written-only	22.86	1394	1852	0	19
+1662	声调	sen diau	n.	tone (of a syllable)	written-only	22.86	1353	1909	0	11
+1663	平均	bin ciuin	adv.	on average	written-only	22.86	1425	1770	0	26
+1664	执行	tseh yin	v.	to carry out	written-only	22.86	1448	1733	0	33
+1665	爿	bae	class.	shop (counting them: 一爿店)	written-only	22.86	1436	1766	0	33
+1666	解释	cia seh	v.	to explain	written-only	22.86	1439	1779	0	32
+1667	闪	soe	v.	to flash; to dodge	written-only	22.86	1358	1891	0	19
+1668	骑	ji	v.	to ride (a bicycle, a horse)	written-only	22.86	1389	1822	0	24
+1669	主任	tsyu zen	n.	director, head (of a department)		22.47	1247	2022	1	10
+1670	坚持	cie zy	v.	to keep at it		22.47	1225	1987	1	14
+1671	汏浴	da yoh	v.	to have a bath or shower		22.47	1219	2449	1	2
+1672	稻	dau	n.	rice plant		22.47	1246	2080	1	7
+1673	丑	tsheu	adj.	ugly	written-only	22.31	1420	1804	0	26
+1674	其余	ji yu	pron.	the rest	written-only	22.31	1463	1744	0	36
+1675	晏	ae	adj.	late	written-only	22.31	1476	1734	0	37
+1676	码头	mo deu	n.	wharf, pier	written-only	22.31	1376	1883	0	19
+1677	页	yih	class.	page	written-only	22.31	1446	1782	0	28
+1678	壳	khoh	n.	shell		21.93	1239	2004	1	13
+1679	扑	phoh	v.	to pounce, to lunge		21.93	1262	1991	1	13
+1680	图书馆	du syu kuoe	n.	library	written-only	21.77	1292	1996	0	12
+1681	湿	seh	adj.	wet	written-only	21.77	1415	1828	0	26
+1682	静安	zin oe	n.	Jing'an (a district)	written-only	21.77	1381	1891	0	19
+1683	室内	seh ne	n.	indoors		21.38	1254	2046	1	11
+1684	忍	zen	v.	to put up with, to hold back		21.38	1229	2021	1	11
+1685	酥	su	adj.	flaky, melt-in-the-mouth		21.38	1225	2350	1	3
+1686	公民	kon min	n.	citizen	written-only	21.22	1454	1818	0	25
+1687	大约	da iah	adv.	about, roughly	written-only	21.22	1479	1767	0	34
+1688	讨论	thau len	v.	to discuss	written-only	21.22	1477	1782	0	31
+1689	评论	bin len	n.	comment, review	written-only	21.22	1406	1888	0	16
+1690	辣	laeh	adj.	spicy	written-only	21.22	1438	1825	0	24
+1691	验	nyie	v.	to test (blood)	written-only	21.22	1469	1792	0	30
+1692	借口	tsia kheu	n.	excuse		20.84	1263	2053	1	11
+1693	刮	kuaeh	v.	to blow (of wind); to scrape		20.84	1249	2053	1	12
+1694	嫁	ka	v.	to marry (of a woman)		20.84	1259	2059	1	11
+1695	拥护	ion wu	v.	to support (strongly)		20.84	1258	2083	1	10
+1696	耐	ne	adj.	durable, lasts well		20.84	1271	2148	1	6
+1697	身浪	sen laon	n.	on one's body, on one (身浪着 = wearing)		20.84	1254	2057	1	11
+1698	门口	men kheu	n.	doorway, entrance		20.84	1244	2051	1	12
+1699	紫	tsy	adj.	purple	written-only	20.68	1456	1831	0	23
+1700	资料	tsy liau	n.	information, materials	written-only	20.68	1503	1787	0	32
+1701	以为	i we	v.	to think (mistakenly)		20.30	1277	2070	1	11
+1702	员工	yoe kon	n.	staff, employees		20.30	1256	2088	1	8
+1703	夜里	ya li	n.	at night, in the evening		20.30	1282	2078	1	9
+1704	当心	taon sin	v.	to be careful, to watch out		20.30	1234	2075	1	10
+1705	笋	sen	n.	bamboo shoot		20.30	1258	2345	1	3
+1706	胀	tsan	adj.	bloated, swollen		20.30	1254	2115	1	8
+1707	龟	kue	n.	turtle		20.30	1247	2117	1	7
+1708	临时	lin zy	adv.	at the last minute, temporarily	written-only	20.14	1503	1784	0	32
+1709	我伲	ngu nyi	pron.	we (Suzhou and older Shanghai form; Shanghai now says 阿拉)	other-wu,written-only	20.14	1368	1939	0	14
+1710	日文	zeh ven	n.	Japanese (language)	written-only	20.14	1499	1807	0	31
+1711	熊	yon	n.	bear	written-only	20.14	1407	1918	0	14
+1712	肥	vi	adj.	fat (of meat, of animals)	written-only	20.14	1451	1847	0	21
+1713	书法	syu faeh	n.	calligraphy		19.75	1300	2158	1	4
+1714	古镇	ku tsen	n.	old town		19.75	1244	2164	1	7
+1715	回答	we taeh	v.	to answer		19.75	1250	2150	1	7
+1716	披	phi	v.	to drape over one's shoulders		19.75	1276	2112	1	8
+1717	掉	diau	v.	to drop (掉过一只)		19.75	1268	2166	1	8
+1718	估	ku	v.	to reckon, to estimate	written-only	19.59	1523	1796	0	32
+1719	割	keh	v.	to cut (with a blade)	written-only	19.59	1517	1806	0	30
+1720	小囡	siau noe	n.	child, kid	written-only	19.59	1487	1834	0	22
+1721	常见	zan cie	adj.	common	written-only	19.59	1518	1809	0	32
+1722	半夜	poe ya	n.	midnight		19.21	1289	2132	1	8
+1723	哭	khoh	v.	to cry		19.21	1257	2151	1	8
+1724	商店	saon tie	n.	shop (formal)		19.21	1276	2147	1	7
+1725	圈子	chioe tsy	n.	circle; a turn round the block		19.21	1277	2106	1	9
+1726	暂时	zae zy	adv.	for the time being		19.21	1256	2147	1	8
+1727	添	thie	v.	to add more		19.21	1253	2184	1	7
+1728	狼	laon	n.	wolf		19.21	1287	2117	1	9
+1729	过期	ku ji	v.	to be out of date, to expire		19.21	1250	2453	1	2
+1730	吞	then	v.	to swallow	written-only	19.05	1531	1798	0	33
+1731	社区	zo chiu	n.	community, neighbourhood	written-only	19.05	1506	1831	0	25
+1732	台子	de tsy	n.	table		18.66	1277	2440	1	2
+1733	头发	deu faeh	n.	hair (on the head)		18.66	1253	2226	1	5
+1734	怨	ioe	v.	to blame, to grumble at		18.66	1246	2166	1	8
+1735	数目	su moh	n.	number, amount		18.66	1271	2151	1	8
+1736	分类	fen le	v.	to sort (rubbish)	written-only	18.50	1495	1859	0	23
+1737	叉	tsho	n.	fork	written-only	18.50	1431	1934	0	16
+1738	报道	pau dau	n.	news report	written-only	18.50	1520	1838	0	27
+1739	法文	faeh ven	n.	French (language)	written-only	18.50	1529	1830	0	30
+1740	表演	piau ie	n.	performance	written-only	18.50	1492	1873	0	22
+1741	警察	cin tshaeh	n.	police officer	written-only	18.50	1520	1850	0	24
+1742	设备	seh be	n.	equipment	written-only	18.50	1494	1870	0	20
+1743	削	siah	v.	to peel (an apple)		18.12	1264	2194	1	7
+1744	吃茶	chih zo	v.	to drink tea		18.12	1285	2261	1	5
+1745	周末	tseu meh	n.	weekend		18.12	1259	2227	1	6
+1746	总算	tson soe	adv.	at last, finally		18.12	1276	2218	1	6
+1747	疯	fon	adj.	mad, crazy		18.12	1284	2201	1	6
+1748	腿	the	n.	leg		18.12	1307	2175	1	6
+1749	出口	tsheh kheu	n.	exit	written-only	17.96	1428	1936	0	17
+1750	台风	de fon	n.	typhoon	written-only	17.96	1240	2464	0	3
+1751	数据	su ciu	n.	data	written-only	17.96	1513	1885	0	21
+1752	机器	ci chi	n.	machine	written-only	17.96	1497	1888	0	20
+1753	照片	tsau phie	n.	photo	written-only	17.96	1472	1901	0	19
+1754	赞	tsae	adj.	great, terrific	written-only	17.96	1524	1848	0	27
+1755	告诉	kau su	v.	to tell		17.57	1262	2278	1	5
+1756	消失	siau seh	v.	to disappear	written-only	17.41	1565	1841	0	28
+1757	漫画	moe gho	n.	comic	written-only	17.41	1420	1987	0	11
+1758	焦	tsiau	adj.	burnt	written-only	17.41	1541	1854	0	26
+1759	祝	tsoh	v.	to wish (someone well)	written-only	17.41	1528	1868	0	23
+1760	罚	vaeh	v.	to fine; to punish	written-only	17.41	1536	1856	0	24
+1761	袖	zieu	n.	sleeve	written-only	17.41	1545	1849	0	27
+1762	高速	kau soh	n.	motorway	written-only	17.41	1540	1871	0	22
+1763	催	tshoe	v.	to hurry (someone) up		17.03	1295	2277	1	5
+1764	囡	noe	n.	daughter; girl (in 小囡, 囡儿)		17.03	1310	2259	1	5
+1765	奖金	tsian cin	n.	bonus		17.03	1266	2337	1	4
+1766	快乐	khua loh	adj.	happy		17.03	1277	2342	1	4
+1767	慌	huaon	adj.	flustered, in a panic		17.03	1284	2267	1	5
+1768	狠	hen	adj.	ruthless		17.03	1248	2332	1	4
+1769	猜	tshe	v.	to guess		17.03	1272	2291	1	4
+1770	运道	yuin dau	n.	luck		17.03	1274	2276	1	5
+1771	取消	tshiu siau	v.	to cancel	written-only	16.87	1519	1876	0	21
+1772	失去	seh chi	v.	to lose (something valuable)	written-only	16.87	1568	1840	0	28
+1773	柳	lieu	n.	willow	written-only	16.87	1506	1908	0	19
+1774	温度	uen du	n.	temperature	written-only	16.87	1519	1877	0	19
+1775	语音	nyu in	n.	voice message	written-only	16.87	1483	1928	0	16
+1776	颠	tie	v.	to jolt, to bounce	written-only	16.87	1557	1861	0	26
+1777	一声	ih sen	adv.	a word, a call (讲一声 = let someone know)		16.49	1270	2282	1	4
+1778	吃亏	chih khue	v.	to lose out		16.49	1306	2332	1	4
+1779	妹妹	me me	n.	younger sister (Mandarin-style)	mandarin-style	16.49	1313	2339	1	4
+1780	时候			(Mandarin word) — Shanghainese says 辰光	mandarin	16.49	1327	2335	1	4
+1781	爷叔	ya soh	n.	uncle (father's younger brother); any man a generation up		16.49	1283	2342	1	4
+1782	盒	gheh	n.	box (small)		16.49	1298	2346	1	4
+1783	石库门	zah khu men	n.	shikumen (Shanghai stone-gate houses)		16.49	1319	2348	1	4
+1784	空调	khon diau	n.	air conditioning		16.49	1300	2446	1	2
+1785	闷	'men	adj.	stuffy, muggy		16.49	1327	2347	1	4
+1786	停止	din tsy	v.	to stop	written-only	16.33	1576	1859	0	28
+1787	别人	bih nyin	pron.	other people	written-only	16.33	1544	1895	0	22
+1788	园林	yoe lin	n.	classical garden	written-only	16.33	1524	1938	0	14
+1789	戒	ka	v.	to give up (a habit)	written-only	16.33	1494	1943	0	14
+1790	拒绝	jiu zih	v.	to refuse	written-only	16.33	1578	1860	0	28
+1791	消息	siau sih	n.	news	written-only	16.33	1552	1879	0	23
+1792	赶	koe	v.	to hurry to catch (a train, a bus)	written-only	16.33	1581	1859	0	28
+1793	一辈子	ih pe tsy	n.	a whole lifetime		15.94	1313	2367	1	3
+1794	勿光	veh kuaon	conj.	not only		15.94	1290	2369	1	3
+1795	投诉	deu su	v.	to complain (formally)		15.94	1298	2444	1	2
+1796	旅馆	liu kuoe	n.	hotel, inn		15.94	1278	2356	1	3
+1797	明白	min bah	v.	to understand; clear		15.94	1304	2363	1	3
+1798	晕	yuin	adj.	dizzy		15.94	1275	2449	1	2
+1799	灵活	lin weh	adj.	flexible		15.94	1311	2363	1	3
+1800	缝	von	v.	to sew		15.94	1301	2364	1	3
+1801	老式	lau seh	adj.	old-fashioned		15.94	1267	2448	1	2
+1802	肾	zen	n.	kidney		15.94	1302	2354	1	3
+1803	身份证	sen ven tsen	n.	identity card		15.94	1297	2358	1	3
+1804	过敏	ku 'min	v.	to be allergic		15.94	1330	2447	1	2
+1805	隔夜	kah ya	adj.	left overnight		15.94	1323	2460	1	1
+1806	难看	nae khoe	adj.	unsightly; bad-looking		15.94	1286	2377	1	3
+1807	仪式	nyi seh	n.	ritual, formal ceremony	written-only	15.78	1568	1883	0	22
+1808	市中心	zy tson sin	n.	the city centre	written-only	15.78	1572	1874	0	25
+1809	常庄	zan tsaon	adv.	often	written-only	15.78	1581	1864	0	28
+1810	建议	cie nyi	n.	suggestion; to suggest	written-only	15.78	1571	1886	0	22
+1811	检查	cie zo	v.	to check, to examine	written-only	15.78	1539	1937	0	16
+1812	为什么			(Mandarin word) — Shanghainese says 为啥	mandarin	15.40	1314	2439	1	2
+1813	再会	tse we	phrase	goodbye		15.40	1304	2442	1	2
+1814	勿止	veh tsy	adv.	more than, not just		15.40	1293	2443	1	2
+1815	包房	pau vaon	n.	private room (in a restaurant)		15.40	1307	2441	1	2
+1816	失落	seh loh	adj.	let down, low		15.40	1328	2442	1	2
+1817	报社	pau zo	n.	newspaper office		15.40	1304	2445	1	2
+1818	搛	cie	v.	to pick up (food, with chopsticks)		15.40	1315	2454	1	1
+1819	栗	lih	n.	chestnut		15.40	1311	2445	1	2
+1820	歪	hua	adj.	crooked		15.40	1316	2445	1	2
+1821	照样	tsau yan	adv.	as usual, all the same		15.40	1332	2450	1	2
+1822	签证	tshie tsen	n.	visa		15.40	1323	2444	1	2
+1823	舍得	so teh	v.	to be willing to part with		15.40	1308	2452	1	2
+1824	记得	ci teh	v.	to remember		15.40	1299	2449	1	2
+1825	食堂	zeh daon	n.	canteen		15.40	1298	2454	1	2
+1826	夏天	gho thie	n.	summer	written-only	15.24	1582	1871	0	23
+1827	忽	hueh	adv.	all of a sudden	written-only	15.24	1495	1991	0	16
+1828	鼠	tshyu	n.	mouse, rat (in 老鼠)	written-only	15.24	1503	1982	0	11
+1829	中介	tson ka	n.	agent		14.85	1311	2451	1	1
+1830	冷清	lan tshin	adj.	quiet, deserted		14.85	1341	2451	1	1
+1831	噢	au	interj.	oh!, I see		14.85	1303	2451	1	1
+1832	太极拳	tha jih jioe	n.	tai chi		14.85	1314	2453	1	1
+1833	帽子	mau tsy	n.	hat		14.85	1324	2455	1	1
+1834	愉快	yu khua	adj.	pleasant		14.85	1316	2455	1	1
+1835	电视机	die zy ci	n.	television set		14.85	1302	2458	1	1
+1836	瘦	seu	adj.	thin, skinny		14.85	1302	2457	1	1
+1837	笑话	siau gho	n.	joke		14.85	1323	2458	1	1
+1838	老足	lau tsoh	adj.	plenty, very full		14.85	1349	2457	1	1
+1839	袜子	meh tsy	n.	socks		14.85	1319	2460	1	1
+1840	醉	tsoe	adj.	drunk		14.85	1343	2461	1	1
+1841	钥匙	yah zy	n.	key		14.85	1281	2462	1	1
+1842	阿爷	a ya	n.	grandfather (father's father)		14.85	1303	2461	1	1
+1843	霜	saon	n.	frost		14.85	1307	2463	1	1
+1844	面子	mie tsy	n.	face, reputation		14.85	1297	2459	1	1
+1845	馄饨	wen den	n.	wontons		14.85	1351	2463	1	1
+1846	净	zin	adj.	clean	written-only	14.69	1565	1967	0	14
+1847	反映	fae ian	v.	to report (a problem)	written-only	14.69	1605	1880	0	25
+1848	对方	te faon	n.	the other side, the other person	written-only	14.69	1575	1901	0	22
+1849	沙漠	so moh	n.	desert	written-only	14.69	1580	1905	0	19
+1850	浴	yoh	n.	a bath (in 汏浴)	written-only	14.69	1328	2492	0	3
+1851	终于	tson yu	adv.	at last	written-only	14.69	1598	1884	0	25
+1852	颗	khu	class.	bead, small ball (一颗糖)	written-only	14.69	1569	1923	0	17
+1853	乐趣	loh tshiu	n.	pleasure, fun	spoken-only	14.31	1314	2454	1	0
+1854	亏本	khue pen	v.	to make a loss	spoken-only	14.31	1345	2455	1	0
+1855	伯伯	pah pah	n.	uncle (an older man)	spoken-only	14.31	1312	2456	1	0
+1856	冷饮	lan in	n.	cold drink	spoken-only	14.31	1337	2456	1	0
+1857	勿好意思	veh hau i sy	phrase	sorry, I'm embarrassed to ask	spoken-only	14.31	1358	2455	1	0
+1858	安心	oe sin	adj.	at ease	spoken-only	14.31	1313	2457	1	0
+1859	定金	din cin	n.	deposit	spoken-only	14.31	1312	2458	1	0
+1860	小伙子	siau hu tsy	n.	young lad	spoken-only	14.31	1359	2456	1	0
+1861	工作证	kon tsoh tsen	n.	work ID	spoken-only	14.31	1338	2459	1	0
+1862	工钿	kon die	n.	wages, pay	spoken-only	14.31	1338	2459	1	0
+1863	总个来讲	tson gheh le kaon	phrase	all in all	spoken-only	14.31	1304	2461	1	0
+1864	招呼	tsau hu	n.	a greeting	spoken-only	14.31	1315	2459	1	0
+1865	收作	seu tsoh	v.	to tidy up; to deal with (someone)	spoken-only	14.31	1292	2461	1	0
+1866	明年	min nyie	n.	next year	spoken-only	14.31	1348	2461	1	0
+1867	桌子	tsoh tsy	n.	desk (Mandarin-style word for table)	mandarin-style,spoken-only	14.31	1316	2461	1	0
+1868	涨价	tsan ka	v.	to go up in price	spoken-only	14.31	1310	2461	1	0
+1869	物业	veh nyih	n.	property management (of a block of flats)	spoken-only	14.31	1328	2463	1	0
+1870	珍惜	tsen sih	v.	to treasure	spoken-only	14.31	1313	2464	1	0
+1871	砸	zaeh	v.	to smash; to bungle	spoken-only	14.31	1360	2461	1	0
+1872	老老实实	lau lau zeh zeh	adv.	honestly, obediently	spoken-only	14.31	1351	2465	1	0
+1873	舍勿得	so veh teh	v.	cannot bear to part with	spoken-only	14.31	1356	2463	1	0
+1874	记性	ci sin	n.	memory (a good or bad one)	spoken-only	14.31	1332	2464	1	0
+1875	锅子	ku tsy	n.	pot, pan	spoken-only	14.31	1349	2465	1	0
+1876	锈	sieu	n.	rust	spoken-only	14.31	1325	2466	1	0
+1877	阿娘	a nyan	n.	grandmother (father's mother)	spoken-only	14.31	1318	2466	1	0
+1878	香蕉	shian tsiau	n.	banana	spoken-only	14.31	1342	2467	1	0
+1879	捐	cioe	v.	to donate	written-only	14.15	1594	1914	0	20
+1880	普通话	phu thon gho	n.	Mandarin, Putonghua	written-only	14.15	1572	1959	0	17
+1881	稳	uen	adj.	steady	written-only	14.15	1611	1899	0	22
+1882	统计	thon ci	n.	statistics	written-only	14.15	1622	1890	0	25
+1883	绳	zen	n.	rope	written-only	14.15	1493	2190	0	6
+1884	舌	zeh	n.	tongue	written-only	14.15	1503	2059	0	10
+1885	高峰	kau fon	n.	rush hour, peak	written-only	14.15	1599	1911	0	22
+1886	乘客	zen khah	n.	passenger	written-only	13.61	1592	1944	0	17
+1887	先生	sie san	n.	Mr; husband; teacher (old-fashioned)	written-only	13.61	1590	1940	0	17
+1888	团队	doe de	n.	team	written-only	13.61	1593	1944	0	14
+1889	小时	siau zy	n.	hour	written-only	13.61	1584	1947	0	16
+1890	秒	miau	class.	second (of time)	written-only	13.61	1613	1932	0	19
+1891	视频	zy bin	n.	video	written-only	13.61	1573	1968	0	17
+1892	锁	su	v.	to lock	written-only	13.61	1625	1917	0	22
+1893	上映	zaon ian	v.	to be showing (a film)	written-only	13.06	1555	2013	0	13
+1894	主持	tsyu zy	v.	to host (a programme)	written-only	13.06	1601	1952	0	16
+1895	医生	i san	n.	doctor	written-only	13.06	1608	1936	0	18
+1896	惨	tshoe	adj.	terrible, awful (what happened)	written-only	13.06	1634	1918	0	21
+1897	杨浦	yan phu	n.	Yangpu (a district)	written-only	13.06	1608	1958	0	17
+1898	漫	moe	v.	to overflow	written-only	13.06	1564	1980	0	16
+1899	火车	hu tsho	n.	train	written-only	13.06	1554	2034	0	13
+1900	灵光	lin kuaon	adj.	clever; working properly	written-only	13.06	1639	1913	0	24
+1901	终点站	tson tie zae	n.	last stop	written-only	13.06	1552	2030	0	11
+1902	自动	zy don	adj.	automatic	written-only	13.06	1608	1971	0	15
+1903	专业	tsoe nyih	n.	subject, major (at university)	written-only	12.52	1621	1941	0	18
+1904	出发	tsheh faeh	v.	to set off, to set out	written-only	12.52	1645	1924	0	21
+1905	寄	ci	v.	to post, to send	written-only	12.52	1598	1962	0	15
+1906	斜	zia	adj.	slanting, at an angle	written-only	12.52	1590	2019	0	12
+1907	淹	ie	v.	to flood	written-only	12.52	1472	2129	0	11
+1908	电影院	die in yoe	n.	cinema	written-only	12.52	1604	2012	0	13
+1909	看见	khoe cie	v.	to see (catch sight of)	written-only	12.52	1596	1980	0	15
+1910	联系	lie yi	v.	to get in touch with	written-only	12.52	1660	1938	0	21
+1911	胶	kau	n.	glue	written-only	12.52	1568	2017	0	14
+1912	课程	khu zen	n.	course	written-only	12.52	1604	2004	0	14
+1913	适合	seh gheh	v.	to suit	written-only	12.52	1645	1925	0	20
+1914	高中	kau tson	n.	high school	written-only	12.52	1612	1978	0	14
+1915	世界上	sy ka zaon	n.	in the world	written-only	11.97	1656	1923	0	21
+1916	凌晨	lin zen	n.	the small hours	written-only	11.97	1613	1989	0	14
+1917	刷	seh	v.	to brush; to swipe (a card)	written-only	11.97	1564	2048	0	11
+1918	劝	chioe	v.	to advise, to talk (someone) round	written-only	11.97	1642	1943	0	19
+1919	单词	tae zy	n.	word (in a vocabulary list)	written-only	11.97	1511	2116	0	10
+1920	学生子	ghoh san tsy	n.	schoolchild (Shanghainese)	written-only	11.97	1580	2042	0	12
+1921	擦	tshaeh	v.	to rub, to wipe	written-only	11.97	1609	2012	0	12
+1922	考试	khau sy	n.	exam	written-only	11.97	1603	2033	0	12
+1923	职位	tseh we	n.	position, post	written-only	11.97	1648	1966	0	17
+1924	坑	khan	n.	pit, hole	written-only	11.43	1535	2201	0	6
+1925	堵	tu	v.	to be blocked, to jam	written-only	11.43	1664	1952	0	18
+1926	尺	tshah	n.	ruler	written-only	11.43	1652	1981	0	16
+1927	弯	uae	adj.	bent, curved	written-only	11.43	1616	1997	0	14
+1928	积极	tsih jih	adj.	keen, active	written-only	11.43	1669	1980	0	16
+1929	笃	toh	v.	to simmer	written-only	11.43	1667	1963	0	17
+1930	给			(Mandarin word) — Shanghainese says 拨	mandarin,written-only	11.43	1655	1985	0	17
+1931	转去	tsoe chi	v.	to go home, to go back	written-only	11.43	1692	1952	0	19
+1932	修复	sieu voh	v.	to restore	written-only	10.88	1661	1980	0	16
+1933	县城	yoe zen	n.	county town	written-only	10.88	1678	1982	0	17
+1934	律师	lih sy	n.	lawyer	written-only	10.88	1649	1997	0	14
+1935	棒	baon	adj.	great, excellent (colloquial)	written-only	10.88	1635	2051	0	11
+1936	看法	khoe faeh	n.	view, opinion	written-only	10.88	1658	2015	0	13
+1937	突然	deh zoe	adv.	suddenly	written-only	10.88	1705	1961	0	20
+1938	自行车	zy yin tsho	n.	bicycle	written-only	10.88	1437	2422	0	4
+1939	你			(Mandarin word) — Shanghainese says 侬	mandarin,written-only	10.34	1676	2010	0	16
+1940	挤	tsi	v.	to squeeze, to cram (Mandarin-style)	mandarin-style,written-only	10.34	1664	2014	0	13
+1941	教授	ciau zeu	n.	professor	written-only	10.34	1702	1984	0	16
+1942	月亮	yuih lian	n.	the moon	written-only	10.34	1638	2116	0	8
+1943	窗	tshaon	n.	window	written-only	10.34	1684	2005	0	15
+1944	一径	ih cin	adv.	all along, always	written-only	9.80	1713	1995	0	15
+1945	中间	tson cie	n.	the middle	written-only	9.80	1721	2001	0	16
+1946	任务	zen vu	n.	task	written-only	9.80	1685	2032	0	11
+1947	冬天	ton thie	n.	winter	written-only	9.80	1709	2008	0	14
+1948	删	sae	v.	to delete	written-only	9.80	1721	1987	0	15
+1949	原地	nyoe di	n.	the same spot	written-only	9.80	1714	1989	0	16
+1950	地图	di du	n.	map	written-only	9.80	1701	2001	0	15
+1951	强制	jian tsy	v.	to force, to compel	written-only	9.80	1730	1981	0	18
+1952	柱	zyu	n.	pillar	written-only	9.80	1706	1996	0	16
+1953	桶	don	n.	bucket	written-only	9.80	1598	2298	0	5
+1954	燥	sau	adj.	dry (air, skin)	written-only	9.80	1723	1988	0	15
+1955	确认	chiah nyin	v.	to confirm (a booking, a detail)	written-only	9.80	1724	2012	0	16
+1956	碎	se	adj.	broken into bits	written-only	9.80	1730	1985	0	18
+1957	缸	kaon	n.	vat, big jar	written-only	9.80	1492	2505	0	3
+1958	覅	viau	adv.	don't	written-only	9.80	1700	2037	0	14
+1959	赌	tu	v.	to gamble	written-only	9.80	1575	2265	0	6
+1960	车厢	tsho sian	n.	carriage (of a train)	written-only	9.80	1606	2322	0	5
+1961	青霉素	tshin me su	n.	penicillin	written-only	9.80	1412	2523	0	1
+1962	之内	tsy ne	n.	within (三日之内)	written-only	9.25	1726	2015	0	15
+1963	出版社	tsheh pae zo	n.	publisher	written-only	9.25	1666	2110	0	9
+1964	帅	se	adj.	handsome	written-only	9.25	1732	2009	0	17
+1965	扯	tsha	v.	to tug	written-only	9.25	1675	2095	0	10
+1966	挑战	thiau tsoe	n.	challenge	written-only	9.25	1732	2026	0	14
+1967	秘密	pi mih	n.	secret	written-only	9.25	1753	2006	0	16
+1968	糕	kau	n.	cake	written-only	9.25	1691	2098	0	10
+1969	花园	ho yoe	n.	garden	written-only	9.25	1727	2027	0	14
+1970	证实	tsen zeh	v.	to confirm (as true)	written-only	9.25	1731	2026	0	15
+1971	喜剧	shi jih	n.	comedy	written-only	8.71	1738	2063	0	11
+1972	囡儿	noe ng	n.	daughter	written-only	8.71	1723	2100	0	10
+1973	居委会	ciu ue we	n.	residents' committee	written-only	8.71	1578	2308	0	6
+1974	常常	zan zan	adv.	often (Mandarin-style)	mandarin-style,written-only	8.71	1745	2025	0	15
+1975	担心	tae sin	v.	to worry	written-only	8.71	1766	2038	0	15
+1976	撕	sy	v.	to tear	written-only	8.71	1722	2060	0	12
+1977	施工	sy kon	n.	building works	written-only	8.71	1749	2046	0	14
+1978	昏	huen	adj.	muddle-headed; dizzy	written-only	8.71	1668	2127	0	10
+1979	芋	yu	n.	taro	written-only	8.71	1603	2359	0	5
+1980	虹	ghon	n.	rainbow (short form)	written-only	8.71	1739	2060	0	12
+1981	西安	si oe	n.	Xi'an	written-only	8.71	1729	2086	0	12
+1982	辞职	zy tseh	v.	to resign	written-only	8.71	1762	2040	0	15
+1983	配合	phe gheh	v.	to cooperate	written-only	8.71	1759	2032	0	15
+1984	骗	phie	v.	to cheat, to con	written-only	8.71	1767	2032	0	15
+1985	停车场	din tsho zan	n.	car park	written-only	8.16	1740	2085	0	11
+1986	囥	khaon	v.	to put away, to hide	written-only	8.16	1767	2056	0	13
+1987	宕	daon	v.	to put off (a payment)	written-only	8.16	1675	2215	0	6
+1988	度假	du ka	v.	to go on holiday	written-only	8.16	1692	2151	0	9
+1989	开幕	khe mu	v.	to open (an event)	written-only	8.16	1734	2111	0	11
+1990	故障	ku tsaon	n.	breakdown, fault	written-only	8.16	1708	2188	0	7
+1991	校长	yau tsan	n.	head teacher	written-only	8.16	1706	2133	0	9
+1992	生煎	san tsie	n.	pan-fried pork buns	written-only	8.16	1581	2501	0	2
+1993	矮	a	adj.	short (not tall)	written-only	8.16	1736	2144	0	9
+1994	蜂	fon	n.	bee	written-only	8.16	1609	2342	0	5
+1995	蜜	mih	n.	honey	written-only	8.16	1659	2327	0	5
+1996	迟	zy	adj.	late (behind time)	written-only	8.16	1778	2055	0	13
+1997	酷	khoh	adj.	cool (slang)	written-only	8.16	1774	2079	0	13
+1998	错误	tshu ngu	n.	mistake	written-only	8.16	1778	2057	0	13
+1999	一期	ih ji	n.	an episode, a phase	written-only	7.62	1791	2043	0	14
+2000	串	tshoe	class.	a string (of beads, keys)	written-only	7.62	1783	2056	0	13
+2001	二期	nyi ji	n.	phase two	written-only	7.62	1763	2087	0	11
+2002	亲戚	tshin tshih	n.	relatives	written-only	7.62	1776	2081	0	12
+2003	全名	zie min	n.	full name	written-only	7.62	1786	2046	0	14
+2004	原则	nyoe tseh	n.	principle	written-only	7.62	1788	2061	0	13
+2005	戳	tshoh	v.	to poke	written-only	7.62	1685	2278	0	5
+2006	磨	mu	v.	to grind	written-only	7.62	1787	2061	0	14
+2007	笼	lon	n.	steamer basket	written-only	7.62	1759	2119	0	11
+2008	观众	kuoe tson	n.	audience	written-only	7.62	1790	2067	0	14
+2009	遮	tso	v.	to cover, to shade	written-only	7.62	1774	2107	0	11
+2010	阳光	yan kuaon	n.	sunlight	written-only	7.62	1761	2172	0	9
+2011	馅	ghae	n.	filling	written-only	7.62	1681	2346	0	5
+2012	匀	yuin	adj.	even	written-only	7.07	1813	2095	0	12
+2013	咖啡	kha fi	n.	coffee	written-only	7.07	1804	2081	0	11
+2014	感受	koe zeu	n.	feelings	written-only	7.07	1779	2156	0	9
+2015	抄	tshau	v.	to copy	written-only	7.07	1721	2230	0	7
+2016	挡	taon	v.	to block	written-only	7.07	1790	2089	0	11
+2017	琴	jin	n.	musical instrument (piano, violin)	written-only	7.07	1781	2113	0	11
+2018	病人	bin nyin	n.	patient	written-only	7.07	1784	2140	0	9
+2019	蚕	zoe	n.	silkworm	written-only	7.07	1713	2338	0	5
+2020	递	di	v.	to pass (something to someone)	written-only	7.07	1813	2132	0	11
+2021	链	lie	n.	chain	written-only	7.07	1798	2119	0	10
+2022	雾	vu	n.	fog	written-only	7.07	1777	2176	0	8
+2023	鹅	ngu	n.	goose	written-only	7.07	1743	2253	0	6
+2024	三分之一	sae fen tsy ih	num.	a third	written-only	6.53	1821	2092	0	12
+2025	争论	tsen len	n.	argument, debate	written-only	6.53	1817	2092	0	12
+2026	办公室	bae kon seh	n.	office	written-only	6.53	1794	2174	0	8
+2027	叠	dih	v.	to fold	written-only	6.53	1774	2168	0	8
+2028	啥辰光	sa zen kuaon	pron.	when?	written-only	6.53	1813	2084	0	12
+2029	尿	'nyau	n.	urine	written-only	6.53	1774	2279	0	6
+2030	扮	pae	v.	to dress up as	written-only	6.53	1804	2112	0	10
+2031	旅客	liu khah	n.	passenger, traveller	written-only	6.53	1818	2113	0	11
+2032	暴雨	bau yu	n.	rainstorm	written-only	6.53	1588	2496	0	1
+2033	栏	lae	n.	column (in a newspaper)	written-only	6.53	1805	2152	0	9
+2034	洋行	yan ghaon	n.	foreign trading house	written-only	6.53	1738	2298	0	6
+2035	漏	leu	v.	to leak	written-only	6.53	1816	2147	0	9
+2036	终点	tson tie	n.	finish line; terminus	written-only	6.53	1765	2230	0	8
+2037	航班	ghaon pae	n.	flight	written-only	6.53	1809	2170	0	9
+2038	象棋	zian ji	n.	Chinese chess	written-only	6.53	1671	2516	0	2
+2039	主持人	tsyu zy nyin	n.	presenter, host	written-only	5.99	1793	2215	0	7
+2040	共享	gon shian	v.	to share	written-only	5.99	1745	2303	0	6
+2041	典礼	tie li	n.	ceremony	written-only	5.99	1817	2143	0	10
+2042	商场	saon zan	n.	shopping centre	written-only	5.99	1837	2162	0	9
+2043	回复	we voh	v.	to reply	written-only	5.99	1792	2359	0	5
+2044	屏幕	bin mu	n.	screen	written-only	5.99	1826	2171	0	8
+2045	平安	bin oe	adj.	safe and sound	written-only	5.99	1772	2296	0	6
+2046	幼儿园	ieu r yoe	n.	kindergarten	written-only	5.99	1747	2383	0	4
+2047	拓宽	thoh khuoe	v.	to widen (a road)	written-only	5.99	1823	2162	0	9
+2048	浅	tshie	adj.	shallow; light (of a colour)	written-only	5.99	1830	2163	0	9
+2049	环保	guae pau	adj.	environmentally friendly	written-only	5.99	1789	2298	0	6
+2050	答应	taeh in	v.	to agree to, to promise	written-only	5.99	1847	2154	0	10
+2051	罚款	vaeh khuoe	n.	a fine	written-only	5.99	1820	2227	0	8
+2052	负责人	veu tseh nyin	n.	person in charge	written-only	5.99	1812	2232	0	8
+2053	鞋	gha	n.	shoe	written-only	5.99	1788	2332	0	6
+2054	饼	pin	n.	round flat cake; biscuit	written-only	5.99	1813	2258	0	7
+2055	一生	ih sen	n.	one's whole life	written-only	5.44	1861	2168	0	10
+2056	上半日	zaon poe nyih	n.	the morning	written-only	5.44	1844	2149	0	9
+2057	会员	we yoe	n.	member	written-only	5.44	1809	2355	0	5
+2058	公交车	kon ciau tsho	n.	city bus	written-only	5.44	1808	2271	0	6
+2059	宿舍	soh so	n.	dormitory	written-only	5.44	1774	2377	0	5
+2060	小组	siau tsu	n.	group	written-only	5.44	1857	2151	0	10
+2061	工作人员	kon tsoh nyin yoe	n.	staff member	written-only	5.44	1857	2149	0	10
+2062	当场	taon zan	adv.	on the spot	written-only	5.44	1857	2174	0	10
+2063	找			(Mandarin word) — Shanghainese says 寻	mandarin,written-only	5.44	1799	2273	0	5
+2064	抛	phau	v.	to toss	written-only	5.44	1853	2158	0	10
+2065	晴	zin	adj.	clear, sunny	written-only	5.44	1843	2232	0	8
+2066	暂停	zae din	v.	to suspend	written-only	5.44	1865	2170	0	10
+2067	沪剧	wu jih	n.	Shanghai opera	written-only	5.44	1727	2439	0	4
+2068	肠	zan	n.	intestines; sausage	written-only	5.44	1837	2245	0	7
+2069	脸	lie	n.	face (Mandarin-style)	mandarin-style,written-only	5.44	1829	2287	0	7
+2070	规律	kue lih	n.	pattern, regularity	written-only	5.44	1853	2246	0	8
+2071	阿爸	a pa	n.	father, dad (the Shanghainese word)	written-only	5.44	1869	2180	0	10
+2072	雇	ku	v.	to hire	written-only	5.44	1840	2266	0	7
+2073	顺利	zen li	adj.	smooth, without a hitch	written-only	5.44	1870	2180	0	10
+2074	到达	tau daeh	v.	to arrive	written-only	4.90	1878	2173	0	9
+2075	医学院	i ghoh yoe	n.	medical school	written-only	4.90	1846	2220	0	7
+2076	四季	sy ci	n.	the four seasons	written-only	4.90	1847	2302	0	6
+2077	姑娘	ku nyan	n.	girl, young woman	written-only	4.90	1860	2257	0	7
+2078	工程师	kon zen sy	n.	engineer	written-only	4.90	1886	2205	0	9
+2079	爪	tsau	n.	claw	written-only	4.90	1843	2314	0	6
+2080	爹	tia	n.	dad (old-fashioned)	written-only	4.90	1866	2297	0	6
+2081	老城厢	lau zen sian	n.	the old walled city of Shanghai	written-only	4.90	1844	2266	0	7
+2082	螺	lu	n.	snail (river snail)	written-only	4.90	1856	2255	0	7
+2083	讲话	kaon gho	v.	to talk, to speak	written-only	4.90	1891	2204	0	9
+2084	跪	gue	v.	to kneel	written-only	4.90	1842	2354	0	5
+2085	躲	tu	v.	to hide	written-only	4.90	1884	2227	0	9
+2086	靴	shioe	n.	boots	written-only	4.90	1832	2432	0	4
+2087	一塌糊涂	ih thaeh wu du	adv.	in a total mess	written-only	4.35	1900	2206	0	8
+2088	一时	ih zy	adv.	for a moment, just then	written-only	4.35	1896	2211	0	8
+2089	中饭	tson vae	n.	lunch	written-only	4.35	1824	2364	0	4
+2090	付费	fu fi	v.	to pay a fee	written-only	4.35	1875	2277	0	6
+2091	公平	kon bin	adj.	fair, even-handed	written-only	4.35	1884	2254	0	7
+2092	几时	ci zy	pron.	when? (which day, what time)	written-only	4.35	1877	2270	0	6
+2093	出国	tsheh kueh	v.	to go abroad	written-only	4.35	1902	2227	0	8
+2094	剧场	jih zan	n.	theatre	written-only	4.35	1862	2359	0	5
+2095	南市	noe zy	n.	Nanshi (the old walled-city district)	written-only	4.35	1889	2275	0	7
+2096	太极	tha jih	n.	tai chi (short form)	written-only	4.35	1850	2367	0	5
+2097	娶	tshiu	v.	to marry (a wife)	written-only	4.35	1885	2280	0	7
+2098	感谢	koe zia	v.	to thank (formally)	written-only	4.35	1896	2238	0	8
+2099	抹	meh	v.	to wipe (a table)	written-only	4.35	1879	2297	0	6
+2100	柴	za	n.	firewood	written-only	4.35	1906	2252	0	8
+2101	气象台	chi zian de	n.	weather bureau	written-only	4.35	1738	2500	0	1
+2102	水乡	syu shian	n.	water town	written-only	4.35	1890	2258	0	7
+2103	泼	pheh	v.	to splash	written-only	4.35	1851	2388	0	5
+2104	渔船	yu zoe	n.	fishing boat	written-only	4.35	1825	2495	0	3
+2105	渴	kheh	adj.	thirsty	written-only	4.35	1867	2313	0	6
+2106	爱情	e zin	n.	love (romantic)	written-only	4.35	1886	2257	0	7
+2107	看中	khoe tson	v.	to take a fancy to	written-only	4.35	1897	2259	0	7
+2108	稀	shi	adj.	watery, thin (porridge)	written-only	4.35	1844	2405	0	5
+2109	约会	iah we	n.	date, appointment	written-only	4.35	1907	2260	0	8
+2110	肿	tson	adj.	swollen	written-only	4.35	1895	2284	0	7
+2111	蹄	di	n.	trotter	written-only	4.35	1875	2367	0	5
+2112	适意	seh i	adj.	comfortable; well	written-only	4.35	1906	2260	0	8
+2113	通知	thon tsy	n.	notice, announcement	written-only	4.35	1903	2259	0	8
+2114	铃	lin	n.	bell	written-only	4.35	1878	2342	0	6
+2115	面孔	mie khon	n.	face	written-only	4.35	1857	2423	0	5
+2116	顺序	zen ziu	n.	order, sequence	written-only	4.35	1891	2272	0	7
+2117	颈	cin	n.	neck (in 头颈)	written-only	4.35	1898	2338	0	7
+2118	飘	phiau	v.	to drift, to flutter	written-only	4.35	1892	2297	0	7
+2119	分享	fen shian	v.	to share (with others)	written-only	3.81	1896	2307	0	5
+2120	刹车	tshaeh tsho	n.	brake	written-only	3.81	1876	2391	0	4
+2121	劈	phih	v.	to split (with an axe)	written-only	3.81	1921	2267	0	7
+2122	天堂	thie daon	n.	heaven	written-only	3.81	1857	2380	0	4
+2123	夸	kho	v.	to praise	written-only	3.81	1858	2476	0	3
+2124	屋里人	oh li nyin	n.	family, the people at home	written-only	3.81	1903	2303	0	6
+2125	屋顶	oh tin	n.	roof	written-only	3.81	1898	2308	0	6
+2126	展厅	tsoe thin	n.	exhibition room	written-only	3.81	1831	2481	0	3
+2127	心思	sin sy	n.	thoughts, attention	written-only	3.81	1924	2277	0	7
+2128	搬场	poe zan	v.	to move house	written-only	3.81	1877	2406	0	4
+2129	故意	ku i	adv.	on purpose	written-only	3.81	1926	2291	0	7
+2130	来事	le zy	adj.	able, capable; OK	written-only	3.81	1930	2307	0	7
+2131	柜	gue	n.	cupboard	written-only	3.81	1879	2385	0	5
+2132	楼梯	leu thi	n.	stairs	written-only	3.81	1908	2316	0	6
+2133	橙	zen	n.	orange (the fruit)	written-only	3.81	1933	2262	0	7
+2134	淋	lin	v.	to get soaked	written-only	3.81	1903	2327	0	6
+2135	熏	shiuin	v.	to smoke (fish, meat)	written-only	3.81	1920	2305	0	7
+2136	竟然	cin zoe	adv.	unexpectedly, of all things	written-only	3.81	1905	2332	0	6
+2137	臂	pi	n.	arm (in 手臂)	written-only	3.81	1919	2330	0	6
+2138	走廊	tseu laon	n.	corridor	written-only	3.81	1915	2345	0	6
+2139	陆家嘴	loh ka tsyu	n.	Lujiazui (Pudong's finance district)	written-only	3.81	1889	2428	0	4
+2140	霉	me	n.	mould	written-only	3.81	1896	2422	0	5
+2141	高温	kau uen	n.	heatwave	written-only	3.81	1876	2451	0	4
+2142	书面语	syu mie nyu	n.	written language	written-only	3.27	1923	2337	0	5
+2143	事情			(Mandarin word) — Shanghainese says 事体	mandarin,written-only	3.27	1940	2279	0	6
+2144	作业	tsoh nyih	n.	homework (set by a school)	written-only	3.27	1923	2355	0	5
+2145	你们			(Mandarin word) — Shanghainese says 㑚	mandarin,written-only	3.27	1806	2470	0	1
+2146	剃	thi	v.	to shave; to cut (hair)	written-only	3.27	1873	2461	0	3
+2147	前方	zie faon	n.	ahead	written-only	3.27	1930	2363	0	5
+2148	卅	saeh	num.	thirty	written-only	3.27	1916	2402	0	4
+2149	单子	tae tsy	n.	list; receipt	written-only	3.27	1906	2386	0	4
+2150	可惜	khu sih	adj.	a pity	written-only	3.27	1940	2306	0	6
+2151	叶子	yih tsy	n.	leaf	written-only	3.27	1930	2364	0	5
+2152	啤酒	bi tsieu	n.	beer	written-only	3.27	1937	2361	0	5
+2153	地址	di tsy	n.	address	written-only	3.27	1935	2373	0	5
+2154	塑料	su liau	n.	plastic	written-only	3.27	1901	2389	0	4
+2155	大厅	du thin	n.	hall, lobby	written-only	3.27	1937	2366	0	5
+2156	失业	seh nyih	v.	to lose one's job	written-only	3.27	1911	2398	0	4
+2157	家具	ka jiu	n.	furniture	written-only	3.27	1873	2475	0	3
+2158	悔	hue	v.	to regret	written-only	3.27	1936	2373	0	5
+2159	惹	za	v.	to provoke, to wind up	written-only	3.27	1946	2312	0	6
+2160	感冒	koe mau	v.	to have a cold	written-only	3.27	1937	2375	0	5
+2161	押金	aeh cin	n.	deposit (returnable)	written-only	3.27	1892	2484	0	2
+2162	拷	khau	v.	to copy (a file)	written-only	3.27	1939	2386	0	5
+2163	支付宝	tsy fu pau	n.	Alipay	written-only	3.27	1854	2489	0	2
+2164	晃	huaon	v.	to sway	written-only	3.27	1848	2491	0	2
+2165	梨	li	n.	pear	written-only	3.27	1927	2372	0	5
+2166	泪	li	n.	tears	written-only	3.27	1955	2322	0	6
+2167	清楚	tshin tshu	adj.	clear	written-only	3.27	1949	2323	0	6
+2168	特为	deh we	adv.	specially, on purpose	written-only	3.27	1955	2321	0	6
+2169	瘪	pih	adj.	deflated, flat	written-only	3.27	1954	2328	0	6
+2170	砍	khae	v.	to chop down	written-only	3.27	1964	2343	0	6
+2171	蜡烛	laeh tsoh	n.	candle	written-only	3.27	1890	2511	0	3
+2172	读者	doh tse	n.	reader	written-only	3.27	1924	2418	0	5
+2173	谁			(Mandarin word) — Shanghainese says 啥人	mandarin,written-only	3.27	1921	2510	0	4
+2174	起飞	chi fi	v.	to take off (a plane)	written-only	3.27	1944	2402	0	5
+2175	题目	di moh	n.	exercise, (exam) question	written-only	3.27	1946	2426	0	5
+2176	中等	tson ten	adj.	medium	written-only	2.72	1965	2355	0	5
+2177	伞	sae	n.	umbrella	written-only	2.72	1974	2357	0	5
+2178	兔	thu	n.	rabbit	written-only	2.72	1954	2446	0	4
+2179	决心	ciuih sin	n.	determination	written-only	2.72	1947	2464	0	3
+2180	后生	gheu san	n.	young man; young	written-only	2.72	1959	2384	0	4
+2181	大官	du kuoe	n.	high official	written-only	2.72	1982	2377	0	5
+2182	女小囡	nyu siau noe	n.	little girl	written-only	2.72	1960	2391	0	4
+2183	姆妈	'm 'ma	n.	mother, mum (the Shanghainese word)	written-only	2.72	1967	2386	0	4
+2184	对面	te mie	n.	opposite	written-only	2.72	1972	2381	0	5
+2185	尾巴	vi po	n.	tail (the everyday word)	written-only	2.72	1982	2376	0	5
+2186	布置	pu tsy	v.	to arrange, to set up	written-only	2.72	1981	2376	0	5
+2187	当兵	taon pin	v.	to serve in the army	written-only	2.72	1951	2396	0	4
+2188	志愿者	tsy nyoe tse	n.	volunteer	written-only	2.72	1927	2481	0	3
+2189	总数	tson su	n.	total	written-only	2.72	1957	2399	0	4
+2190	手术	seu zeh	n.	operation (surgery)	written-only	2.72	1965	2416	0	4
+2191	捧	phon	v.	to hold in both hands	written-only	2.72	1958	2395	0	4
+2192	搅	kau	v.	to stir; to disturb	written-only	2.72	1955	2395	0	4
+2193	撑	tshan	v.	to hold up (an umbrella)	written-only	2.72	1991	2376	0	5
+2194	文书	ven syu	n.	clerk	written-only	2.72	1993	2378	0	5
+2195	日子	nyih tsy	n.	day; days, life	written-only	2.72	1984	2387	0	5
+2196	日期	nyih ji	n.	date	written-only	2.72	1953	2400	0	4
+2197	月中	yuih tson	n.	the middle of the month	written-only	2.72	1969	2412	0	4
+2198	来历	le lih	n.	origin, history	written-only	2.72	1983	2396	0	5
+2199	烊	yan	v.	to close for the night (a shop)	written-only	2.72	1996	2398	0	5
+2200	爸	pa	n.	dad	written-only	2.72	1870	2504	0	1
+2201	痒	yan	adj.	itchy	written-only	2.72	1916	2494	0	3
+2202	眉	mi	n.	eyebrow	written-only	2.72	1987	2402	0	5
+2203	石桥	zah jiau	n.	stone bridge	written-only	2.72	1989	2395	0	5
+2204	硕士	zah zy	n.	master's degree	written-only	2.72	1980	2393	0	5
+2205	秋天	tshieu thie	n.	autumn	written-only	2.72	1977	2407	0	5
+2206	肩	cie	n.	shoulder (in 肩胛)	written-only	2.72	1958	2507	0	3
+2207	落雨	loh yu	v.	to rain	written-only	2.72	1988	2419	0	5
+2208	辞脱	zy theh	v.	to quit (a job)	written-only	2.72	1986	2424	0	5
+2209	钝	den	adj.	blunt	written-only	2.72	1989	2418	0	5
+2210	钩	keu	n.	hook	written-only	2.72	1968	2436	0	4
+2211	雀	tshiah	n.	sparrow	written-only	2.72	1911	2520	0	3
+2212	顶好	tin hau	adj.	the best	written-only	2.72	1984	2421	0	5
+2213	一律	ih lih	adv.	without exception	written-only	2.18	2002	2368	0	4
+2214	他们			(Mandarin word) — Shanghainese says 伊拉	mandarin,written-only	2.18	2004	2368	0	4
+2215	侄	zeh	n.	nephew (brother's son)	written-only	2.18	1982	2461	0	3
+2216	保安	pau oe	n.	security guard	written-only	2.18	2007	2443	0	4
+2217	候车室	gheu tsho seh	n.	waiting room	written-only	2.18	2006	2370	0	4
+2218	出世	tsheh sy	v.	to be born	written-only	2.18	2023	2375	0	4
+2219	勿适意	veh seh i	adj.	unwell, not feeling right	written-only	2.18	2011	2383	0	4
+2220	合适	gheh seh	adj.	suitable, fitting	written-only	2.18	1988	2466	0	3
+2221	喜欢			(Mandarin word) — Shanghainese says 欢喜	mandarin,written-only	2.18	2006	2392	0	4
+2222	嘉宾	ka pin	n.	guest (on a programme)	written-only	2.18	1975	2476	0	2
+2223	坚决	cie ciuih	adv.	firmly	written-only	2.18	1985	2472	0	3
+2224	垮	kho	v.	to fall apart	written-only	2.18	2003	2386	0	4
+2225	外卖	nga ma	n.	takeaway, food delivery	written-only	2.18	2009	2385	0	4
+2226	夜市	ya zy	n.	night market	written-only	2.18	1986	2473	0	3
+2227	失望	seh maon	adj.	disappointed	written-only	2.18	2014	2395	0	4
+2228	婚礼	huen li	n.	wedding	written-only	2.18	2004	2389	0	4
+2229	嵌	khae	v.	to be wedged, to be squeezed in between	written-only	2.18	2008	2396	0	4
+2230	巧克力	chiau kheh lih	n.	chocolate	written-only	2.18	2020	2397	0	4
+2231	念法	nyie faeh	n.	pronunciation, how (a word) is read	written-only	2.18	1950	2486	0	2
+2232	想象	sian zian	v.	to imagine	written-only	2.18	1968	2486	0	2
+2233	手表	seu piau	n.	watch	written-only	2.18	1996	2483	0	3
+2234	拌	boe	v.	to toss, to mix (cold dishes)	written-only	2.18	1989	2484	0	3
+2235	拗	nyeu	adj.	stubborn, contrary	written-only	2.18	1985	2481	0	3
+2236	招待	tsau de	v.	to look after (guests)	written-only	2.18	2014	2394	0	4
+2237	揩	kha	v.	to wipe	written-only	2.18	1990	2478	0	3
+2238	搁	koh	v.	to put down, to lay aside	written-only	2.18	1977	2482	0	3
+2239	搓	tshu	v.	to rub (between the hands); to play (mahjong)	written-only	2.18	1994	2485	0	3
+2240	放假	faon ka	v.	to be on holiday	written-only	2.18	1948	2491	0	2
+2241	早夜	tsau ya	n.	morning and evening	written-only	2.18	1950	2493	0	2
+2242	春天	tshen thie	n.	spring	written-only	2.18	2020	2408	0	4
+2243	智能手机	tsy nen seu ci	n.	smartphone	written-only	2.18	2009	2398	0	4
+2244	服务员	voh vu yoe	n.	waiter, attendant	written-only	2.18	1945	2492	0	2
+2245	枕	tsen	n.	pillow (in 枕头)	written-only	2.18	1901	2496	0	1
+2246	橘	ciuih	n.	tangerine	written-only	2.18	2003	2489	0	3
+2247	浴室	yoh seh	n.	bathroom	written-only	2.18	1958	2496	0	2
+2248	涩	seh	adj.	astringent	written-only	2.18	2015	2416	0	4
+2249	瀴	in	adj.	chilly (of water, weather)	written-only	2.18	1991	2494	0	3
+2250	灯光秀	ten kuaon sieu	n.	light show	written-only	2.18	1917	2502	0	1
+2251	猴	gheu	n.	monkey	written-only	2.18	2020	2416	0	4
+2252	电线	die sie	n.	electric wire	written-only	2.18	2008	2419	0	4
+2253	男小囡	noe siau noe	n.	little boy	written-only	2.18	1992	2498	0	3
+2254	睬	tshe	v.	to take notice of (勿睬伊 = ignore him)	written-only	2.18	1962	2504	0	2
+2255	知道			(Mandarin word) — Shanghainese says 晓得	mandarin,written-only	2.18	1918	2509	0	1
+2256	票价	phiau ka	n.	fare	written-only	2.18	1988	2502	0	3
+2257	窗口	tshaon kheu	n.	window (at a counter)	written-only	2.18	2022	2419	0	4
+2258	米饭	mi vae	n.	cooked rice	written-only	2.18	2023	2420	0	4
+2259	纱厂	so tshan	n.	cotton mill	written-only	2.18	1991	2507	0	3
+2260	细节	si tsih	n.	detail	written-only	2.18	2020	2431	0	4
+2261	节奏	tsih tseu	n.	rhythm	written-only	2.18	2005	2425	0	4
+2262	花样	ho yan	n.	pattern; trick	written-only	2.18	1992	2508	0	3
+2263	落雪	loh sih	v.	to snow	written-only	2.18	1931	2515	0	1
+2264	补偿	pu zaon	n.	compensation	written-only	2.18	2020	2447	0	4
+2265	衫	sae	n.	shirt, top	written-only	2.18	2027	2426	0	4
+2266	论文	len ven	n.	thesis, dissertation	written-only	2.18	2023	2431	0	4
+2267	身上	sen zaon	n.	on one's body	written-only	2.18	2008	2434	0	4
+2268	钓	tiau	v.	to fish (with a line)	written-only	2.18	2033	2442	0	4
+2269	阅读	yuih doh	n.	reading	written-only	2.18	2029	2443	0	4
+2270	集市	zih zy	n.	market fair	written-only	2.18	2024	2444	0	4
+2271	雨量	yu lian	n.	rainfall	written-only	2.18	1994	2520	0	3
+2272	顺便	zen bie	adv.	while you're at it	written-only	2.18	2024	2441	0	4
+2273	顾客	ku khah	n.	customer	written-only	2.18	2036	2434	0	4
+2274	预约	yu iah	v.	to book (an appointment)	written-only	2.18	2007	2522	0	3
+2275	鼻头	bih deu	n.	nose	written-only	2.18	1998	2524	0	3
+2276	一则	ih tseh	class.	an item (of news), a notice	written-only	1.63	1994	2463	0	2
+2277	亲友	tshin yeu	n.	family and friends	written-only	1.63	2041	2455	0	3
+2278	人行道	zen yin dau	n.	pavement	written-only	1.63	2053	2452	0	3
+2279	位子	we tsy	n.	seat	written-only	1.63	2048	2455	0	3
+2280	作文	tsoh ven	n.	composition, essay	written-only	1.63	2053	2462	0	3
+2281	保养	pau yan	v.	to look after (a car, one's skin)	written-only	1.63	2040	2461	0	3
+2282	全场	zie zan	n.	the whole audience	written-only	1.63	2048	2462	0	3
+2283	凳	ten	n.	stool	written-only	1.63	2054	2458	0	3
+2284	分期	fen ji	v.	to pay in instalments	written-only	1.63	2016	2471	0	2
+2285	分量	ven lian	n.	portion size	written-only	1.63	1968	2475	0	1
+2286	勿愿	veh nyoe	v.	to be unwilling	written-only	1.63	2046	2465	0	3
+2287	叮	tin	v.	to bite (of an insect)	written-only	1.63	2051	2467	0	3
+2288	吻	ven	v.	to kiss	written-only	1.63	2049	2471	0	3
+2289	咖啡色	kha fi seh	adj.	brown	written-only	1.63	1976	2480	0	1
+2290	咳嗽	kheh seu	v.	to cough	written-only	1.63	2047	2468	0	3
+2291	哨	sau	n.	whistle	written-only	1.63	2016	2478	0	2
+2292	外人	nga nyin	n.	outsider	written-only	1.63	2029	2478	0	2
+2293	夜景	ya cin	n.	the view at night	written-only	1.63	2013	2477	0	2
+2294	实习	zeh zih	v.	to do an internship	written-only	1.63	2059	2477	0	3
+2295	客厅	khah thin	n.	living room	written-only	1.63	2057	2476	0	3
+2296	尽快	zin khua	adv.	as soon as possible	written-only	1.63	2063	2477	0	3
+2297	影子	in tsy	n.	shadow	written-only	1.63	2023	2487	0	2
+2298	情形	zin yin	n.	situation, the state of things	written-only	1.63	2062	2481	0	3
+2299	惊喜	cin shi	n.	surprise	written-only	1.63	2061	2485	0	3
+2300	房东	vaon ton	n.	landlord	written-only	1.63	2015	2488	0	2
+2301	手工	seu kon	adj.	handmade	written-only	1.63	2052	2482	0	3
+2302	扫码	sau mo	v.	to scan a QR code	written-only	1.63	2063	2476	0	3
+2303	护照	wu tsau	n.	passport	written-only	1.63	2056	2483	0	3
+2304	拾	zeh	v.	to pick up (from the ground)	written-only	1.63	2068	2481	0	3
+2305	木头	moh deu	n.	wood	written-only	1.63	2071	2487	0	3
+2306	末班车	meh pae tsho	n.	the last bus	written-only	1.63	2023	2493	0	2
+2307	枣	tsau	n.	red date, jujube	written-only	1.63	2056	2489	0	3
+2308	栏目	lae moh	n.	column, programme	written-only	1.63	1986	2498	0	1
+2309	橘子	ciuih tsy	n.	tangerine, orange	written-only	1.63	2011	2495	0	2
+2310	洋葱	yan tshon	n.	onion	written-only	1.63	2021	2496	0	2
+2311	海景	he cin	n.	sea view	written-only	1.63	2061	2495	0	3
+2312	焖	'men	v.	to braise with the lid on	written-only	1.63	2074	2496	0	3
+2313	熬	ngau	v.	to stay up (late); to tough it out	written-only	1.63	2027	2500	0	2
+2314	物价	veh ka	n.	prices (of goods)	written-only	1.63	2064	2494	0	3
+2315	理发	li faeh	v.	to get a haircut	written-only	1.63	2065	2497	0	3
+2316	用功	yon kon	adj.	hard-working (at study)	written-only	1.63	2062	2495	0	3
+2317	病房	bin vaon	n.	hospital ward	written-only	1.63	2024	2503	0	2
+2318	盏	tsae	class.	classifier for lamps	grammar,written-only	1.63	2044	2503	0	2
+2319	碟	dih	n.	small dish, saucer	written-only	1.63	1980	2508	0	1
+2320	结局	cih jioh	n.	ending	written-only	1.63	2076	2506	0	3
+2321	维修	vi sieu	v.	to repair, to maintain	written-only	1.63	2071	2508	0	3
+2322	耳朵	nyi tu	n.	ear	written-only	1.63	2071	2510	0	3
+2323	走路	tseu lu	v.	to walk	written-only	1.63	2035	2517	0	2
+2324	起头	chi deu	adv.	at first	written-only	1.63	2073	2514	0	3
+2325	蹦	pan	v.	to hop	written-only	1.63	2030	2518	0	2
+2326	钢琴	kaon jin	n.	piano	written-only	1.63	1991	2521	0	1
+2327	钱包	zie pau	n.	wallet, purse	written-only	1.63	2038	2521	0	2
+2328	队员	de yoe	n.	team member	written-only	1.63	2080	2520	0	3
+2329	馋	zae	adj.	greedy (for food)	written-only	1.63	2084	2524	0	3
+2330	一口气	ih kheu chi	adv.	in one go	written-only	1.09	2102	2462	0	2
+2331	一局	ih jioh	n.	a game (of cards, chess)	written-only	1.09	2099	2461	0	2
+2332	事先	zy sie	adv.	beforehand	written-only	1.09	2107	2465	0	2
+2333	事后	zy gheu	adv.	afterwards	written-only	1.09	2116	2461	0	2
+2334	会计	kue ci	n.	accountant	written-only	1.09	2060	2471	0	1
+2335	住户	zyu wu	n.	resident (of a block)	written-only	1.09	2093	2465	0	2
+2336	全城	zie zen	n.	the whole city	written-only	1.09	2111	2467	0	2
+2337	公用电话	kon yon die gho	n.	public phone	written-only	1.09	2036	2472	0	1
+2338	兽医	seu i	n.	vet	written-only	1.09	2061	2473	0	1
+2339	冤枉	ioe uaon	adj.	wronged; a waste (冤枉路 = a wasted journey)	written-only	1.09	2105	2469	0	2
+2340	出租车	tsheh tsu tsho	n.	taxi	written-only	1.09	2064	2474	0	1
+2341	升职	sen tseh	v.	to be promoted	written-only	1.09	2105	2472	0	2
+2342	发财	faeh ze	v.	to get rich	written-only	1.09	2108	2474	0	2
+2343	古书	ku syu	n.	old books	written-only	1.09	2105	2474	0	2
+2344	叫声	ciau sen	n.	cry, call (of an animal)	written-only	1.09	2105	2474	0	2
+2345	号码	ghau mo	n.	number (phone, house)	written-only	1.09	2109	2474	0	2
+2346	哼	hen	interj.	hmph!	written-only	1.09	2112	2478	0	2
+2347	嘿	heh	interj.	hey!; heh	written-only	1.09	2122	2477	0	2
+2348	女朋友	nyu ban yeu	n.	girlfriend	written-only	1.09	2105	2480	0	2
+2349	安定	oe din	adj.	settled, secure	written-only	1.09	2121	2481	0	2
+2350	安静	oe zin	adj.	quiet, peaceful	written-only	1.09	2114	2483	0	2
+2351	定点	din tie	adj.	at fixed times	written-only	1.09	2110	2482	0	2
+2352	小屋	siau oh	n.	hut, small house	written-only	1.09	2062	2487	0	1
+2353	山海经	sae he cin	n.	a chat, a tall tale (Shanghainese)	written-only	1.09	2115	2484	0	2
+2354	崇明岛	zon min tau	n.	Chongming Island	written-only	1.09	2114	2485	0	2
+2355	巴结	po cih	v.	to suck up to	written-only	1.09	2060	2488	0	1
+2356	广播剧	kuaon pu jih	n.	radio drama	written-only	1.09	2066	2489	0	1
+2357	护士	wu zy	n.	nurse	written-only	1.09	2116	2486	0	2
+2358	摔	se	v.	to fall over (Mandarin-style)	mandarin-style,written-only	1.09	2121	2490	0	2
+2359	操心	tshau sin	v.	to worry, to fret	written-only	1.09	2091	2493	0	1
+2360	教室	ciau seh	n.	classroom	written-only	1.09	2120	2493	0	2
+2361	整理	tsen li	v.	to tidy up	written-only	1.09	2118	2491	0	2
+2362	明明	min min	adv.	obviously, clearly	written-only	1.09	2128	2490	0	2
+2363	朵	tu	class.	classifier for flowers and clouds	grammar,written-only	1.09	2118	2494	0	2
+2364	村子	tshen tsy	n.	village (colloquial)	written-only	1.09	2131	2494	0	2
+2365	查询	zo sin	v.	to look up, to enquire	written-only	1.09	2132	2493	0	2
+2366	检修	cie sieu	v.	to service, to overhaul	written-only	1.09	2104	2495	0	2
+2367	水管	syu kuoe	n.	water pipe	written-only	1.09	2124	2496	0	2
+2368	泻	sia	v.	to have diarrhoea	written-only	1.09	2129	2496	0	2
+2369	浑身	wen sen	n.	all over one's body	written-only	1.09	2130	2496	0	2
+2370	淴	hoh	v.	to bathe (in 淴浴)	written-only	1.09	2077	2501	0	1
+2371	渐渐	zie zie	adv.	gradually, little by little	written-only	1.09	2116	2498	0	2
+2372	漆	tshih	n.	paint	written-only	1.09	2126	2497	0	2
+2373	烦恼	vae nau	n.	worries	written-only	1.09	2130	2499	0	2
+2374	燕子	ie tsy	n.	swallow (bird)	written-only	1.09	2126	2500	0	2
+2375	牙科	nga khu	n.	dentistry	written-only	1.09	2112	2500	0	2
+2376	班级	pae cih	n.	class (at school)	written-only	1.09	2125	2502	0	2
+2377	生气	san chi	v.	to be cross, to take offence	written-only	1.09	2129	2502	0	2
+2378	生病	san bin	v.	to be ill	written-only	1.09	2131	2501	0	2
+2379	盲人	maon nyin	n.	blind person	written-only	1.09	2076	2506	0	1
+2380	直达	zeh daeh	adj.	direct, non-stop	written-only	1.09	2128	2504	0	2
+2381	礼物	li veh	n.	present, gift	written-only	1.09	2136	2508	0	2
+2382	福气	foh chi	n.	good fortune	written-only	1.09	2118	2507	0	2
+2383	积水	tsih syu	n.	standing water	written-only	1.09	2142	2507	0	2
+2384	笨	ben	adj.	clumsy, stupid	written-only	1.09	2131	2509	0	2
+2385	第一名	di ih min	n.	first place	written-only	1.09	2142	2509	0	2
+2386	组长	tsu tsan	n.	group leader	written-only	1.09	2126	2511	0	2
+2387	结论	cih len	n.	conclusion	written-only	1.09	2137	2511	0	2
+2388	缠	zoe	v.	to pester, to cling	written-only	1.09	2131	2510	0	2
+2389	老化	lau ho	v.	to age, to wear out	written-only	1.09	2134	2511	0	2
+2390	舞厅	vu thin	n.	dance hall	written-only	1.09	2131	2512	0	2
+2391	节假日	tsih ka nyih	n.	public holidays	written-only	1.09	2137	2511	0	2
+2392	苹果	bin ku	n.	apple	written-only	1.09	2134	2513	0	2
+2393	虾仁	ho nyin	n.	shelled shrimps	written-only	1.09	2081	2515	0	1
+2394	裁缝	ze von	n.	tailor	written-only	1.09	2134	2514	0	2
+2395	讲和	kaon wu	v.	to make up (after a quarrel)	written-only	1.09	2136	2515	0	2
+2396	诊所	tsen su	n.	clinic	written-only	1.09	2140	2516	0	2
+2397	话剧	gho jih	n.	play (drama)	written-only	1.09	2149	2516	0	2
+2398	货车	hu tsho	n.	lorry	written-only	1.09	2113	2517	0	2
+2399	贱	zie	adj.	cheap, low-grade	written-only	1.09	2138	2516	0	2
+2400	超标	tshau piau	v.	to be over the limit	written-only	1.09	2086	2519	0	1
+2401	跤	kau	n.	a fall	written-only	1.09	2136	2518	0	2
+2402	路由器	lu yeu chi	n.	router	written-only	1.09	2132	2518	0	2
+2403	跳槽	thiau zau	v.	to change jobs	written-only	1.09	2086	2519	0	1
+2404	身材	sen ze	n.	figure, build	written-only	1.09	2138	2518	0	2
+2405	躺	thaon	v.	to lie down	written-only	1.09	2137	2519	0	2
+2406	转身	tsoe sen	v.	to turn round	written-only	1.09	2094	2521	0	1
+2407	钞	tshau	n.	money (in 钞票)	written-only	1.09	2120	2520	0	2
+2408	镇浪	tsen laon	n.	in the town	written-only	1.09	2142	2521	0	2
+2409	长途	zan du	adj.	long-distance	written-only	1.09	2136	2521	0	2
+2410	预算	yu soe	n.	budget	written-only	1.09	2137	2523	0	2
+2411	餐车	tshoe tsho	n.	dining car	written-only	1.09	2132	2524	0	2
+2412	麸	fu	n.	wheat gluten	written-only	1.09	2064	2524	0	1
+2413	万国建筑	vae kueh cie tsoh	n.	the Bund's international buildings	written-only	0.54	2176	2467	0	1
+2414	三分之二	sae fen tsy nyi	num.	two thirds	written-only	0.54	2195	2467	0	1
+2415	义工	nyi kon	n.	volunteer work	written-only	0.54	2188	2469	0	1
+2416	交代	ciau de	v.	to explain, to account for; to leave instructions	written-only	0.54	2191	2469	0	1
+2417	什么			(Mandarin word) — Shanghainese says 啥	mandarin,written-only	0.54	2194	2469	0	1
+2418	会议室	we nyi seh	n.	meeting room	written-only	0.54	2198	2472	0	1
+2419	住院	zyu yoe	v.	to be in hospital	written-only	0.54	2188	2472	0	1
+2420	余地	yu di	n.	room, leeway	written-only	0.54	2188	2471	0	1
+2421	作坊	tsoh faon	n.	workshop	written-only	0.54	2201	2470	0	1
+2422	便利店	bie li tie	n.	convenience store	written-only	0.54	2198	2470	0	1
+2423	光临	kuaon lin	v.	to visit (polite: thank you for coming)	written-only	0.54	2197	2472	0	1
+2424	公家	kon ka	n.	the public, the state	written-only	0.54	2190	2471	0	1
+2425	公道	kon dau	adj.	fair	written-only	0.54	2189	2474	0	1
+2426	农田	non die	n.	farmland	written-only	0.54	2200	2473	0	1
+2427	决定权	ciuih din jioe	n.	the final say	written-only	0.54	2214	2473	0	1
+2428	冷藏	lan zaon	v.	to refrigerate	written-only	0.54	2206	2474	0	1
+2429	动气	don chi	v.	to get angry	written-only	0.54	2191	2476	0	1
+2430	勺	zoh	n.	ladle, spoon	written-only	0.54	2192	2475	0	1
+2431	勿同意	veh don i	v.	to disagree	written-only	0.54	2198	2476	0	1
+2432	勿许	veh shiu	v.	not allowed to	written-only	0.54	2203	2477	0	1
+2433	半场	poe zan	n.	half (of a match)	written-only	0.54	2195	2477	0	1
+2434	及格	jih kah	v.	to pass (an exam)	written-only	0.54	2207	2475	0	1
+2435	口袋	kheu de	n.	pocket	written-only	0.54	2192	2476	0	1
+2436	各位	koh we	pron.	everyone (in an announcement)	written-only	0.54	2207	2477	0	1
+2437	合唱团	gheh tshaon doe	n.	choir	written-only	0.54	2183	2479	0	1
+2438	名次	min tshy	n.	ranking, place	written-only	0.54	2198	2480	0	1
+2439	名片	min phie	n.	business card	written-only	0.54	2185	2480	0	1
+2440	咄	teh	v.	to shut (someone) up	written-only	0.54	2185	2482	0	1
+2441	喜酒	shi tsieu	n.	wedding feast	written-only	0.54	2204	2480	0	1
+2442	园子	yoe tsy	n.	garden, yard	written-only	0.54	2189	2481	0	1
+2443	夜宵	ya siau	n.	late-night snack	written-only	0.54	2202	2481	0	1
+2444	大衣	du i	n.	overcoat	written-only	0.54	2194	2483	0	1
+2445	太公	tha kon	n.	great-grandfather	written-only	0.54	2204	2483	0	1
+2446	太太	tha tha	n.	Mrs; wife	written-only	0.54	2187	2484	0	1
+2447	失主	seh tsyu	n.	owner (of lost property)	written-only	0.54	2215	2483	0	1
+2448	奖品	tsian phin	n.	prize	written-only	0.54	2214	2484	0	1
+2449	她			(Mandarin word) — Shanghainese says 伊	mandarin,written-only	0.54	2212	2485	0	1
+2450	字幕	zy mu	n.	subtitles	written-only	0.54	2192	2485	0	1
+2451	学生意	ghoh san i	v.	to learn a trade	written-only	0.54	2210	2485	0	1
+2452	学费	ghoh fi	n.	tuition fees	written-only	0.54	2203	2486	0	1
+2453	定量	din lian	n.	fixed amount, ration	written-only	0.54	2198	2487	0	1
+2454	客服	khah voh	n.	customer service	written-only	0.54	2211	2486	0	1
+2455	屋里厢	oh li sian	n.	indoors, inside the house	written-only	0.54	2211	2487	0	1
+2456	开车	khe tsho	v.	to drive (a car)	written-only	0.54	2218	2489	0	1
+2457	弄堂口	lon daon kheu	n.	the mouth of the lane	written-only	0.54	2216	2488	0	1
+2458	心意	sin i	n.	a gesture, a token of thanks	written-only	0.54	2206	2490	0	1
+2459	性急	sin cih	adj.	impatient	written-only	0.54	2192	2489	0	1
+2460	恐怕	khon pho	adv.	I'm afraid (that)	written-only	0.54	2210	2491	0	1
+2461	拐	kua	v.	to turn (a corner)	written-only	0.54	2204	2491	0	1
+2462	按时	oe zy	adv.	on time	written-only	0.54	2219	2492	0	1
+2463	挣	tsen	v.	to earn (money)	written-only	0.54	2205	2492	0	1
+2464	据讲	ciu kaon	adv.	apparently, so they say	written-only	0.54	2218	2492	0	1
+2465	操场	tshau zan	n.	sports ground	written-only	0.54	2214	2493	0	1
+2466	收音机	seu in ci	n.	radio (the set)	written-only	0.54	2222	2494	0	1
+2467	救护车	cieu wu tsho	n.	ambulance	written-only	0.54	2218	2495	0	1
+2468	有意思	yeu i sy	adj.	interesting	written-only	0.54	2219	2495	0	1
+2469	本子	pen tsy	n.	notebook	written-only	0.54	2202	2497	0	1
+2470	柿	zy	n.	persimmon	written-only	0.54	2205	2497	0	1
+2471	栏杆	lae koe	n.	railing	written-only	0.54	2220	2497	0	1
+2472	楼梯口	leu thi kheu	n.	top (or foot) of the stairs	written-only	0.54	2227	2499	0	1
+2473	楼道	leu dau	n.	stairwell	written-only	0.54	2213	2498	0	1
+2474	气息	chi sih	n.	feel, atmosphere	written-only	0.54	2214	2499	0	1
+2475	氽	then	v.	to deep-fry until puffed up (氽油条)	written-only	0.54	2230	2500	0	1
+2476	派出所	pha tsheh su	n.	police station	written-only	0.54	2219	2501	0	1
+2477	滑梯	waeh thi	n.	slide (in a playground)	written-only	0.54	2220	2502	0	1
+2478	热烈	nyih lih	adj.	warm, enthusiastic	written-only	0.54	2220	2502	0	1
+2479	照常	tsau zan	adv.	as usual	written-only	0.54	2223	2503	0	1
+2480	班主任	pae tsyu zen	n.	form teacher	written-only	0.54	2233	2503	0	1
+2481	留言	lieu yie	n.	a message (left for someone)	written-only	0.54	2227	2505	0	1
+2482	登机	ten ci	v.	to board (a plane)	written-only	0.54	2221	2505	0	1
+2483	皮夹子	bi kaeh tsy	n.	wallet	written-only	0.54	2217	2504	0	1
+2484	相册	sian tshah	n.	photo album	written-only	0.54	2233	2507	0	1
+2485	相撞	sian zaon	v.	to collide	written-only	0.54	2206	2507	0	1
+2486	相骂	sian mo	v.	to quarrel	written-only	0.54	2217	2507	0	1
+2487	眼界	ngae ka	n.	horizons	written-only	0.54	2216	2507	0	1
+2488	睁	tsan	v.	to open (the eyes)	written-only	0.54	2201	2508	0	1
+2489	瞒	moe	v.	to hide the truth from	written-only	0.54	2229	2508	0	1
+2490	磕	kheh	v.	to knock against	written-only	0.54	2215	2509	0	1
+2491	离谱	li pu	adj.	outrageous, way off	written-only	0.54	2220	2510	0	1
+2492	私底下	sy ti gho	adv.	in private	written-only	0.54	2233	2510	0	1
+2493	秋季	tshieu ci	n.	autumn (formal)	written-only	0.54	2233	2511	0	1
+2494	立刻	lih kheh	adv.	immediately	written-only	0.54	2229	2511	0	1
+2495	答复	taeh voh	n.	reply, answer	written-only	0.54	2242	2511	0	1
+2496	答案	taeh oe	n.	answer	written-only	0.54	2232	2512	0	1
+2497	签名	tshie min	v.	to sign one's name	written-only	0.54	2236	2512	0	1
+2498	纠正	cieu tsen	v.	to correct	written-only	0.54	2220	2512	0	1
+2499	老屋	lau oh	n.	old house, the old home	written-only	0.54	2222	2513	0	1
+2500	耍	sa	v.	to play (tricks)	written-only	0.54	2227	2513	0	1
+2501	舒服	syu voh	adj.	comfortable (Mandarin-style)	mandarin-style,written-only	0.54	2216	2514	0	1
+2502	茶室	zo seh	n.	teahouse	written-only	0.54	2241	2514	0	1
+2503	药房	yah vaon	n.	pharmacy	written-only	0.54	2243	2515	0	1
+2504	表弟	piau di	n.	cousin (younger, male)	written-only	0.54	2239	2516	0	1
+2505	裙	jiuin	n.	skirt (in 裙子)	written-only	0.54	2233	2516	0	1
+2506	西餐	si tshoe	n.	Western food	written-only	0.54	2232	2516	0	1
+2507	讲解	kaon cia	n.	explanation	written-only	0.54	2231	2517	0	1
+2508	证件	tsen jie	n.	ID papers	written-only	0.54	2232	2517	0	1
+2509	请假	tshin ka	v.	to ask for time off	written-only	0.54	2230	2517	0	1
+2510	起火	chi hu	v.	to catch fire	written-only	0.54	2236	2518	0	1
+2511	身后	sen gheu	n.	behind (someone)	written-only	0.54	2257	2519	0	1
+2512	转告	tsoe kau	v.	to pass on (a message)	written-only	0.54	2211	2520	0	1
+2513	酒席	tsieu zih	n.	banquet	written-only	0.54	2242	2521	0	1
+2514	钉	tin	n.	nail	written-only	0.54	2233	2521	0	1
+2515	钟表	tson piau	n.	clocks and watches	written-only	0.54	2236	2521	0	1
+2516	阳台	yan de	n.	balcony	written-only	0.54	2234	2522	0	1
+2517	院子	yoe tsy	n.	courtyard	written-only	0.54	2226	2522	0	1
+2518	难处	nae tshyu	n.	difficulty	written-only	0.54	2244	2523	0	1
+2519	面色	mie seh	n.	complexion	written-only	0.54	2253	2523	0	1
+2520	音乐会	in yah we	n.	concert	written-only	0.54	2234	2523	0	1
+2521	顺路	zen lu	adj.	on the way	written-only	0.54	2240	2524	0	1
+2522	预订	yu tin	v.	to book in advance	written-only	0.54	2231	2524	0	1
+2523	飞机场	fi ci zan	n.	airport	written-only	0.54	2255	2524	0	1
+2524	馆子	kuoe tsy	n.	restaurant (casual)	written-only	0.54	2242	2524	0	1

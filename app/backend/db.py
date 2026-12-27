@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS sessions (
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL,
     scene_description TEXT,
+    state_json TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -161,6 +162,8 @@ class Database:
             cols = [r[1] for r in self._conn.execute("PRAGMA table_info(sessions)").fetchall()]
             if "scene_description" not in cols:
                 self._conn.execute("ALTER TABLE sessions ADD COLUMN scene_description TEXT")
+            if "state_json" not in cols:
+                self._conn.execute("ALTER TABLE sessions ADD COLUMN state_json TEXT")
             # 一次性回填：把历史 feedback 里的词级纠错写入 personal_terms
             cnt = self._conn.execute("SELECT COUNT(*) AS n FROM personal_terms").fetchone()["n"]
             if not cnt:
@@ -198,6 +201,24 @@ class Database:
                     (sid, title or DEFAULT_TITLE, scene_description or None, now, now),
                 )
         return self.get_session(sid)  # type: ignore[return-value]
+
+    def get_session_state(self, session_id: str) -> dict | None:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT state_json FROM sessions WHERE id=?", (session_id,)
+            ).fetchone()
+        if not row:
+            return None
+        state = _loads(row["state_json"])
+        return state if isinstance(state, dict) else None
+
+    def set_session_state(self, session_id: str, state: dict | None) -> None:
+        with self._lock:
+            with self._conn:
+                self._conn.execute(
+                    "UPDATE sessions SET state_json=?, updated_at=? WHERE id=?",
+                    (_dumps(state) if state is not None else None, utc_now(), session_id),
+                )
 
     def update_session_scene(self, session_id: str, scene_description: str | None) -> dict | None:
         with self._lock:

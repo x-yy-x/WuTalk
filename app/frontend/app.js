@@ -10,6 +10,26 @@
   const MODE_LABELS = { rules: '规则词典', llm: 'LLM 生成', rules_fallback: '规则兜底' };
   const STYLE_LABELS = { polite: '礼貌', casual: '日常' };
   const LANGUAGE_LABELS = { shanghainese: '沪语', mandarin: '普通话', code_mixed: '沪普混说' };
+  const COMM_SCENE_LABELS = { hospital: '医院问诊' };
+  const COMM_STATUS_LABELS = {
+    in_progress: '进行中',
+    waiting_confirmation: '待确认',
+    ready: '可执行 · 信息齐备',
+  };
+  const FACT_LABELS = {
+    symptom: '症状',
+    duration: '持续时间',
+    medicine_name: '药名',
+    dosage: '剂量',
+    allergy: '过敏史',
+    appointment_time: '预约时间',
+    food: '菜品',
+    materials: '材料',
+    quantity: '数量',
+    price: '价格',
+    location: '地点',
+    deadline: '时间',
+  };
   const MAX_TEXT = 500;
   const MAX_AUDIO = 20 * 1024 * 1024;
 
@@ -164,6 +184,7 @@
     sessionQuery: '',
     summary: null,
     summaryBusy: false,
+    communicationState: null,
   };
 
   let dictSearchTimer = null;
@@ -334,6 +355,115 @@
     }
   }
 
+  // ============================================================ 会话沟通状态
+  function factValueText(value) {
+    if (Array.isArray(value)) {
+      return value.map((v) => {
+        if (v && typeof v === 'object') {
+          const inner = v.value !== undefined ? v.value : (v.text !== undefined ? v.text : v);
+          return Array.isArray(inner) ? inner.join('、') : (typeof inner === 'string' ? inner : JSON.stringify(inner));
+        }
+        return String(v);
+      }).filter(Boolean).join('、');
+    }
+    if (value && typeof value === 'object') {
+      if (value.value !== undefined) return factValueText(value.value);
+      return JSON.stringify(value);
+    }
+    return value === null || value === undefined ? '' : String(value);
+  }
+
+  function renderCommunicationState() {
+    const panel = $('#comm-state-card');
+    if (!panel) return;
+    const cs = state.communicationState;
+    if (!cs || typeof cs !== 'object') {
+      panel.hidden = true;
+      panel.innerHTML = '';
+      return;
+    }
+    const sceneCode = cs.scene || '';
+    const sceneName = cs.scene_name || COMM_SCENE_LABELS[sceneCode] || sceneCode || '当前场景';
+    const status = cs.status || 'in_progress';
+    const statusLabel = COMM_STATUS_LABELS[status] || status;
+
+    const facts = (cs.confirmed_facts && typeof cs.confirmed_facts === 'object') ? cs.confirmed_facts : {};
+    const factItems = Object.entries(facts).map(([field, item]) => {
+      const raw = item && typeof item === 'object' && !Array.isArray(item) ? item.value : item;
+      const text = factValueText(raw);
+      if (!text) return '';
+      const label = FACT_LABELS[field] || field;
+      const turnId = item && typeof item === 'object' && !Array.isArray(item) ? item.turn_id : null;
+      const turn = turnId ? state.turns.find((t) => t.id === turnId) : null;
+      const turnLabel = turn && turn.seq != null ? `第 ${turn.seq} 轮` : '';
+      return `<li class="comm-fact"><span class="comm-fact-key">${esc(label)}</span><span class="comm-fact-val">${esc(text)}</span>${turnLabel ? `<span class="comm-fact-turn">${esc(turnLabel)}</span>` : ''}</li>`;
+    }).filter(Boolean);
+
+    const pending = Array.isArray(cs.pending) ? cs.pending : [];
+    const pendingItems = pending.filter((p) => p && typeof p === 'object').map((p) => {
+      const label = p.label || FACT_LABELS[p.field] || p.field || '待确认信息';
+      const question = p.question || '';
+      const sev = p.severity === 'high' ? ' is-high' : '';
+      return `<li class="comm-pending-item${sev}">
+        <span class="comm-pending-text"><strong>${esc(label)}</strong>${question ? `：${esc(question)}` : ''}</span>
+        ${question ? `<button type="button" class="btn btn-ghost btn-sm comm-ask-btn" data-use-reply="${esc(question)}">用这句话问对方 →</button>` : ''}
+      </li>`;
+    });
+
+    const factsHtml = factItems.length
+      ? `<div class="comm-section"><span class="comm-section-label">已确认信息</span><ul class="comm-fact-list">${factItems.join('')}</ul></div>`
+      : '';
+    const pendingHtml = pendingItems.length
+      ? `<div class="comm-section"><span class="comm-section-label">待确认 / 待补充</span><ul class="comm-pending-list">${pendingItems.join('')}</ul></div>`
+      : '';
+
+    panel.innerHTML = `
+      <div class="comm-state-head">
+        <span class="comm-state-title">🗂 本会话沟通状态</span>
+        <span class="scene-badge comm-scene" data-scene="${esc(sceneCode)}">场景 · ${esc(sceneName)}</span>
+        <span class="comm-status status-${esc(status)}">${esc(statusLabel)}</span>
+      </div>
+      ${factsHtml}
+      ${pendingHtml}
+    `;
+    panel.hidden = false;
+  }
+
+  function syncCommunicationState(dataOrState) {
+    let cs = null;
+    if (dataOrState && typeof dataOrState === 'object') {
+      if (Object.prototype.hasOwnProperty.call(dataOrState, 'communication_state')) {
+        cs = dataOrState.communication_state || null;
+      } else if (dataOrState.session && typeof dataOrState.session === 'object'
+        && Object.prototype.hasOwnProperty.call(dataOrState.session, 'communication_state')) {
+        cs = dataOrState.session.communication_state || null;
+      } else if (dataOrState.confirmed_facts || Array.isArray(dataOrState.pending)
+        || ['in_progress', 'waiting_confirmation', 'ready'].includes(dataOrState.status)
+        || dataOrState.scene_name) {
+        cs = dataOrState;
+      }
+    }
+    state.communicationState = cs && typeof cs === 'object' ? cs : null;
+    renderCommunicationState();
+    return state.communicationState;
+  }
+
+  async function refreshCommunicationState() {
+    if (!state.sessionId) {
+      syncCommunicationState({ communication_state: null });
+      return null;
+    }
+    const sessionId = state.sessionId;
+    try {
+      const data = await api(`/api/history/${encodeURIComponent(sessionId)}/state`);
+      if (state.sessionId !== sessionId) return null;
+      return syncCommunicationState(data && typeof data === 'object' ? data : { communication_state: null });
+    } catch (err) {
+      // 静默忽略：获取状态失败不影响对话主流程
+      return null;
+    }
+  }
+
   function highlightTerms(text, terms, turnId, lowSpans) {
     const source = String(text || '');
     const explain = new Set((terms || []).filter((t) => typeof t === 'string' && t.length > 0));
@@ -383,7 +513,15 @@
     const error = state.ttsErrors[turn.id];
     const key = `tts:${turn.id}`;
     const parts = [];
-    if (gen.tts_audio_url) {
+    const referenceOnly = gen.reference_only === true;
+    const clarificationConfirm = !!(gen.clarification && gen.clarification.requires_confirmation);
+    if (referenceOnly || clarificationConfirm) {
+      const why = referenceOnly
+        ? '当前为参考译文（待确认），请先补充/确认关键信息'
+        : '还有关键信息待确认，请先补充/确认';
+      parts.push(`<button type="button" class="btn btn-primary btn-sm" disabled title="${esc(why)}">▶ 播放沪语</button>`);
+      parts.push('<span class="hint">请先补充/确认关键信息后再合成沪语。</span>');
+    } else if (gen.tts_audio_url) {
       const playing = state.playingKey === key;
       parts.push(`<button type="button" class="btn btn-primary btn-sm ${playing ? 'is-playing' : ''}" data-play-url="${esc(gen.tts_audio_url)}" data-play-key="${esc(key)}" data-label-start="▶ 播放沪语" data-label-stop="⏸ 暂停"><span class="play-label">${playing ? '⏸ 暂停' : '▶ 播放沪语'}</span></button>`);
       parts.push(`<a class="btn btn-ghost btn-sm" href="${esc(gen.tts_audio_url)}" download="wutalk-${esc(turn.id)}.wav">⬇ 下载 WAV</a>`);
@@ -502,6 +640,42 @@
         <p class="hint">确认后会重新计算普通话释义、场景和回应建议；改过的词会自动记住。</p>
       </div>`;
     }
+    const dialectTerms = Array.isArray(u.dialect_terms) ? u.dialect_terms : [];
+    const dialectTermsHtml = dialectTerms.length ? `
+      <div class="dialect-terms">
+        <div class="section-title">沪语词理解</div>
+        <ul class="dialect-term-list">
+          ${dialectTerms.filter((t) => t && typeof t === 'object').map((t) => {
+            const surface = t.surface || '';
+            const canonical = t.canonical || '';
+            const uncertain = t.confidence === 'low' || t.source === 'llm_guess';
+            const pairHtml = (surface && canonical && canonical !== surface)
+              ? `${esc(surface)}<span class="dt-arrow">→</span>${esc(canonical)}`
+              : esc(surface || canonical);
+            const meta = [];
+            if (t.meaning) meta.push(`<span class="dt-meaning">${esc(t.meaning)}</span>`);
+            if (t.reading) meta.push(`<span class="dt-reading">读音 /${esc(t.reading)}/</span>`);
+            if (t.confidence) meta.push(`<span class="conf-chip ${confClass(t.confidence)}">置信度 ${esc(confLabel(t.confidence))}</span>`);
+            if (t.source) meta.push(`<span class="dt-source">来源：${esc(t.source)}</span>`);
+            const evidence = Array.isArray(t.evidence) ? t.evidence : [];
+            const evidenceHtml = evidence.length
+              ? `<span class="dt-evidence">依据：${evidence.map((e) => {
+                if (e && typeof e === 'object') {
+                  const text = e.text || e.snippet || e.turn_id || e.value || '';
+                  return esc(typeof text === 'string' ? text : JSON.stringify(text));
+                }
+                return esc(String(e));
+              }).join(' · ')}</span>`
+              : '';
+            return `<li class="dialect-term${uncertain ? ' is-guess' : ''}">
+              <span class="dt-pair">${pairHtml}</span>
+              ${meta.join('')}
+              ${uncertain ? '<span class="dt-guess">推测，请确认</span>' : ''}
+              ${evidenceHtml}
+            </li>`;
+          }).join('')}
+        </ul>
+      </div>` : '';
     const outputCards = Array.isArray(u.output_cards) ? u.output_cards : [];
     const outputCardsHtml = outputCards.map((card) => {
       const items = Array.isArray(card.items) ? card.items : [];
@@ -526,6 +700,7 @@
         ${outputCardsHtml}
         ${chips.length ? `<div class="entities">${chips.join('')}</div>` : ''}
         ${explanations.length ? `<div class="explanations"><div class="section-title">方言词语 · 点击看词条</div><div class="explain-list">${expChips}</div></div>` : ''}
+        ${dialectTermsHtml}
         ${u.suggested_response ? `
           <div class="suggest-card">
             <div class="suggest-head"><span title="这是给“我”（普通话使用者）的回应建议；点击后切到「我说普通话」并填入">💬 建议“我”这样回应（普通话）</span><button type="button" class="link-btn" data-use-reply="${esc(u.suggested_response)}">用这句话回复 →</button></div>
@@ -544,9 +719,10 @@
           <span class="result-kicker">沪语表达</span>
           <span class="intent-chip">${esc(STYLE_LABELS[g.style] || g.style || '日常')}语气</span>
           ${modeTag(g.mode || turn.mode)}
+          ${g.reference_only ? '<span class="ref-only-badge" title="当前场景需要先补充/确认关键信息，此译文仅供参考">参考译文（待确认）</span>' : ''}
           <button type="button" class="link-btn" data-copy-text="${esc(g.wu_text)}" style="margin-left:auto">复制</button>
         </div>
-        <p class="wu-text">${esc(g.wu_text)}</p>
+        <p class="wu-text${g.reference_only ? ' is-reference' : ''}">${esc(g.wu_text)}</p>
         ${g.note ? `<p class="gen-note">${esc(g.note)}</p>` : ''}
         ${g.needs_confirmation ? '<p class="alert alert-warn">⚠ 原话里有不确定的词，翻译可能不准确。请先确认原话，再合成语音。</p>' : ''}
         ${(g.clarification && ((g.clarification.issues || []).length || (g.clarification.warnings || []).length)) ? `<div class="clarify-card${g.clarification.strict ? ' is-strict' : ''}">
@@ -733,6 +909,20 @@
     if (newBtn) newBtn.disabled = busy;
   }
 
+  function applyUseReply(text, message) {
+    if (!text) return;
+    setSpeaker('me');
+    const input = $('#text-input');
+    if (input) {
+      input.value = text;
+      syncComposerState();
+      autoResizeTextarea();
+      input.focus();
+    }
+    scrollToBottom();
+    toast(message || '已切到「我说普通话」并填入建议回应；点「发送」即可生成沪语表达和语音。', 'info');
+  }
+
   function scrollToBottom(smooth = true) {
     requestAnimationFrame(() => {
       const el = $('#chat-scroll');
@@ -816,6 +1006,8 @@
         const idx = state.turns.findIndex((x) => x.id === turnId);
         if (idx >= 0) state.turns[idx] = updated;
       }
+      if (data.communication_state !== undefined) syncCommunicationState(data);
+      else await refreshCommunicationState();
       renderTurns(); renderSummary();
       await loadSessions();
       await loadPersonalTerms();
@@ -946,6 +1138,8 @@
     state.ttsBusy = new Set();
     state.summary = null;
     state.summaryBusy = false;
+    state.communicationState = null;
+    renderCommunicationState();
   }
 
   function clearSessionSearch() {
@@ -976,6 +1170,7 @@
       state.sessionId = id;
       state.turns = Array.isArray(data.turns) ? data.turns : [];
       state.sceneDescription = (data.session && data.session.scene_description) || '';
+      syncCommunicationState(data);
       syncSceneUI();
       clearSessionSearch();
       renderTurns(); renderSummary(); renderSessions(); closeSidebar();
@@ -1023,9 +1218,13 @@
         state.summary = null;
         renderSummary();
         if (data.error) toast(data.error.message || '部分结果暂不可用，已保留可看的内容。', 'warn');
+        if (data.communication_state !== undefined) syncCommunicationState(data);
+        else if (state.sessionId) await refreshCommunicationState();
         await loadSessions();
         return true;
       }
+      if (data.communication_state !== undefined) syncCommunicationState(data);
+      else if (state.sessionId) await refreshCommunicationState();
       toast((data.error && data.error.message) || '没有拿到识别结果，请重试。', 'error');
       return false;
     } catch (err) {
@@ -1064,7 +1263,14 @@
     const turn = state.turns.find((t) => t.id === turnId);
     if (!turn || !turn.generation) return;
     const gen = turn.generation;
-    if (gen.needs_confirmation) { toast('原话里有不确定的词，请先确认后再合成语音。', 'info'); return; }
+    const gated = gen.reference_only === true
+      || !!(gen.clarification && gen.clarification.requires_confirmation)
+      || !!gen.needs_confirmation;
+    if (gated) {
+      const strict = gen.reference_only === true || !!(gen.clarification && gen.clarification.requires_confirmation);
+      toast(strict ? '请先补充/确认关键信息后再合成沪语。' : '原话里有不确定的词，请先确认后再合成语音。', 'info');
+      return;
+    }
     if (state.ttsBusy.has(turnId)) return;
     state.ttsBusy.add(turnId);
     delete state.ttsErrors[turnId];
@@ -1815,17 +2021,19 @@
       }
       const useReply = e.target.closest('[data-use-reply]');
       if (useReply) {
-        setSpeaker('me');
-        const input = $('#text-input');
-        input.value = useReply.dataset.useReply;
-        syncComposerState();
-        autoResizeTextarea();
-        input.focus();
-        scrollToBottom();
-        toast('已切到「我说普通话」并填入建议回应；点「发送」即可生成沪语表达和语音。', 'info');
+        applyUseReply(useReply.dataset.useReply);
         return;
       }
     });
+
+    const commCard = $('#comm-state-card');
+    if (commCard) {
+      commCard.addEventListener('click', (e) => {
+        const askBtn = e.target.closest('[data-use-reply]');
+        if (!askBtn) return;
+        applyUseReply(askBtn.dataset.useReply, '已切到「我说普通话」并填入待确认问题；点「发送」即可生成沪语表达和语音。');
+      });
+    }
 
     turnList.addEventListener('input', (e) => {
       const form = e.target.closest('[data-correct-form]');
@@ -1853,6 +2061,8 @@
             const idx = state.turns.findIndex((x) => x.id === id);
             if (idx >= 0) state.turns[idx] = normalizeTurn({ ...data.turn, turn_id: data.turn.id });
           }
+          if (data.communication_state !== undefined) syncCommunicationState(data);
+          else await refreshCommunicationState();
           delete state.correcting[id];
           renderTurns(); renderSummary();
           await loadSessions();
@@ -1982,6 +2192,7 @@
     renderTurns();
     renderSessions();
     renderSummary();
+    renderCommunicationState();
     renderExamples();
     syncComposerState();
     updateSessionActions();

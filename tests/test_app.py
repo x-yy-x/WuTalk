@@ -484,3 +484,52 @@ def test_hospital_symptom_followup_and_translation_warning(client):
     assert d2["error"] is None
     gcl = d2["generation"]["clarification"]
     assert gcl["state"] == "INCOMPLETE" and any("不能确定药物名称" in w for w in gcl["warnings"])
+
+
+def test_session_communication_state_and_field_answers(client):
+    # 1) 医院缺药名 → 会话状态出现 pending 药名与已提取事实
+    r = client.post("/api/dialogue/turn", json={"speaker": "other", "text": "帮我买点那个药，老早吃过的。"})
+    d = r.json()
+    cs = d["communication_state"]
+    assert cs["scene"] == "hospital" and cs["status"] == "waiting_confirmation"
+    assert any(p["field"] == "medicine_name" for p in cs["pending"])
+    assert cs["confirmed_facts"]["duration"]["value"] == "老早"
+    sid = d["session_id"]
+    hist = client.get("/api/history", params={"session_id": sid}).json()
+    assert hist["session"]["communication_state"]["status"] == "waiting_confirmation"
+    st = client.get(f"/api/history/{sid}/state").json()
+    assert st["session_id"] == sid and st["communication_state"]["scene"] == "hospital"
+    # 2) 我发出追问 → pending.asked_turn_id 被关联
+    q = "您说的是之前常吃的那种药吗？药盒上写的名字是什么？有没有药盒或者照片？"
+    me = client.post("/api/dialogue/turn", json={"speaker": "me", "text": q, "session_id": sid}).json()
+    med_pending = next(p for p in me["communication_state"]["pending"] if p["field"] == "medicine_name")
+    assert med_pending.get("asked_turn_id") == me["turn_id"]
+    # 3) 确认接口直接回填药名 → pending 清除、事实补齐
+    conf = client.post(f"/api/turns/{d['turn_id']}/confirm", json={
+        "corrected_text": "帮我买点阿司匹林，老早吃过的。",
+        "field_answers": {"medicine_name": "阿司匹林"},
+    }).json()
+    cs2 = conf["communication_state"]
+    assert cs2["confirmed_facts"]["medicine_name"]["value"] == ["阿司匹林"]
+    assert not any(p["field"] == "medicine_name" for p in cs2["pending"])
+    assert cs2["status"] == "ready"
+
+
+def test_strict_translation_reference_only(client):
+    r = client.post("/api/dialogue/turn", json={"speaker": "me", "text": "帮我买点那个药，老早吃过的。"})
+    d = r.json()
+    gen = d["generation"]
+    assert d["error"] is None
+    assert gen["reference_only"] is True
+    assert gen["clarification"]["state"] == "INCOMPLETE"
+    # 普通食堂句不触发参考态
+    r2 = client.post("/api/dialogue/turn", json={"speaker": "me", "text": "这个小笼多少钱一份？"})
+    assert r2.json()["generation"]["reference_only"] is False
+    # 追问句（本身在向对方确认药名）不应被 gate，允许合成沪语去问
+    r3 = client.post("/api/dialogue/turn", json={
+        "speaker": "me",
+        "text": "您说的是之前常吃的那种药吗？药盒上写的名字是什么？有没有药盒或者照片？",
+    })
+    g3 = r3.json()["generation"]
+    assert g3["reference_only"] is False
+    assert g3["clarification"]["state"] != "INCOMPLETE"

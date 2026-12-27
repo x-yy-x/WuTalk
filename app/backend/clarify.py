@@ -26,6 +26,7 @@ def evaluate_clarification(
     corrections: list[dict] | None = None,
     entities: dict | None = None,
     confirmed: bool = False,
+    extra_issues: list[dict] | None = None,
 ) -> dict[str, Any]:
     config = config or {}
     entities = entities or {}
@@ -111,6 +112,18 @@ def evaluate_clarification(
                             "question": rule["question"]})
         if rule.get("warning") and rule["warning"] not in warnings:
             warnings.append(rule["warning"])
+
+    # 3.5) 外部校验层追加的问题（如字面义与读音候选冲突 → ambiguous_term）
+    for extra in extra_issues or []:
+        if not isinstance(extra, dict) or not extra.get("type"):
+            continue
+        etype = extra["type"]
+        dup = any(i.get("type") == etype and i.get("term") == extra.get("term") for i in issues)
+        if not dup:
+            issues.append(dict(extra))
+        if extra.get("question"):
+            actions.append({"type": "follow_up", "field": extra.get("field") or "",
+                            "question": extra["question"]})
 
     # 4) 状态优先级：UNCERTAIN > AMBIGUOUS > INCOMPLETE > CONFIRMED / UNDERSTOOD
     types = {i["type"] for i in issues}
