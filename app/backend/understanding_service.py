@@ -334,6 +334,8 @@ def _grounded_value(value, ctx):
 
 
 _GENERIC_MEDICINE = {"药", "药片", "吃药", "买药", "配药", "那种药", "那个药", "这种药", "这个药"}
+_MEDICINE_STOPWORDS = ("那个", "那种", "这个", "这种", "哪种", "之前", "以前", "老早", "吃过",
+                       "医生", "开", "记得", "白色", "小丸", "名字", "叫", "是", "个", "买", "配")
 
 
 def _clean_medicine_names(value):
@@ -348,7 +350,9 @@ def _clean_medicine_names(value):
         v = item.strip()
         if not v or v in _GENERIC_MEDICINE:
             continue
-        if re.search(r"那个|那种|这个|这种|哪种|之前|以前|老早|吃过", v):
+        if any(w in v for w in _MEDICINE_STOPWORDS):
+            continue
+        if v.endswith(("药片", "药丸", "小丸子")):
             continue
         if v not in out:
             out.append(v)
@@ -361,6 +365,7 @@ def merge_scene_fields(data, model, work, history, scene_config):
     if not isinstance(fields, dict):
         return data
     ctx = work + " " + " ".join(history or [])
+    list_fields = {"symptom", "medicine_name", "materials", "food"}
     for field in scene_config.get("important_entities") or []:
         raw = fields.get(field)
         if field == "medicine_name":
@@ -370,12 +375,16 @@ def merge_scene_fields(data, model, work, history, scene_config):
             continue
         current = data.get(field)
         if isinstance(grounded, list):
-            merged = list(current) if isinstance(current, list) else []
-            for item in grounded:
-                if item not in merged:
-                    merged.append(item)
-            if merged:
-                data[field] = merged
+            if isinstance(current, list):
+                merged = list(current)
+                for item in grounded:
+                    if item not in merged:
+                        merged.append(item)
+                if merged:
+                    data[field] = merged
+            elif current in (None, "", []):
+                data[field] = grounded if field in list_fields else "、".join(grounded)
+            # 规则抽取已有标量值（如 quantity/dosage）时保留规则结果
         elif current in (None, "", []):
             data[field] = grounded
     return data
