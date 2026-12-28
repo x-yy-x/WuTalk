@@ -231,16 +231,72 @@ def test_evidence_gate_conflict_literal_vs_phonetic():
     assert not any(t["meaning"] == "客人高兴" and t["confidence"] == "high" for t in terms)
 
 
-def test_evidence_gate_unverified_llm_term_is_low_confidence():
+def test_evidence_gate_unverified_llm_term_uses_speculation_threshold(monkeypatch):
     from app.backend.evidence_gate import validate_dialect_terms
+
     class T:
+        def __init__(self, conf="medium"):
+            self.conf = conf
+
         def model_dump(self):
-            return {"surface": "早饭", "canonical": "早饭", "meaning": "早上吃的饭",
-                    "evidence": ["llm:self"], "confidence": "high"}
-    terms, issues = validate_dialect_terms([T()], work="侬早饭吃过了伐", original="侬早饭吃过了伐",
-                                           rule_terms=[], corrections=[])
-    assert terms and any(t["surface"] == "早饭" and t["source"] == "llm_guess"
-                         and t["confidence"] == "low" for t in terms)
+            return {"surface": "早饭", "canonical": "早饭", "meaning": "早上吃的饭（推测）",
+                    "evidence": ["llm:inference"], "confidence": self.conf}
+
+    monkeypatch.delenv("WUTALK_LLM_SPECULATION_THRESHOLD", raising=False)
+    terms, _ = validate_dialect_terms([T("medium")], work="侬早饭吃过了伐", original="侬早饭吃过了伐",
+                                      rule_terms=[], corrections=[])
+    guessed = next(t for t in terms if t["surface"] == "早饭")
+    assert guessed["source"] == "llm_guess"
+    assert guessed["confidence"] == "medium"  # 默认低阈值：保留 LLM 自评推测等级
+    assert "llm:speculation_allowed" in guessed["evidence"]
+
+    # 调高阈值后，低于阈值的推测会被压回 low（仍保留 llm_guess 标记）
+    monkeypatch.setenv("WUTALK_LLM_SPECULATION_THRESHOLD", "0.70")
+    terms, _ = validate_dialect_terms([T("medium")], work="侬早饭吃过了伐", original="侬早饭吃过了伐",
+                                      rule_terms=[], corrections=[])
+    guessed = next(t for t in terms if t["surface"] == "早饭")
+    assert guessed["source"] == "llm_guess" and guessed["confidence"] == "low"
+    assert "llm:below_speculation_threshold" in guessed["evidence"]
+    # high（0.85）仍高于 0.70 阈值，可保留自评等级
+    terms, _ = validate_dialect_terms([T("high")], work="侬早饭吃过了伐", original="侬早饭吃过了伐",
+                                      rule_terms=[], corrections=[])
+    guessed = next(t for t in terms if t["surface"] == "早饭")
+    assert guessed["confidence"] == "high" and guessed["source"] == "llm_guess"
+
+
+def test_merge_llm_speculative_correction_is_candidate_not_applied(monkeypatch):
+    from app.backend.understanding_service import merge_llm_corrections
+
+    class Corr:
+        def __init__(self, frm, to, conf="medium"):
+            self.from_ = frm
+            self.to = to
+            self.confidence = conf
+            self.evidence = ["llm:inference"]
+
+    class Model:
+        def __init__(self, items):
+            self.corrections = items
+
+    monkeypatch.delenv("WUTALK_LLM_SPECULATION_THRESHOLD", raising=False)
+    original = "阿拉今朝去白香相"
+    corrected, corrs = merge_llm_corrections(
+        original, {"corrections": []},
+        Model([Corr("白香相", "白相相", "medium")]),
+    )
+    # 推测不静默改写原文，而是作为待确认候选进入 corrections
+    assert corrected == original
+    spec = next(c for c in corrs if c["reason"] == "llm_speculation")
+    assert spec["from"] == "白香相" and spec["to"] == "白相相" and spec["applied"] is False
+    assert "llm:inference" in spec["evidence"]
+
+    # 阈值升高后，medium 推测被门槛拦截
+    monkeypatch.setenv("WUTALK_LLM_SPECULATION_THRESHOLD", "0.80")
+    corrected2, corrs2 = merge_llm_corrections(
+        original, {"corrections": []},
+        Model([Corr("白香相", "白相相", "medium")]),
+    )
+    assert corrected2 == original and not any(c.get("reason") == "llm_speculation" for c in corrs2)
 
 
 def test_acoustic_candidates_endpoint_flow(client):

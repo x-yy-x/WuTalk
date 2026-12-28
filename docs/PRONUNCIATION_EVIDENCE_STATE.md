@@ -69,3 +69,12 @@
 ### 7.4 测试
 - 新增用例见 `tests/test_phonetic.py`（读音来源/覆盖、多读音、`嘉山河/茄山河/亚索` 召回、声学提示支持/不否决）、`tests/test_asr_confidence.py`（合成 logits 验证 CTC 候选重打分）、`tests/test_b.py`（`acoustic_candidates` 接口流）。
 - 全套 `py -m pytest tests -q`：**60 passed**。
+
+
+## 8. 放宽 LLM 推测空间（2026-12-28）
+
+- 新增环境变量 `WUTALK_LLM_SPECULATION_THRESHOLD`（默认 `0.30`）：将 LLM 自评置信度映射为 `high=0.85 / medium=0.60 / low=0.35`。
+  - 无词典/读音证据的 `dialect_terms` 仍标记 `source=llm_guess`（前端显示“推测，请确认”），但达到阈值的推测保留 LLM 自评置信度（默认 low 也放行），不再一律强制降为 `low`；低于阈值才压回 `low` 并带 `llm:below_speculation_threshold`。
+- Prompt 允许 LLM 在有依据时给推测：释义需注明“推测”、`evidence` 加 `llm:inference`、confidence 用 medium/low；若读音/词典证据与字面义冲突仍以证据为准。
+- LLM 可提出候选召回之外的纠错，但只作为 **未应用的待确认候选**（`reason=llm_speculation`、`evidence` 含 `llm:inference`）进入 corrections，由前端展示“可能的纠正”并走澄清/确认，不会静默改写转写；数字/价格/数量/否定仍受保护。
+- 测试：`tests/test_b.py` 新增推测阈值与推测纠错用例；全套 `py -m pytest tests -q` **63 passed**。

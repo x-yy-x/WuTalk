@@ -7,9 +7,31 @@ LLM 可以组织语言，但不能仅凭“普通话字面像得通”就自造�
 """
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from .wu_knowledge import LEXICON
+
+# LLM 推测阈值：LLM 自评置信度换算为分数，达到阈值才允许保留该置信等级；
+# 低于阈值仍会展示为 llm_guess（提示“推测，请确认”），但强制降为 low。
+# 此前无词典/读音证据的 LLM 释义一律压到 low；现在默认阈值较低（0.30），
+# 允许 high/medium/low 三种自评推测都保留，仍带 source=llm_guess 标记。
+DEFAULT_LLM_SPECULATION_THRESHOLD = 0.30
+_CONFIDENCE_SCORE = {"high": 0.85, "medium": 0.60, "low": 0.35}
+
+
+def llm_speculation_threshold() -> float:
+    raw = os.getenv("WUTALK_LLM_SPECULATION_THRESHOLD")
+    if raw is None or not str(raw).strip():
+        return DEFAULT_LLM_SPECULATION_THRESHOLD
+    try:
+        return min(1.0, max(0.0, float(raw)))
+    except (TypeError, ValueError):
+        return DEFAULT_LLM_SPECULATION_THRESHOLD
+
+
+def llm_confidence_score(level: str | None) -> float:
+    return _CONFIDENCE_SCORE.get(str(level or "medium").lower(), 0.60)
 
 
 def _add_term(out: list[dict], seen: set, term: dict) -> None:
@@ -178,14 +200,24 @@ def validate_dialect_terms(
             })
             continue
 
-        # 无任何词典/读音依据 → 只能标为 LLM 推测，不能当确定释义
+        # 无任何词典/读音依据 → 仍标为 LLM 推测，但按阈值保留模型自评置信度
+        # （阈值可通过 WUTALK_LLM_SPECULATION_THRESHOLD 调整）。
+        reported = conf if conf in ("high", "medium", "low") else "medium"
+        threshold = llm_speculation_threshold()
+        score = llm_confidence_score(reported)
+        if score >= threshold:
+            kept_confidence = reported
+            marker_ev = "llm:speculation_allowed"
+        else:
+            kept_confidence = "low"
+            marker_ev = "llm:below_speculation_threshold"
         _add_term(out, seen, {
             "surface": surface,
             "canonical": canonical,
             "meaning": meaning,
             "reading": reading,
-            "evidence": ["llm:guess_unverified"],
-            "confidence": "low",
+            "evidence": list(dict.fromkeys(evidence + ["llm:guess_unverified", marker_ev])),
+            "confidence": kept_confidence,
             "source": "llm_guess",
         })
 

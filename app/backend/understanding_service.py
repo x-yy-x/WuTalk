@@ -243,18 +243,57 @@ def _same_facts(a, b):
     return bool(re.search(negation, a)) == bool(re.search(negation, b))
 
 
+def _spans_overlap(a_start: int, a_end: int, b_start: int, b_end: int) -> bool:
+    return not (a_end <= b_start or a_start >= b_end)
+
+
 def merge_llm_corrections(original, corr, model):
-    """Apply only LLM-selected corrections that come from our candidate recall
-    (or otherwise equal the rule result). Returns (corrected_text, corrections)."""
+    """Merge LLM choices with candidate recall.
+
+    - Candidates from recall: LLM may select them, becoming applied with llm:context.
+    - Free-form LLM corrections: accepted only as *speculative, unapplied* candidates
+      (reason=llm_speculation) when the model confidence passes the speculation
+      threshold (WUTALK_LLM_SPECULATION_THRESHOLD).  They surface for user
+      confirmation instead of silently rewriting the transcript.
+    """
+    from .evidence_gate import llm_confidence_score, llm_speculation_threshold
+
     corrections = [dict(c) for c in (corr.get("corrections") or [])]
     if model is not None:
-        chosen = {(c.from_, c.to) for c in getattr(model, "corrections", []) or []}
+        model_corrections = list(getattr(model, "corrections", []) or [])
+        chosen = {(c.from_, c.to) for c in model_corrections}
+        existing_pairs = {(c.get("from"), c.get("to")) for c in corrections}
+        existing_spans = [(c.get("start"), c.get("end")) for c in corrections
+                          if isinstance(c.get("start"), int) and isinstance(c.get("end"), int)]
         for c in corrections:
             if not c.get("applied") and (c["from"], c["to"]) in chosen:
                 c["applied"] = True
                 c["confidence"] = "high"
                 c["evidence"] = list(dict.fromkeys(list(c.get("evidence") or []) + ["llm:context"]))
-        # Never trust free-form edits outside candidates: recompute from allowed items only
+        threshold = llm_speculation_threshold()
+        for item in model_corrections:
+            frm, to = str(getattr(item, "from_", "") or "").strip(), str(getattr(item, "to", "") or "").strip()
+            if not frm or not to or frm == to or (frm, to) in existing_pairs:
+                continue
+            if len(frm) > 12 or len(to) > 12 or frm not in original:
+                continue
+            conf = getattr(item, "confidence", "medium") or "medium"
+            if llm_confidence_score(conf) < threshold:
+                continue
+            start = original.find(frm)
+            end = start + len(frm)
+            if any(_spans_overlap(start, end, s, e) for s, e in existing_spans if isinstance(s, int) and isinstance(e, int)):
+                continue
+            corrections.append({
+                "from": frm, "to": to, "start": start, "end": end,
+                "reason": "llm_speculation",
+                "evidence": list(dict.fromkeys(["llm:inference"] + list(getattr(item, "evidence", []) or []))),
+                "confidence": conf if conf in ("high", "medium", "low") else "medium",
+                "score": round(llm_confidence_score(conf), 2),
+                "applied": False,
+            })
+            existing_pairs.add((frm, to))
+            existing_spans.append((start, end))
     corrected = _apply_corrections(original, corrections)
     if not _same_facts(original, corrected):
         # 用户自己确认/纠正过的个人词条（personal_feedback）视为可信，允许改变量词等（如 两份→两碗）
