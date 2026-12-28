@@ -67,7 +67,11 @@
 | POST | `/api/tts`                                | `{wu_text, style?, prompt_id?}`               | `{tts_audio_url, timing_ms}`                  | A                                                       |
 | GET  | `/api/tts/files/{name}`                   | —                                              | wav 文件                                        | A/C                                                     |
 | POST | `/api/dialogue/turn`                      | `{audio?/text?, speaker, context}`            | 一次性返回 `asr + understanding + generation` | C 编排                                                  |
-| GET  | `/api/lexicon/{term}`                     | —                                              | 词条 JSON                                       | B                                                       |
+| GET  | `/api/lexicon` / `/api/lexicon/{term}`    | `q?`, `limit?`（≤500）                        | 读音词典列表 / 单条词条                          | B/C                                                     |
+| POST | `/api/lexicon`                            | `{term, meaning, reading, reading_source?, reading_confidence?, scene?, example?, confusable?, bench_count?}` | 新增读音词条并落盘 `shanghai.csv`，刷新 B/读音缓存 | C/B                                                     |
+| PUT  | `/api/lexicon/{term}`                     | 同上（编辑时 term 不可改名）                   | 更新读音词条、刷新缓存                            | C/B                                                     |
+| DELETE | `/api/lexicon/{term}`                   | —                                              | 删除读音词条、刷新缓存                            | C/B                                                     |
+| POST | `/api/lexicon/reload`（B 8003）           | —                                              | `{ok, terms}`：重载词典与读音缓存                 | B                                                       |
 | GET  | `/api/history?session_id=`                | —                                              | 历史轮次                                        | C                                                       |
 | POST | `/api/favorites` / GET `/api/favorites` | —                                              | 收藏增删查                                      | C                                                       |
 | POST | `/api/feedback`                           | `{utt_id, before, after}`                     | `{ok: true}`（记录纠错，可选回写词表）        | C/A                                                     |

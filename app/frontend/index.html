@@ -23,6 +23,7 @@
       <nav class="main-tabs" role="tablist" aria-label="主要功能">
         <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="dialogue">对话</button>
         <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="compose">普→沪表达</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="phonetic">读音词典</button>
         <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="dictionary">词典 · 收藏</button>
       </nav>
 
@@ -193,6 +194,46 @@
         </div>
       </section>
 
+      <!-- ============================== 读音词典 ============================== -->
+      <section class="panel-view page-view" id="view-phonetic" data-view="phonetic" role="tabpanel" aria-label="读音词典" hidden>
+        <div class="page-head">
+          <span class="eyebrow">读音词典 · 罗马字相似度</span>
+          <h1>读音词典管理</h1>
+          <p>这里展示参与读音相似度计算的规范沪语词条。保存后会写入 <code>data/lexicon/shanghai.csv</code>，并刷新读音检索缓存；新增词条只要给出正确读音，就能被读音纠错候选召回。</p>
+        </div>
+
+        <div class="card lex-card">
+          <div class="lex-toolbar">
+            <div class="search-row lex-search-row">
+              <input id="lex-search-input" type="search" placeholder="搜词条、释义、罗马音、来源、场景…" autocomplete="off" aria-label="搜索读音词典">
+              <button type="button" class="btn btn-ghost" id="lex-search-btn">搜索</button>
+            </div>
+            <button type="button" class="btn btn-primary" id="lex-add-btn">＋ 新增词条</button>
+          </div>
+          <div class="lex-meta-row">
+            <p class="hint" id="lex-meta">正在加载读音词典…</p>
+            <span class="lex-legend">读音格式：吴语罗马字，多音节用空格分隔（如 <code>ka sae wu</code>）</span>
+          </div>
+          <div class="lex-table-wrap">
+            <table class="lex-table">
+              <thead>
+                <tr>
+                  <th>词条</th>
+                  <th>吴语罗马字读音</th>
+                  <th>普通话释义</th>
+                  <th>读音来源 / 置信度</th>
+                  <th>场景</th>
+                  <th>例句 / 易混淆</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="lex-tbody"></tbody>
+            </table>
+          </div>
+          <p class="empty-hint" id="lex-empty" hidden>没有找到匹配的词条，换个关键词，或点「新增词条」补充。</p>
+        </div>
+      </section>
+
       <!-- ============================== 词典 · 收藏 ============================== -->
       <section class="panel-view page-view" id="view-dictionary" data-view="dictionary" role="tabpanel" aria-label="词典与收藏" hidden>
         <div class="page-head">
@@ -240,6 +281,32 @@
     <div class="modal-card" role="document">
       <button type="button" class="modal-close" data-close-modal aria-label="关闭词条卡">✕</button>
       <div id="word-modal-body"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="lex-modal" role="dialog" aria-modal="true" aria-labelledby="lex-modal-title" hidden>
+    <div class="modal-backdrop" data-close-lex-modal></div>
+    <div class="modal-card lex-modal-card" role="document">
+      <button type="button" class="modal-close" data-close-lex-modal aria-label="关闭读音词典编辑">✕</button>
+      <h2 id="lex-modal-title">新增读音词条</h2>
+      <p class="hint lex-modal-hint">读音使用吴语罗马字，多音节用空格分隔，例如 <code>ka sae wu</code>。保存后会立即参与读音相似度检索。</p>
+      <form id="lex-form" class="lex-form" autocomplete="off">
+        <div class="lex-form-grid">
+          <label class="lex-field"><span>词条 <em>*</em></span><input id="lex-term" maxlength="40" required placeholder="如：嘎讪胡"></label>
+          <label class="lex-field"><span>吴语罗马字读音 <em>*</em></span><input id="lex-reading" maxlength="120" required placeholder="如：ka sae wu"></label>
+          <label class="lex-field lex-field-wide"><span>普通话释义 <em>*</em></span><input id="lex-meaning" maxlength="160" required placeholder="如：闲聊、聊天"></label>
+          <label class="lex-field"><span>读音来源</span><input id="lex-source" maxlength="40" placeholder="manual / verbavia / curated"></label>
+          <label class="lex-field"><span>读音置信度</span><select id="lex-confidence"><option value="high">高（high）</option><option value="medium" selected>中（medium）</option><option value="low">低（low）</option></select></label>
+          <label class="lex-field"><span>使用场景</span><input id="lex-scene" maxlength="20" list="lex-scene-options" placeholder="日常"><datalist id="lex-scene-options"><option value="日常"><option value="食堂"><option value="家庭"><option value="社区"></datalist></label>
+          <label class="lex-field"><span>易混淆词</span><input id="lex-confusable" maxlength="80" placeholder="可选"></label>
+          <label class="lex-field"><span>例句</span><input id="lex-example" maxlength="240" placeholder="可选"></label>
+          <label class="lex-field"><span>语料频次（Bench）</span><input id="lex-bench" type="number" min="0" step="1" value="0"></label>
+        </div>
+        <div class="lex-form-actions">
+          <button type="button" class="btn btn-ghost" data-close-lex-modal>取消</button>
+          <button type="submit" class="btn btn-primary" id="lex-save-btn">保存词条</button>
+        </div>
+      </form>
     </div>
   </div>
 

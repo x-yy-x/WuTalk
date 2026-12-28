@@ -812,3 +812,65 @@ button:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visib
   .comm-section { flex-direction: column; gap: 4px; }
   .comm-fact-list { width: 100%; }
 }
+
+/* ============================== 读音词典管理 ============================== */
+.lex-card { margin-top: 0; }
+.lex-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lex-search-row { flex: 1 1 320px; min-width: 240px; }
+#lex-search-input {
+  flex: 1; min-width: 0; border: 1px solid var(--line-strong); border-radius: 10px;
+  padding: 9px 12px; font: inherit; font-size: 14px; background: #fff; color: var(--ink);
+}
+#lex-search-input:focus { outline: none; border-color: var(--vermilion); box-shadow: 0 0 0 3px rgba(180, 59, 44, .14); }
+.lex-meta-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 14px; margin-top: 10px; }
+.lex-meta-row .hint { margin: 0; }
+.lex-legend { font-size: 12px; color: var(--ink-mute); }
+.lex-legend code, .lex-modal-hint code { background: var(--paper-deep); border-radius: 5px; padding: 1px 5px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; }
+.lex-table-wrap { margin-top: 12px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.lex-table { width: 100%; min-width: 940px; border-collapse: collapse; font-size: 13px; }
+.lex-table th {
+  text-align: left; padding: 10px 12px; background: var(--paper); color: var(--ink-soft);
+  font-size: 12px; font-weight: 700; white-space: nowrap; border-bottom: 1px solid var(--line);
+}
+.lex-table td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink-soft); line-height: 1.55; }
+.lex-table td:nth-child(5) { white-space: nowrap; }
+.lex-table tbody tr:last-child td { border-bottom: 0; }
+.lex-table tbody tr:hover { background: #fcf8f1; }
+.lex-term-btn {
+  border: 0; background: transparent; padding: 0; font: inherit; font-weight: 700; font-size: 14px;
+  color: var(--ink); cursor: pointer; text-decoration: underline dotted var(--line-strong);
+  text-underline-offset: 3px; text-align: left;
+}
+.lex-term-btn:hover { color: var(--vermilion-deep); }
+.lex-reading {
+  display: inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px; line-height: 1.5; background: var(--jade-soft); color: var(--jade-deep);
+  padding: 2px 7px; border-radius: 6px; white-space: nowrap;
+}
+.lex-muted { color: var(--ink-mute); }
+.lex-source-line { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.lex-source { font-size: 11.5px; color: var(--ink-mute); word-break: break-word; }
+.lex-sub { display: block; margin-top: 3px; font-size: 11.5px; color: var(--ink-mute); line-height: 1.45; }
+.lex-actions { display: flex; gap: 6px; white-space: nowrap; }
+.lex-actions .btn { padding: 4px 9px; font-size: 12px; }
+.lex-delete-btn { color: var(--vermilion-deep); }
+.lex-delete-btn:hover:not(:disabled) { border-color: var(--vermilion); background: var(--vermilion-soft); }
+.lex-modal-card { width: min(700px, 100%); }
+.lex-modal-card h2 { margin: 0 0 6px; font-family: var(--font-serif); font-size: 24px; line-height: 1.35; padding-right: 30px; }
+.lex-modal-hint { margin: 0 0 4px; }
+.lex-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; margin-top: 14px; }
+.lex-field { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--ink-soft); font-weight: 600; }
+.lex-field em { color: var(--vermilion); font-style: normal; }
+.lex-field-wide { grid-column: 1 / -1; }
+.lex-field input, .lex-field select {
+  width: 100%; border: 1px solid var(--line-strong); border-radius: 10px; padding: 9px 11px;
+  font: inherit; font-size: 14px; background: #fff; color: var(--ink);
+}
+.lex-field input:read-only { background: var(--paper); color: var(--ink-mute); }
+.lex-field input:focus, .lex-field select:focus { outline: none; border-color: var(--vermilion); box-shadow: 0 0 0 3px rgba(180, 59, 44, .14); }
+.lex-form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+@media (max-width: 760px) {
+  .lex-form-grid { grid-template-columns: 1fr; }
+  .lex-toolbar .btn-primary { width: 100%; }
+}

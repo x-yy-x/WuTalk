@@ -172,6 +172,12 @@
     dictTotal: 0,
     dictQuery: '',
     lexiconCache: {},
+    lexLoaded: false,
+    lexEntries: [],
+    lexTotal: 0,
+    lexQuery: '',
+    lexEditing: null,
+    lexBusy: false,
     composeStyle: 'polite',
     composeResult: null,
     composeBusy: false,
@@ -188,6 +194,7 @@
   };
 
   let dictSearchTimer = null;
+  let lexSearchTimer = null;
   let sessionSearchTimer = null;
 
   // ============================================================ 渲染：通用
@@ -1713,6 +1720,168 @@
     dictSearchTimer = setTimeout(() => runDictSearch($('#dict-search-input').value), 260);
   }
 
+  // ============================================================ 读音词典管理
+  function lexConfLabel(value) {
+    return { high: '高', medium: '中', low: '低' }[value] || value || '—';
+  }
+
+  function renderLexTable() {
+    const tbody = $('#lex-tbody');
+    const meta = $('#lex-meta');
+    const empty = $('#lex-empty');
+    if (!tbody || !meta) return;
+    const entries = state.lexEntries || [];
+    const total = state.lexTotal || 0;
+    const q = String(state.lexQuery || '').trim();
+    meta.textContent = `共 ${total} 条读音词条${q ? ` · 搜索「${q}」` : ''}${total > entries.length ? `，显示前 ${entries.length} 条` : ''}`;
+    if (empty) empty.hidden = entries.length > 0;
+    tbody.innerHTML = entries.map((e) => {
+      const conf = e.reading_confidence || 'medium';
+      const source = e.reading_source || '—';
+      const example = e.example || '—';
+      const sub = [];
+      if (e.confusable) sub.push(`易混淆：${esc(e.confusable)}`);
+      if (e.bench_count !== undefined && e.bench_count !== null && Number(e.bench_count) > 0) {
+        sub.push(`语料频次：${esc(e.bench_count)}`);
+      }
+      return `<tr>
+        <td><button type="button" class="lex-term-btn" data-lex-open="${esc(e.term)}" title="查看词条卡">${esc(e.term)}</button></td>
+        <td>${e.reading ? `<code class="lex-reading">${esc(e.reading)}</code>` : '<span class="lex-muted">未填写</span>'}</td>
+        <td>${esc(e.meaning || '—')}</td>
+        <td>
+          <div class="lex-source-line"><span class="lex-source">${esc(source)}</span><span class="conf-chip ${confClass(conf)}" title="读音置信度">${esc(lexConfLabel(conf))}</span></div>
+        </td>
+        <td>${esc(e.scene || '—')}</td>
+        <td>${esc(example)}${sub.length ? `<span class="lex-sub">${sub.join(' · ')}</span>` : ''}</td>
+        <td>
+          <div class="lex-actions">
+            <button type="button" class="btn btn-ghost btn-sm" data-lex-edit="${esc(e.term)}">编辑</button>
+            <button type="button" class="btn btn-ghost btn-sm lex-delete-btn" data-lex-delete="${esc(e.term)}">删除</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  async function runLexSearch(q) {
+    state.lexQuery = String(q || '').trim();
+    try {
+      const params = new URLSearchParams({ limit: '500' });
+      if (state.lexQuery) params.set('q', state.lexQuery);
+      const data = await api('/api/lexicon?' + params.toString());
+      state.lexEntries = Array.isArray(data.entries) ? data.entries : [];
+      state.lexTotal = typeof data.total === 'number' ? data.total : state.lexEntries.length;
+      state.lexLoaded = true;
+      renderLexTable();
+    } catch (err) {
+      toast('读音词典加载失败：' + (err.message || '请重试'), 'error');
+    }
+  }
+
+  function scheduleLexSearch() {
+    clearTimeout(lexSearchTimer);
+    lexSearchTimer = setTimeout(() => runLexSearch($('#lex-search-input').value), 260);
+  }
+
+  function openLexModal(entry = null) {
+    const form = $('#lex-form');
+    const modal = $('#lex-modal');
+    if (!form || !modal) return;
+    form.reset();
+    state.lexEditing = entry ? entry.term : null;
+    $('#lex-modal-title').textContent = entry ? `编辑词条 · ${entry.term}` : '新增读音词条';
+    const termInput = $('#lex-term');
+    termInput.value = entry ? entry.term : '';
+    termInput.readOnly = !!entry;
+    termInput.title = entry ? '编辑时词条名不可修改；如需更名请新增后删除旧词条' : '';
+    $('#lex-reading').value = entry ? (entry.reading || '') : '';
+    $('#lex-meaning').value = entry ? (entry.meaning || '') : '';
+    $('#lex-source').value = entry ? (entry.reading_source || 'manual') : 'manual';
+    $('#lex-confidence').value = ['high', 'medium', 'low'].includes(entry && entry.reading_confidence)
+      ? entry.reading_confidence : 'medium';
+    $('#lex-scene').value = entry ? (entry.scene || '日常') : '日常';
+    $('#lex-confusable').value = entry ? (entry.confusable || '') : '';
+    $('#lex-example').value = entry ? (entry.example || '') : '';
+    $('#lex-bench').value = entry && entry.bench_count !== undefined ? entry.bench_count : 0;
+    modal.hidden = false;
+    document.body.classList.add('modal-open');
+    const focusEl = entry ? $('#lex-meaning') : termInput;
+    setTimeout(() => focusEl && focusEl.focus(), 0);
+  }
+
+  function closeLexModal() {
+    const modal = $('#lex-modal');
+    if (!modal) return;
+    modal.hidden = true;
+    document.body.classList.remove('modal-open');
+    state.lexEditing = null;
+  }
+
+  async function submitLexForm(event) {
+    if (event) event.preventDefault();
+    if (state.lexBusy) return;
+    const term = $('#lex-term').value.trim();
+    const meaning = $('#lex-meaning').value.trim();
+    const reading = $('#lex-reading').value.trim();
+    if (!term || !meaning || !reading) {
+      toast('词条、释义和吴语读音都不能为空。', 'error');
+      return;
+    }
+    const body = {
+      term,
+      meaning,
+      reading,
+      reading_source: $('#lex-source').value.trim() || 'manual',
+      reading_confidence: $('#lex-confidence').value,
+      scene: $('#lex-scene').value.trim() || '日常',
+      confusable: $('#lex-confusable').value.trim(),
+      example: $('#lex-example').value.trim(),
+      bench_count: Number($('#lex-bench').value || 0),
+    };
+    const editing = state.lexEditing;
+    state.lexBusy = true;
+    const btn = $('#lex-save-btn');
+    if (btn) { btn.disabled = true; btn.textContent = '保存中…'; }
+    try {
+      const data = await api(editing ? '/api/lexicon/' + encodeURIComponent(editing) : '/api/lexicon', {
+        method: editing ? 'PUT' : 'POST',
+        body,
+      });
+      state.dictLoaded = false;
+      state.lexiconCache = {};
+      closeLexModal();
+      await runLexSearch(state.lexQuery);
+      if (data && data.b_reloaded === false) {
+        toast(`已保存「${term}」，但理解服务缓存刷新失败；可稍后重试或重启 8003 服务。`, 'warn');
+      } else {
+        toast(editing ? `已更新读音词条「${term}」` : `已新增读音词条「${term}」`, 'success');
+      }
+    } catch (err) {
+      toast(err.message || '保存失败，请重试', 'error');
+    } finally {
+      state.lexBusy = false;
+      if (btn) { btn.disabled = false; btn.textContent = '保存词条'; }
+    }
+  }
+
+  async function deleteLexTerm(term) {
+    if (!term) return;
+    if (!window.confirm(`确定删除读音词条「${term}」吗？删除后它会从读音相似度词典中移除。`)) return;
+    try {
+      const data = await api('/api/lexicon/' + encodeURIComponent(term), { method: 'DELETE' });
+      state.dictLoaded = false;
+      state.lexiconCache = {};
+      await runLexSearch(state.lexQuery);
+      if (data && data.b_reloaded === false) {
+        toast(`已删除「${term}」，但理解服务缓存刷新失败；请稍后重试或重启 8003 服务。`, 'warn');
+      } else {
+        toast(`已删除读音词条「${term}」`, 'info');
+      }
+    } catch (err) {
+      toast(err.message || '删除失败，请重试', 'error');
+    }
+  }
+
   // ============================================================ 普→沪表达
   async function runCompose() {
     if (state.composeBusy) return;
@@ -1813,7 +1982,7 @@
 
   // ============================================================ 顶部标签
   function switchTab(tab) {
-    if (!['dialogue', 'compose', 'dictionary'].includes(tab)) return;
+    if (!['dialogue', 'compose', 'phonetic', 'dictionary'].includes(tab)) return;
     state.activeTab = tab;
     for (const btn of $$('.tab-btn')) {
       const on = btn.dataset.tab === tab;
@@ -1822,6 +1991,9 @@
     }
     for (const view of $$('.panel-view')) view.hidden = view.dataset.view !== tab;
     closeSidebar();
+    if (tab === 'phonetic') {
+      runLexSearch($('#lex-search-input').value);
+    }
     if (tab === 'dictionary') {
       if (!state.dictLoaded) runDictSearch($('#dict-search-input').value);
       loadFavorites();
@@ -2097,6 +2269,46 @@
       if (e.target.closest('[data-action="compose-tts"]')) await requestComposeTts();
     });
 
+    // 读音词典管理
+    const lexSearchBtn = $('#lex-search-btn');
+    if (lexSearchBtn) lexSearchBtn.addEventListener('click', () => runLexSearch($('#lex-search-input').value));
+    const lexSearchInput = $('#lex-search-input');
+    if (lexSearchInput) {
+      lexSearchInput.addEventListener('input', scheduleLexSearch);
+      lexSearchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          clearTimeout(lexSearchTimer);
+          runLexSearch(e.target.value);
+        }
+      });
+    }
+    const lexAddBtn = $('#lex-add-btn');
+    if (lexAddBtn) lexAddBtn.addEventListener('click', () => openLexModal(null));
+    const lexForm = $('#lex-form');
+    if (lexForm) lexForm.addEventListener('submit', submitLexForm);
+    const lexTbody = $('#lex-tbody');
+    if (lexTbody) {
+      lexTbody.addEventListener('click', async (e) => {
+        const edit = e.target.closest('[data-lex-edit]');
+        if (edit) {
+          const entry = (state.lexEntries || []).find((x) => x.term === edit.dataset.lexEdit);
+          if (entry) openLexModal(entry);
+          return;
+        }
+        const del = e.target.closest('[data-lex-delete]');
+        if (del) { await deleteLexTerm(del.dataset.lexDelete); return; }
+        const open = e.target.closest('[data-lex-open]');
+        if (open) await openLexiconTerm(open.dataset.lexOpen);
+      });
+    }
+    const lexModal = $('#lex-modal');
+    if (lexModal) {
+      lexModal.addEventListener('click', (e) => {
+        if (e.target.closest('[data-close-lex-modal]')) closeLexModal();
+      });
+    }
+
     // 词典 / 收藏
     const ptAddBtn = $('#pt-add-btn');
     if (ptAddBtn) ptAddBtn.addEventListener('click', addPersonalTerm);
@@ -2152,7 +2364,9 @@
       if (e.target.closest('[data-modal-fav]') && state.modalEntry) await toggleFavorite(state.modalEntry);
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && $('#word-modal') && !$('#word-modal').hidden) closeWordModal();
+      if (e.key !== 'Escape') return;
+      if ($('#word-modal') && !$('#word-modal').hidden) closeWordModal();
+      if ($('#lex-modal') && !$('#lex-modal').hidden) closeLexModal();
     });
 
     // 全局：播放 / 复制

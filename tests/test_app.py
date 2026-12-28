@@ -533,3 +533,83 @@ def test_strict_translation_reference_only(client):
     g3 = r3.json()["generation"]
     assert g3["reference_only"] is False
     assert g3["clarification"]["state"] != "INCOMPLETE"
+
+
+def test_lexicon_crud_persists_and_refreshes_reading_dict(tmp_path, monkeypatch):
+    """读音词典前端可增删改：落盘 CSV、刷新 B/读音缓存、非法输入被拒绝。"""
+    import csv
+    import shutil
+    from app.backend import phonetic, wu_knowledge
+    from app.backend.main import Settings, create_app
+
+    real_lex = ROOT / "data" / "lexicon" / "shanghai.csv"
+    tmp_lex = tmp_path / "shanghai.csv"
+    shutil.copy(real_lex, tmp_lex)
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    monkeypatch.delenv("WUTALK_LLM_BASE_URL", raising=False)
+    old_wu_path, old_ph_path = wu_knowledge.LEXICON_PATH, phonetic.LEXICON_PATH
+    monkeypatch.setattr(wu_knowledge, "LEXICON_PATH", tmp_lex)
+    monkeypatch.setattr(phonetic, "LEXICON_PATH", tmp_lex)
+    settings = Settings(mode="mock", db_path=tmp_path / "crud.db",
+                        runtime_dir=tmp_path / "runtime", lexicon_path=tmp_lex)
+    try:
+        with TestClient(create_app(settings)) as c:
+            before = c.get("/api/lexicon").json()["total"]
+            payload = {
+                "term": "白相相", "meaning": "玩玩看", "reading": "bah sian sian",
+                "reading_source": "manual", "reading_confidence": "high",
+                "scene": "日常", "example": "阿拉白相相伐？", "confusable": "",
+                "bench_count": 0,
+            }
+            r = c.post("/api/lexicon", json=payload)
+            assert r.status_code == 201, r.text
+            created = r.json()["entry"]
+            assert created["term"] == "白相相" and created["reading"] == "bah sian sian"
+            assert created["reading_source"] == "manual" and created["reading_confidence"] == "high"
+            assert r.json()["b_reloaded"] is True
+            assert r.json()["total"] == before + 1
+
+            # 已写入 CSV，并出现在读音词典搜索里（可按读音/来源搜索）
+            rows = {row["term"]: row for row in csv.DictReader(tmp_lex.open(encoding="utf-8-sig"))}
+            assert rows["白相相"]["reading"] == "bah sian sian"
+            hit = c.get("/api/lexicon", params={"q": "bah sian sian", "limit": 500}).json()
+            assert hit["total"] == 1 and hit["entries"][0]["term"] == "白相相"
+
+            # B 的规则解释在刷新后立即认得新增词条
+            turn = c.post("/api/dialogue/turn", json={"speaker": "other", "text": "阿拉白相相伐？"}).json()
+            assert any(e.get("term") == "白相相" and e.get("meaning") == "玩玩看"
+                       for e in turn["understanding"].get("explanations", []))
+
+            # 重复词条与缺字段
+            assert c.post("/api/lexicon", json=payload).status_code == 409
+            bad = c.post("/api/lexicon", json={"term": "缺读音", "meaning": "x"})
+            assert bad.status_code == 422 and bad.json()["error"]["code"] == "BAD_LEXICON_ENTRY"
+
+            # 编辑：可改释义/读音/来源/置信度，但不能改名
+            upd = c.put("/api/lexicon/" + quote("白相相"), json={
+                "meaning": "玩玩、逛逛", "reading": "bah sian sian",
+                "reading_source": "manual", "reading_confidence": "medium",
+                "scene": "日常",
+            })
+            assert upd.status_code == 200, upd.text
+            assert upd.json()["entry"]["meaning"] == "玩玩、逛逛"
+            assert upd.json()["entry"]["reading_confidence"] == "medium"
+            assert upd.json()["b_reloaded"] is True
+            rows = {row["term"]: row for row in csv.DictReader(tmp_lex.open(encoding="utf-8-sig"))}
+            assert rows["白相相"]["meaning"] == "玩玩、逛逛"
+            rename = c.put("/api/lexicon/" + quote("白相相"), json={
+                "term": "新名字", "meaning": "x", "reading": "x",
+            })
+            assert rename.status_code == 422
+
+            # 删除
+            dec = c.delete("/api/lexicon/" + quote("白相相"))
+            assert dec.status_code == 200 and dec.json()["b_reloaded"] is True
+            assert c.get("/api/lexicon/" + quote("白相相")).status_code == 404
+            assert len(list(csv.DictReader(tmp_lex.open(encoding="utf-8-sig")))) == before
+            assert c.delete("/api/lexicon/" + quote("白相相")).status_code == 404
+    finally:
+        wu_knowledge.LEXICON_PATH = old_wu_path
+        phonetic.LEXICON_PATH = old_ph_path
+        wu_knowledge.reload_lexicon()
+        phonetic.clear_lexicon_caches()

@@ -257,6 +257,16 @@ def word_reading_options(term: str) -> list[list[str]]:
     return [list(opt) for opt in _word_reading_options_cached(term)]
 
 
+def clear_lexicon_caches() -> None:
+    """Clear caches that depend on shanghai.csv after a lexicon edit."""
+    for fn in (_load_lexicon, _lexicon_index, _word_reading_options_cached,
+               _term_reading_options_cached, _term_prior):
+        try:
+            fn.cache_clear()
+        except AttributeError:
+            pass
+
+
 def reading_metadata(term: str) -> dict[str, str]:
     """Return reading provenance (``reading``, ``reading_source``,
     ``reading_confidence``) for a lexicon term; empty strings if absent."""

@@ -8,36 +8,67 @@ from .dialect import CMN2WU, WU2MAND
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
-with (DATA / "lexicon/shanghai.csv").open(encoding="utf-8-sig") as f:
-    LEXICON = {row["term"]: row for row in csv.DictReader(f)}
+LEXICON_PATH = DATA / "lexicon" / "shanghai.csv"
+
+
+def _read_lexicon(path=None):
+    path = Path(path or LEXICON_PATH)
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        return {row["term"]: row for row in csv.DictReader(f) if row.get("term")}
+
+
+LEXICON = _read_lexicon()
 CARDS = json.loads((DATA / "scenarios/cards.json").read_text(encoding="utf8"))
 MENU = CARDS["cafeteria_ordering"]
 CANDIDATE = re.compile(r"gang\s*豆", re.I)
 # Protect compounds whose meaning cannot be inferred character by character.
 PROTECT = ["看一眼", "瞄一眼", "一道菜", "一道题", "拨打", "拨号", "明朝历史", "讨伐", "步伐", "砍伐", "伊朗"]
-WU = {k: v for k, v in WU2MAND.items() if k not in {"辣", "末", "搭", "仔"}}
-WU.update({k: r["meaning"].split("或")[0] for k, r in LEXICON.items()
-           if k not in {"gang豆", "囡囡", "爷叔", "阿婆", "豇豆", "小菜", "下饭", "马路", "青菜", "咸菜", "生煎", "粢饭", "辣酱", "人家"}})
-WU.update({"伊": "他", "伊拉": "他们", "伐": "吗", "小囡": "孩子", "坏脱了": "坏了",
-           "搭侬": "和你", "搭伊": "和他", "搭阿拉": "和我们",
-           "交关": "很多", "回屋里": "回家", "交关多": "很多", "一道去": "一起去"})
-CMN = {k: v for k, v in CMN2WU.items() if k not in {"在", "没", "太", "他", "她", "很", "给"}}
-CMN.update({"你们": "㑚", "谢谢你": "谢谢侬", "谢谢侬": "谢谢侬", "多少时间": "多少辰光", "一起": "一道",
-            "再见": "再会", "爸爸": "阿爸", "妈妈": "姆妈", "孩子": "小囡",
-            "家里": "屋里向", "睡觉": "困觉", "在哪里": "辣海啥地方", "哪里": "啥地方", "是谁": "是啥人",
-            "都": "侪", "请问": "请问", "给我": "拨我", "太贵": "忒贵", "太辣": "忒辣",
-            "可以吗": "好伐", "要不要": "要勿要", "不用": "勿用", "谢谢您": "谢谢侬",
-            "呒没": "呒没", "他在哪里": "伊辣海啥地方", "吧": "吧"})
+WU = {}
+CMN = {}
 
 
 def pattern(words):
     return re.compile("|".join(map(re.escape, sorted(words, key=len, reverse=True))))
 
 
-TERMS = pattern([*PROTECT, *LEXICON])
+TERMS = None
+TRANSLATORS = []
+
+
+def _rebuild_lexicon_derivatives():
+    """Rebuild regex/maps derived from LEXICON (mutated in place on reload)."""
+    global WU, CMN, TERMS, TRANSLATORS
+    wu = {k: v for k, v in WU2MAND.items() if k not in {"辣", "末", "搭", "仔"}}
+    wu.update({k: r["meaning"].split("或")[0] for k, r in LEXICON.items()
+               if k not in {"gang豆", "囡囡", "爷叔", "阿婆", "豇豆", "小菜", "下饭", "马路", "青菜", "咸菜", "生煎", "粢饭", "辣酱", "人家"}})
+    wu.update({"伊": "他", "伊拉": "他们", "伐": "吗", "小囡": "孩子", "坏脱了": "坏了",
+               "搭侬": "和你", "搭伊": "和他", "搭阿拉": "和我们",
+               "交关": "很多", "回屋里": "回家", "交关多": "很多", "一道去": "一起去"})
+    cmn = {k: v for k, v in CMN2WU.items() if k not in {"在", "没", "太", "他", "她", "很", "给"}}
+    cmn.update({"你们": "㑚", "谢谢你": "谢谢侬", "谢谢侬": "谢谢侬", "多少时间": "多少辰光", "一起": "一道",
+                "再见": "再会", "爸爸": "阿爸", "妈妈": "姆妈", "孩子": "小囡",
+                "家里": "屋里向", "睡觉": "困觉", "在哪里": "辣海啥地方", "哪里": "啥地方", "是谁": "是啥人",
+                "都": "侪", "请问": "请问", "给我": "拨我", "太贵": "忒贵", "太辣": "忒辣",
+                "可以吗": "好伐", "要不要": "要勿要", "不用": "勿用", "谢谢您": "谢谢侬",
+                "呒没": "呒没", "他在哪里": "伊辣海啥地方", "吧": "吧"})
+    WU = wu
+    CMN = cmn
+    TERMS = pattern([*PROTECT, *LEXICON])
+    TRANSLATORS = [(pattern([*PROTECT, *d]), d) for d in (WU, CMN)]
+
+
+def reload_lexicon(path=None):
+    """Reload LEXICON in place and rebuild derived regex maps after file edits."""
+    rows = _read_lexicon(path)
+    LEXICON.clear()
+    LEXICON.update(rows)
+    _rebuild_lexicon_derivatives()
+    return len(LEXICON)
+
+
+_rebuild_lexicon_derivatives()
 FOODS = pattern(MENU["foods"])
 MATERIALS = pattern(MENU["materials"])
-TRANSLATORS = [(pattern([*PROTECT, *d]), d) for d in (WU, CMN)]
 NUMBER = r"[零一二两三四五六七八九十百半\d]+(?:[.点]\d+)?"
 QUANTITY = re.compile(NUMBER + r"(?:份|碗|杯|盒|笼|斤|两|个|只|块饼|袋|套餐)")
 PRICE = re.compile(NUMBER + r"(?:块钱|块|元|角|毛)(?:[一二三四五六七八九\d](?:角|毛)?)?")

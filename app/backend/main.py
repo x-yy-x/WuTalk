@@ -38,12 +38,14 @@ import logging
 import mimetypes
 import os
 import re
+import threading
 import uuid
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import httpx
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -84,6 +86,7 @@ class Settings:
     b_timeout: float = 10.0
     tts_timeout: float = 65.0
     max_audio_mb: float = 20.0
+    lexicon_path: Path = DATA_DIR / "lexicon" / "shanghai.csv"
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -114,6 +117,8 @@ class Settings:
             b_timeout=num("WUTALK_B_TIMEOUT", 10.0),
             tts_timeout=num("WUTALK_TTS_TIMEOUT", 65.0),
             max_audio_mb=num("WUTALK_MAX_AUDIO_MB", 20.0),
+            lexicon_path=Path(os.environ.get("WUTALK_LEXICON_PATH")
+                              or (DATA_DIR / "lexicon" / "shanghai.csv")),
         )
 
 
@@ -153,12 +158,110 @@ def _clean_spans(value: Any) -> list[dict]:
     return spans
 
 
-def _load_lexicon() -> dict[str, dict]:
-    path = DATA_DIR / "lexicon" / "shanghai.csv"
+_LEXICON_FIELDS = [
+    "term", "meaning", "reading", "example", "scene", "confusable",
+    "bench_count", "reading_source", "reading_confidence",
+]
+
+
+def _load_lexicon(path: Path | None = None) -> dict[str, dict]:
+    path = Path(path or (DATA_DIR / "lexicon" / "shanghai.csv"))
     if not path.is_file():
         return {}
     with path.open(encoding="utf-8-sig", newline="") as f:
         return {row["term"]: row for row in csv.DictReader(f) if row.get("term")}
+
+
+def _write_lexicon(path: Path, lexicon: dict[str, dict]) -> None:
+    """Atomically persist shanghai.csv in its original column order/BOM."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    with tmp.open("w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=_LEXICON_FIELDS, extrasaction="ignore")
+        writer.writeheader()
+        for row in lexicon.values():
+            writer.writerow({k: str(row.get(k, "") if row.get(k) is not None else "")
+                             for k in _LEXICON_FIELDS})
+    os.replace(tmp, path)
+
+
+def _find_lexicon_key(lexicon: dict[str, dict], term: str) -> str | None:
+    term = (term or "").strip()
+    if not term:
+        return None
+    if term in lexicon:
+        return term
+    key = re.sub(r"\s+", "", term).lower()
+    for candidate in lexicon:
+        if re.sub(r"\s+", "", candidate).lower() == key:
+            return candidate
+    return None
+
+
+def _build_lexicon_row(body: Any, existing: dict | None = None) -> dict:
+    """Validate/clean a create/edit payload for shanghai.csv."""
+    if not isinstance(body, dict):
+        raise ValueError("请求体必须是一个 JSON 对象。")
+
+    def pick(name: str, default: str = "") -> str:
+        if name in body:
+            value = body.get(name)
+        elif existing is not None:
+            value = existing.get(name, default)
+        else:
+            value = default
+        if value is None:
+            return ""
+        return " ".join(str(value).strip().split())
+
+    if existing is not None:
+        term = str(existing.get("term") or "").strip()
+        requested = pick("term")
+        if requested and requested != term:
+            raise ValueError("编辑时不能修改词条名；如需更名，请新增词条后删除旧词条。")
+    else:
+        term = pick("term")
+        if not term:
+            raise ValueError("词条不能为空。")
+        if any(ch in term for ch in ("/", "\\")):
+            raise ValueError("词条中不能包含斜杠。")
+    if len(term) > 40:
+        raise ValueError("词条不能超过 40 个字符。")
+
+    raw = lambda name, default="": (body.get(name) if name in body else
+                                    (existing.get(name, default) if existing is not None else default))
+    fields = {"term": term}
+    for name, label, maxlen, required, default in (
+        ("meaning", "普通话释义", 160, True, ""),
+        ("reading", "吴语罗马字读音", 120, True, ""),
+        ("example", "例句", 240, False, ""),
+        ("scene", "场景", 20, False, "日常"),
+        ("confusable", "易混淆词", 80, False, ""),
+        ("reading_source", "读音来源", 40, False, "manual"),
+    ):
+        value = raw(name, default)
+        value = "" if value is None else " ".join(str(value).strip().split())
+        if required and not value:
+            raise ValueError(f"{label}不能为空。")
+        if len(value) > maxlen:
+            raise ValueError(f"{label}不能超过 {maxlen} 个字符。")
+        fields[name] = value
+
+    conf = str(raw("reading_confidence", "medium") or "medium").strip().lower()
+    if conf not in {"high", "medium", "low"}:
+        raise ValueError("读音置信度只能是 high / medium / low。")
+    fields["reading_confidence"] = conf
+
+    raw_bench = raw("bench_count", 0)
+    try:
+        bench = int(float(raw_bench or 0))
+    except (TypeError, ValueError):
+        raise ValueError("语料频次必须是非负整数。")
+    if bench < 0 or bench > 10_000_000:
+        raise ValueError("语料频次超出范围。")
+    fields["bench_count"] = str(bench)
+    return fields
 
 
 def _load_scenarios() -> dict:
@@ -173,7 +276,7 @@ def _load_scenarios() -> dict:
 
 
 def _lexicon_public(row: dict) -> dict:
-    entry = {k: v for k, v in row.items() if k != "bench_count"}
+    entry = dict(row)
     entry["evidence"] = [f"lexicon:{entry.get('term', '')}"]
     entry["confidence"] = "high"
     return entry
@@ -251,8 +354,33 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     (runtime_dir / "uploads").mkdir(parents=True, exist_ok=True)
     db = Database(settings.db_path)
     provider = build_provider(settings)
-    lexicon = _load_lexicon()
+    lexicon = _load_lexicon(settings.lexicon_path)
+    lexicon_lock = threading.Lock()
     scenarios = _load_scenarios()
+
+    async def refresh_lexicon_runtime() -> bool:
+        """Clear local caches and ask B (HTTP live / in-process mock) to reload."""
+        try:
+            from . import phonetic
+            phonetic.clear_lexicon_caches()
+        except Exception:  # noqa: BLE001
+            pass
+        if settings.mode == "live":
+            try:
+                async with httpx.AsyncClient(trust_env=False,
+                                             timeout=httpx.Timeout(3.0, connect=1.0)) as client:
+                    resp = await client.post(settings.b_url.rstrip("/") + "/api/lexicon/reload")
+                    return resp.status_code == 200
+            except Exception:  # noqa: BLE001
+                logger.warning("failed to notify B service to reload lexicon", exc_info=True)
+                return False
+        try:
+            from .understanding_service import reload_lexicon_state
+            reload_lexicon_state()
+            return True
+        except Exception:  # noqa: BLE001
+            logger.warning("failed to reload in-process B lexicon", exc_info=True)
+            return False
 
     @asynccontextmanager
     async def _lifespan(_app: FastAPI):
@@ -970,34 +1098,98 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/api/lexicon")
     async def lexicon_search(request: Request, q: str = "", limit: int = 50):
-        limit = max(1, min(int(limit), 200))
+        limit = max(1, min(int(limit), 500))
         q_norm = q.strip().lower()
         rows = []
         for row in request.app.state.lexicon.values():
             if q_norm:
                 hay = " ".join(str(row.get(k) or "") for k in
-                               ("term", "meaning", "reading", "example", "scene", "confusable")).lower()
+                               ("term", "meaning", "reading", "example", "scene", "confusable",
+                                "reading_source", "reading_confidence", "bench_count")).lower()
                 if q_norm not in hay:
                     continue
             rows.append(row)
-        rows.sort(key=lambda r: -int(r.get("bench_count") or 0))
+        rows.sort(key=lambda r: -int(float(r.get("bench_count") or 0)))
         entries = [_lexicon_public(r) for r in rows[:limit]]
         return {"entries": entries, "total": len(rows), "q": q}
 
     @app.get("/api/lexicon/{term}")
     async def lexicon_entry(term: str, request: Request):
-        term = term.strip()
-        row = request.app.state.lexicon.get(term)
-        if row is None:
-            key = re.sub(r"\s+", "", term).lower()
-            for t, candidate in request.app.state.lexicon.items():
-                if re.sub(r"\s+", "", t).lower() == key:
-                    row = candidate
-                    break
-        if row is None:
+        key = _find_lexicon_key(request.app.state.lexicon, term)
+        if key is None:
             return _json_error("LEXICON_NOT_FOUND", f"词典里没有收录「{term}」。", 404)
-        entry = _lexicon_public(row)
+        entry = _lexicon_public(request.app.state.lexicon[key])
         return {"entry": entry, "favorited": request.app.state.db.is_favorite(entry["term"])}
+
+    @app.post("/api/lexicon", status_code=201)
+    async def lexicon_create(request: Request):
+        state = request.app.state
+        try:
+            body = await request.json()
+        except Exception as exc:  # noqa: BLE001
+            return _json_error("BAD_REQUEST", f"请求体必须是 JSON：{exc}", 400)
+        try:
+            row = _build_lexicon_row(body)
+        except ValueError as exc:
+            return _json_error("BAD_LEXICON_ENTRY", str(exc), 422)
+        with lexicon_lock:
+            if _find_lexicon_key(state.lexicon, row["term"]) is not None:
+                return _json_error("LEXICON_EXISTS", f"词条「{row['term']}」已存在。", 409)
+            new_lexicon = dict(state.lexicon)
+            new_lexicon[row["term"]] = row
+            try:
+                _write_lexicon(state.settings.lexicon_path, new_lexicon)
+            except OSError as exc:
+                logger.exception("failed to write lexicon")
+                return _json_error("LEXICON_WRITE_FAILED", f"保存读音词典失败：{exc}", 500)
+            state.lexicon = new_lexicon
+        b_ok = await refresh_lexicon_runtime()
+        return {"ok": True, "entry": _lexicon_public(row), "total": len(state.lexicon),
+                "b_reloaded": b_ok}
+
+    @app.put("/api/lexicon/{term}")
+    async def lexicon_update(term: str, request: Request):
+        state = request.app.state
+        try:
+            body = await request.json()
+        except Exception as exc:  # noqa: BLE001
+            return _json_error("BAD_REQUEST", f"请求体必须是 JSON：{exc}", 400)
+        with lexicon_lock:
+            key = _find_lexicon_key(state.lexicon, term)
+            if key is None:
+                return _json_error("LEXICON_NOT_FOUND", f"词典里没有收录「{term}」。", 404)
+            try:
+                row = _build_lexicon_row(body, existing=state.lexicon[key])
+            except ValueError as exc:
+                return _json_error("BAD_LEXICON_ENTRY", str(exc), 422)
+            new_lexicon = dict(state.lexicon)
+            new_lexicon[key] = row
+            try:
+                _write_lexicon(state.settings.lexicon_path, new_lexicon)
+            except OSError as exc:
+                logger.exception("failed to write lexicon")
+                return _json_error("LEXICON_WRITE_FAILED", f"保存读音词典失败：{exc}", 500)
+            state.lexicon = new_lexicon
+        b_ok = await refresh_lexicon_runtime()
+        return {"ok": True, "entry": _lexicon_public(row), "total": len(state.lexicon),
+                "b_reloaded": b_ok}
+
+    @app.delete("/api/lexicon/{term}")
+    async def lexicon_delete(term: str, request: Request):
+        state = request.app.state
+        with lexicon_lock:
+            key = _find_lexicon_key(state.lexicon, term)
+            if key is None:
+                return _json_error("LEXICON_NOT_FOUND", f"词典里没有收录「{term}」。", 404)
+            new_lexicon = {k: v for k, v in state.lexicon.items() if k != key}
+            try:
+                _write_lexicon(state.settings.lexicon_path, new_lexicon)
+            except OSError as exc:
+                logger.exception("failed to write lexicon")
+                return _json_error("LEXICON_WRITE_FAILED", f"保存读音词典失败：{exc}", 500)
+            state.lexicon = new_lexicon
+        b_ok = await refresh_lexicon_runtime()
+        return {"ok": True, "deleted": key, "total": len(state.lexicon), "b_reloaded": b_ok}
 
     # ---------------------------------------------------------- scenarios
     @app.get("/api/scenarios")

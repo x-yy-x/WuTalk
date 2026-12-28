@@ -272,3 +272,8 @@ def test_acoustic_candidates_endpoint_flow(client):
         }],
     }).json()
     assert r["asr"]["corrected_text"] == "伊穿了克勒个"
+
+
+def test_lexicon_reload_endpoint(client):
+    r = client.post("/api/lexicon/reload").json()
+    assert r["ok"] is True and r["terms"] >= 100

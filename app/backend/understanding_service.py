@@ -160,6 +160,22 @@ async def invalid_input(request, exc):
     })
 
 
+def reload_lexicon_state():
+    """Reload shanghai.csv into wu_knowledge + clear phonetic caches."""
+    from . import phonetic
+    from .wu_knowledge import reload_lexicon
+
+    count = reload_lexicon()
+    phonetic.clear_lexicon_caches()
+    return count
+
+
+@app.post("/api/lexicon/reload")
+def lexicon_reload():
+    count = reload_lexicon_state()
+    return {"ok": True, "terms": count}
+
+
 @app.get("/health")
 def health():
     cfg = wu_llm.llm_config()
