@@ -408,6 +408,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["*"],
     )
 
+    @app.middleware("http")
+    async def _frontend_no_cache(request: Request, call_next):
+        """避免浏览器缓存旧版 HTML/JS/CSS 导致新界面点不开。"""
+        response = await call_next(request)
+        path = request.url.path
+        if path == "/" or path.endswith((".html", ".js", ".css")):
+            response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+            response.headers["Pragma"] = "no-cache"
+            response.headers["Expires"] = "0"
+        return response
+
     @app.exception_handler(RequestValidationError)
     async def _validation_handler(_request: Request, _exc: RequestValidationError):
         return _json_error("BAD_REQUEST", "请求参数不合法。", 422)
