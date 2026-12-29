@@ -7,6 +7,7 @@ import asyncio
 import csv
 import json
 import os
+import re
 from typing import Any, Literal
 
 import httpx
@@ -21,6 +22,11 @@ with (DATA / "lexicon/parallel.csv").open(encoding="utf-8-sig") as f:
 
 DEEPSEEK_BASE_URL = "https://api.deepseek.com"
 DEEPSEEK_MODEL = "deepseek-chat"
+
+# Residual Wu particles/phrases that should never survive in a Mandarin field.
+_MANDARIN_RESIDUE_RE = re.compile(
+    r"[侬搿呒覅]|勿|阿拉|啥|哪能|辰光|白相|老[\u4e00-\u9fff]{1,4}个|好伐|得伐|了伐"
+)
 
 
 def llm_config() -> dict:
@@ -73,7 +79,7 @@ class DialectTerm(BaseModel):
 class Interpretation(BaseModel):
     model_config = ConfigDict(extra="ignore")
     scene: Literal["cafeteria_ordering", "community_service", "family", "hospital", "general"]
-    intent: str = Field(min_length=1, max_length=24)
+    intent: str = Field(min_length=1, max_length=120)
     food: list[str]
     materials: list[str]
     reply: str = Field(min_length=1, max_length=100)
@@ -115,10 +121,16 @@ def messages(text, history, scene, cards, task, style, baseline, correction=None
         "回复语气：像真人日常对话，简短自然（一般 12-28 字），可带称呼和口语词，避免“我帮您确认一下”“请稍等”这类客服模板开头。"
         "reply 必须是‘我’对‘对方’说的下一句自然普通话（第一人称=我，听者=对方）；必须真正回应对方的内容/意图，绝不能复述或改写对方的问句；不能替对方说话，也不能以对方（店家/阿姨/工作人员）的口吻作答或替对方承诺（如“我们这里有”“我给您做”）；"
         "如果对方在告知信息（如今天有某菜/要带某材料），reply 要顺着做决定或追问细节（如要一份/问价格/道谢/确认），不要反问‘有没有/还有吗’；如果对方在提问，reply 要按‘我’的身份回答或说去确认，不要把同类问题再问回去。"
-        "普通话释义和回复中不能出现沪语词，句末保留标点。例句是沪语、普通话对照，不得照抄无关内容。"
+        "普通话释义和回复要写成母语者会说的通顺普通话：按语义和语气自然分句，按普通话习惯重组语序和搭配，补足必要的主语、宾语、完成体助词和连接成分，整句使用完整标点，不要逐词硬译、不要照搬参考初稿里的生硬拼接、不要把整段话写成一个没有标点的长串；宁可整体意译成自然地道的普通话，也不要保留语序别扭的病句。"
+        "释义和回复中不要夹带沪语语气词或方言字。上海本地的建筑、吃食、称谓等文化专有名词可以采用普通话里常见的说法，也可以保留原词不强行替换；保留原词时不要在译文中塞入括号解释或词典释义，其含义只放在 dialect_terms 里说明。"
+        "参考初稿只是规则生成的草稿，若读起来生硬或漏了主语、连接词，以语义准确和最终通顺为准重写，但不得增删事实、数字、否定和语气。"
+        "普通话释义必须是一句语法完整、读起来通顺的独立普通话：如果当前句里有明显的 ASR 误写或字面搭配不成句，不要把不通的字串原样搬进释义，更不要夹在译文里；应结合整句语义和上下文按最合理的意思翻译，并在 corrections 中给出字数相同的修正。"
+        "释义要让读者顺畅理解整句意思：如果某个按字面译出的词和上下文搭配起来讲不通，应根据整句语义和常识合理意译成通顺说法，不要把讲不通的字面词硬塞进释义；确实属于误听的，在 corrections 中给出同字数修正。参考初稿只用来帮助理解词义，用词和句式可以完全重写，不要把参考初稿里未译完的方言字或生硬字串带进释义。例句是沪语、普通话对照，不得照抄无关内容。"
         "沪语转写用字不统一，ASR 可能按音写成同音字/异体字（如 孛相≈白相=玩、客乐≈克勒/老克勒=时髦有派头、缸头≈豇豆）；"
         "禁止按普通话字面硬拆硬释（例如把“客乐”解释成“客人高兴”）。必须先参考“沪语读音候选/沪普词典/例句”里的规范词义，再结合语境意译；"
         "在 dialect_terms 中给出 surface/canonical/meaning/reading/evidence/confidence；如果读音候选与字面义冲突，必须以读音/词典证据为准。"
+        "若 dialect_terms 判断原句中的某个写法是另一个规范词的近音误写，也要同步写进 corrections（from/to 字数相同，reason 写 llm_context 或 context，confidence 用 high 或 medium），使 corrected_text 与规范写法一致，不要只在释义里替换而让 corrected_text 保留误写。"
+        "沪语读音候选和方言词表里若给出与原句某片段读音相近、字数相同的规范词，并且替换进当前句后语法和语义都通顺，就要在 corrections 中给出这个替换、让 corrected_text 使用规范写法；若替换后语义不通则不要采用。"
         "如果没有直接词典/读音证据，可以给出有依据的推测，但必须写清是推测（释义中注明“推测”，evidence 加 llm:inference，confidence 用 medium 或 low），不能把推测写成确定事实。"
     )
     if scene_description:
@@ -140,9 +152,11 @@ def messages(text, history, scene, cards, task, style, baseline, correction=None
         target = "礼貌上海话，可用请问、麻烦侬等" if style == "polite" else "日常口语上海话"
         system += (
             '返回 {"translation":"译文","corrected_text":"纠错后的当前句（无纠错则等于当前句）",'
-            '"corrections":[{"from":"原词","to":"纠错词","reason":"...","evidence":["..."],"confidence":"high|medium|low"}]}。'
-            "只翻译，不回答。目标语言为"
-            + (target + "。尽量使用词典中的方言写法。" if reverse else "通顺的普通话，去掉方言字。")
+            '"corrections":[{"from":"原词","to":"纠错词","reason":"...","evidence":["..."],"confidence":"high|medium|low"}],'
+            '"dialect_terms":[{"surface":"原句写法","canonical":"规范沪语词","meaning":"普通话释义","reading":"可选读音","evidence":["..."],"confidence":"high|medium|low"}]}。'
+            "只翻译，不回答。翻译同样要按语义自然分句、补足主语连接成分、使用完整标点，是通顺的整句而不是逐词直译；参考初稿生硬时应以准确且通顺为准重写。"
+            "文化专有名词可保留原词，解释只放进 dialect_terms 而不要嵌进译文。目标语言为"
+            + (target + "。尽量使用词典中的方言写法。" if reverse else "通顺的普通话，去掉方言语气词。")
         )
     scene_config = scene_config or {}
     if task == "understand" and scene_config.get("important_entities"):
@@ -197,16 +211,22 @@ async def complete(prompt, schema, max_tokens: int = 1024):
     if cfg["schema"]:
         fmt = {"type": "json_schema", "json_schema": {
             "name": schema.__name__, "schema": schema.model_json_schema()}}
-    timeout = float(os.getenv("WUTALK_LLM_TIMEOUT", "20"))
+    timeout = float(os.getenv("WUTALK_LLM_TIMEOUT", "30"))
     budget = int(max_tokens)
     try:
         async with httpx.AsyncClient(trust_env=False) as client:
             for attempt in range(2):
-                body = dict(model=cfg["model"], messages=prompt, temperature=0.2,
+                body = dict(model=cfg["model"], messages=prompt, temperature=0.1,
                             max_tokens=budget, response_format=fmt)
-                response = await asyncio.wait_for(
-                    client.post(url + "/chat/completions", json=body, headers=headers, timeout=timeout), timeout)
-                response.raise_for_status()
+                try:
+                    response = await asyncio.wait_for(
+                        client.post(url + "/chat/completions", json=body, headers=headers, timeout=timeout), timeout)
+                    response.raise_for_status()
+                except (httpx.HTTPError, asyncio.TimeoutError):
+                    if attempt == 0:
+                        await asyncio.sleep(0.4)
+                        continue
+                    raise
                 choice = response.json()["choices"][0]
                 finish_reason = str(choice.get("finish_reason") or "")
                 content = (choice["message"]["content"] or "").strip()
@@ -215,12 +235,37 @@ async def complete(prompt, schema, max_tokens: int = 1024):
                     if content.lower().startswith("json"):
                         content = content[4:].strip()
                 try:
-                    return schema.model_validate_json(content), "llm"
+                    parsed = schema.model_validate_json(content)
+                    field = None
+                    if schema is Interpretation:
+                        field = "mandarin"
+                    elif schema is Translation and "通顺的普通话" in (prompt[0].get("content") or ""):
+                        field = "translation"
+                    if field and _MANDARIN_RESIDUE_RE.search(str(getattr(parsed, field, "") or "")):
+                        if attempt == 0:
+                            prompt = [dict(m) for m in prompt]
+                            prompt[0]["content"] += (
+                                "注意：上一次返回的普通话里仍残留沪语词或未译完的方言字，"
+                                "请把所有方言成分彻底译成通顺自然的普通话，"
+                                "文化专有名词若保留原词也不得夹带方言语气词或助词，然后重新输出完整JSON。"
+                            )
+                            # A low-quality rule draft can anchor the rewrite; drop
+                            # it on retry so the model re-translates from the source.
+                            try:
+                                payload = json.loads(prompt[1]["content"])
+                                if isinstance(payload, dict) and "参考初稿" in payload:
+                                    payload["参考初稿"] = {}
+                                    prompt[1]["content"] = json.dumps(payload, ensure_ascii=False)
+                            except (ValueError, TypeError, KeyError):
+                                pass
+                            continue
+                    return parsed, "llm"
                 except ValidationError:
                     # Long sentences with many dictionary terms can exhaust the
                     # token budget and truncate JSON; retry once with a bigger budget.
-                    if finish_reason == "length" and attempt == 0 and budget < 2048:
-                        budget = min(2048, budget * 2)
+                    if attempt == 0:
+                        if finish_reason == "length" and budget < 2048:
+                            budget = min(2048, budget * 2)
                         continue
                     raise
     except (httpx.HTTPError, asyncio.TimeoutError, ValidationError, ValueError, KeyError, IndexError, TypeError):

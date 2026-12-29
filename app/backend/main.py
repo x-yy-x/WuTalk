@@ -12,7 +12,7 @@
     WUTALK_UNDERSTAND_URL  默认 http://127.0.0.1:8003
     WUTALK_TTS_URL         默认 http://127.0.0.1:8002
     WUTALK_ASR_TIMEOUT     默认 30 秒
-    WUTALK_B_TIMEOUT       默认 10 秒（理解/翻译）
+    WUTALK_B_TIMEOUT       默认 45 秒（理解/翻译）
     WUTALK_TTS_TIMEOUT     默认 65 秒
     WUTALK_MAX_AUDIO_MB    默认 20 MB
 
@@ -84,7 +84,7 @@ class Settings:
     b_url: str = "http://127.0.0.1:8003"
     tts_url: str = "http://127.0.0.1:8002"
     asr_timeout: float = 30.0
-    b_timeout: float = 10.0
+    b_timeout: float = 45.0
     tts_timeout: float = 65.0
     max_audio_mb: float = 20.0
     lexicon_path: Path = DATA_DIR / "lexicon" / "shanghai.csv"
@@ -115,7 +115,7 @@ class Settings:
             b_url=os.environ.get("WUTALK_UNDERSTAND_URL") or "http://127.0.0.1:8003",
             tts_url=os.environ.get("WUTALK_TTS_URL") or "http://127.0.0.1:8002",
             asr_timeout=num("WUTALK_ASR_TIMEOUT", 30.0),
-            b_timeout=num("WUTALK_B_TIMEOUT", 10.0),
+            b_timeout=num("WUTALK_B_TIMEOUT", 45.0),
             tts_timeout=num("WUTALK_TTS_TIMEOUT", 65.0),
             max_audio_mb=num("WUTALK_MAX_AUDIO_MB", 20.0),
             lexicon_path=Path(os.environ.get("WUTALK_LEXICON_PATH")

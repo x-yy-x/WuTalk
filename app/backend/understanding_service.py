@@ -248,6 +248,17 @@ def _spans_overlap(a_start: int, a_end: int, b_start: int, b_end: int) -> bool:
     return not (a_end <= b_start or a_start >= b_end)
 
 
+def _is_common_mandarin_word(word: str) -> bool:
+    """True when a span is already a frequent Mandarin dictionary word."""
+    try:
+        import jieba
+        jieba.setLogLevel(60)
+        jieba.initialize()
+        return bool(jieba.dt.FREQ.get(word))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def merge_llm_corrections(original, corr, model):
     """Merge LLM choices with candidate recall.
 
@@ -308,6 +319,39 @@ def merge_llm_corrections(original, corr, model):
                 "confidence": conf,
                 "score": round(llm_confidence_score(conf), 2),
                 "applied": applied,
+            })
+            existing_pairs.add((frm, to))
+            existing_spans.append((start, end))
+        # The model may record a corrected canonical form in dialect_terms
+        # without repeating it in corrections.  Apply that same-length,
+        # lexicon-backed canonicalization so corrected_text stays consistent
+        # with the annotation (e.g. an ASR homophone becomes the canonical word).
+        for term in list(getattr(model, "dialect_terms", []) or []):
+            frm = str(getattr(term, "surface", "") or "").strip()
+            to = str(getattr(term, "canonical", "") or "").strip()
+            if (not frm or not to or frm == to or len(frm) != len(to)
+                    or len(frm) > 12 or frm not in original or to not in LEXICON
+                    or (frm, to) in existing_pairs
+                    or _is_common_mandarin_word(frm)):
+                # Already-standard Mandarin words are not rewritten from a
+                # dialect-term annotation alone; that needs an explicit
+                # correction with context evidence.
+                continue
+            start = original.find(frm)
+            end = start + len(frm)
+            if any(_spans_overlap(start, end, s, e)
+                   for s, e in existing_spans if isinstance(s, int) and isinstance(e, int)):
+                continue
+            evidence = list(dict.fromkeys(
+                ["llm:context", "llm:dialect_term"]
+                + list(getattr(term, "evidence", []) or [])
+            ))
+            corrections.append({
+                "from": frm, "to": to, "start": start, "end": end,
+                "reason": "llm_context", "evidence": evidence,
+                "confidence": "medium",
+                "score": round(llm_confidence_score("medium"), 2),
+                "applied": True,
             })
             existing_pairs.add((frm, to))
             existing_spans.append((start, end))
@@ -437,8 +481,8 @@ def _collect_phonetic_hints(original, corr):
             "high" if c.get("applied") else "medium")
     try:  # 可选依赖：phonetic.py 由资源层提供
         from .phonetic import phonetic_candidates
-        for c in phonetic_candidates(original, top_k=5) or []:
-            if float(c.get("similarity") or 0) < 0.85:
+        for c in phonetic_candidates(original, top_k=15) or []:
+            if float(c.get("similarity") or 0) < 0.75:
                 continue  # 低相似度近音词不入 prompt，避免把普通话常用词当方言词
             lex = LEXICON.get(c.get("to", ""), {})
             add(c.get("from", ""), c.get("to", ""), lex.get("meaning", ""),
@@ -446,7 +490,7 @@ def _collect_phonetic_hints(original, corr):
                 "high" if c.get("applied") else "medium")
     except Exception:  # noqa: BLE001
         pass
-    return hints[:8]
+    return hints[:10]
 
 
 def _clarifications(req, doubts, work, scene):
@@ -622,8 +666,10 @@ async def understand(req: Input):
     mandarin = translate_rules(work, False, "casual")
     mode, model = "rules", None
     phonetic_hints = _collect_phonetic_hints(original, corr)
+    # The rule-based Mandarin draft is only for the no-LLM fallback; feeding it
+    # to the LLM anchors answers to literal/unnatural glosses.
     prompt = wu_llm.messages(work, history, scene, cards, "understand", None,
-                             {"intent": intent, "mandarin": (req.mandarin_override or mandarin), "reply": reply},
+                             {"intent": intent, "mandarin": "", "reply": reply},
                              correction=corr, scene_description=req.scene_description,
                              scene_config=CARDS.get(scene, {}), phonetic_hints=phonetic_hints)
     model, mode = await wu_llm.complete(prompt, wu_llm.Interpretation)
@@ -689,7 +735,6 @@ async def understand(req: Input):
         for key in ("price", "quantity"):
             if data[key] and any(d in data[key] or data[key] in d for d in doubts):
                 data[key] = None
-        mandarin = work
     if req.mandarin_override and req.mandarin_override.strip():
         # 外部 AST（如百炼）给出的普通话译文优先于本地规则/LLM 直译。
         mandarin = req.mandarin_override.strip()
@@ -734,7 +779,7 @@ async def translate(req: TranslateInput, direction: Direction | None = None):
     value = translate_rules(work, reverse, req.style)
     mode, model = "rules", None
     phonetic_hints = _collect_phonetic_hints(original, corr)
-    prompt = wu_llm.messages(work, history, scene, cards, direction, req.style, value,
+    prompt = wu_llm.messages(work, history, scene, cards, direction, req.style, "",
                              correction=corr, scene_description=req.scene_description,
                              scene_config=CARDS.get(scene, {}), phonetic_hints=phonetic_hints)
     model, mode = await wu_llm.complete(prompt, wu_llm.Translation)
@@ -742,15 +787,15 @@ async def translate(req: TranslateInput, direction: Direction | None = None):
     if corrected_text != work:
         work = corrected_text
         value = translate_rules(work, reverse, req.style)
-    if doubts:
-        value = work
-    elif model:
+    if model:
         candidate = safe_translation(work, model.translation, value)
         if reverse:
             # Small models sometimes just prefix 请问 to the Mandarin input.
             candidate = translate_rules(candidate, True, req.style)
         value = candidate
-    if not reverse and not doubts:
+    elif doubts:
+        value = work
+    if not reverse:
         value = mandarin_wording(value)
     note = "礼貌表达，适合向陌生人询问或提出请求。" if req.style == "polite" else "日常口语，适合熟人交流。"
     if doubts:

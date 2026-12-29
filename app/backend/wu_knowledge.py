@@ -39,7 +39,19 @@ def _rebuild_lexicon_derivatives():
     """Rebuild regex/maps derived from LEXICON (mutated in place on reload)."""
     global WU, CMN, TERMS, TRANSLATORS
     wu = {k: v for k, v in WU2MAND.items() if k not in {"辣", "末", "搭", "仔"}}
-    wu.update({k: r["meaning"].split("或")[0] for k, r in LEXICON.items()
+    def _rule_meaning(row):
+        # Descriptive glosses for local culture nouns are explanations, not
+        # single-word equivalents; inlining them makes the draft translation
+        # unreadable. Keep the original noun in the draft and let annotations
+        # carry the explanation.
+        meaning = row["meaning"].split("或")[0]
+        descriptive = (
+            row.get("reading_source") in {"curated_culture", "web_curated"}
+            or len(meaning) >= 6 or "：" in meaning or "、" in meaning
+        )
+        return row["term"] if descriptive else meaning
+
+    wu.update({k: _rule_meaning(r) for k, r in LEXICON.items()
                if k not in {"gang豆", "囡囡", "爷叔", "阿婆", "豇豆", "小菜", "下饭", "马路", "青菜", "咸菜", "生煎", "粢饭", "辣酱", "人家"}})
     wu.update({"伊": "他", "伊拉": "他们", "伐": "吗", "小囡": "孩子", "坏脱了": "坏了",
                "搭侬": "和你", "搭伊": "和他", "搭阿拉": "和我们",

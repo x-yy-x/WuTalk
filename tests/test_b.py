@@ -382,3 +382,70 @@ def test_context_correction_rejects_length_change():
     corrected, corrs = merge_llm_corrections(original, {"corrections": []}, Model())
     assert corrected == original
     assert not any(c.get("reason") == "llm_context" for c in corrs)
+
+
+def test_low_conf_span_still_returns_llm_translation(client, monkeypatch):
+    from app.backend import wu_llm
+    from app.backend.understanding_service import wu_llm as svc_llm
+
+    raw = "城隍庙有搿是梨膏糖老有名个带朋友去豫园白相侪买点五香豆老灵个"
+    translated = "城隍庙的梨膏糖很有名，带朋友去豫园玩时都会买点五香豆。"
+
+    async def fake_complete(prompt, schema, max_tokens=1024):
+        if schema is wu_llm.Interpretation:
+            return wu_llm.Interpretation(
+                scene="general", intent="介绍梨膏糖", food=["梨膏糖", "五香豆"],
+                materials=[], reply="下次去豫园我也买点尝尝。", mandarin=translated,
+                corrected_text=raw, corrections=[], dialect_terms=[]), "llm"
+        return wu_llm.Translation(
+            translation=translated, corrected_text=raw,
+            corrections=[], dialect_terms=[]), "llm"
+
+    monkeypatch.setattr(svc_llm, "complete", fake_complete)
+    r = client.post("/api/understand", json={
+        "text": raw, "low_conf_spans": [{"term": "豆", "confidence": 0.3}]}).json()
+    assert r["understanding"]["needs_confirmation"] is True
+    assert r["asr"]["mandarin"] == translated
+    assert r["asr"]["mandarin"] != r["asr"]["corrected_text"]
+
+    t = client.post("/api/translate", json={
+        "text": raw, "low_conf_spans": [{"term": "豆", "confidence": 0.3}]}).json()
+    assert t["mode"] == "llm" and t["needs_confirmation"] is True
+    assert t["translation"] == translated
+
+
+def test_prompt_has_no_explicit_youhao_example():
+    from app.backend.wu_llm import messages
+
+    prompt = messages("今朝天气老好", [], "general", [], "understand", None,
+                      {"intent": "陈述", "mandarin": "", "reply": "好的"})
+    assert "弄好" not in prompt[0]["content"]
+    assert "侬好" not in prompt[0]["content"]
+
+
+def test_dialect_term_canonicalization_skips_common_mandarin_word():
+    from app.backend.understanding_service import merge_llm_corrections
+
+    class Term:
+        def __init__(self, surface, canonical):
+            self.surface = surface
+            self.canonical = canonical
+            self.evidence = ["llm:inference"]
+            self.confidence = "high"
+
+    class Model:
+        corrections = []
+        dialect_terms = [Term("花多", "花头"), Term("长度", "钟头")]
+
+    corrected, corrs = merge_llm_corrections(
+        "花多勿要太多亭子间长度还有", {"corrections": []}, Model())
+    assert "花头" in corrected and "钟头" not in corrected
+    assert any(c["from"] == "花多" and c["to"] == "花头" for c in corrs)
+
+
+def test_rule_baseline_keeps_culture_nouns():
+    from app.backend.wu_knowledge import translate_rules
+
+    out = translate_rules("石库门搿个亭子间长度还有只老虎天窗夏天风吹进来老适意个", False, "casual")
+    assert "石库门" in out and "亭子间" in out
+    assert "上海传统里弄民居" not in out and "较小的房间" not in out
