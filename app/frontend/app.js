@@ -1775,9 +1775,6 @@
       const example = e.example || '—';
       const sub = [];
       if (e.confusable) sub.push(`易混淆：${esc(e.confusable)}`);
-      if (e.bench_count !== undefined && e.bench_count !== null && Number(e.bench_count) > 0) {
-        sub.push(`语料频次：${esc(e.bench_count)}`);
-      }
       return `<tr>
         <td><button type="button" class="lex-term-btn" data-lex-open="${esc(e.term)}" title="查看词条卡">${esc(e.term)}</button></td>
         <td>${e.reading ? `<code class="lex-reading">${esc(e.reading)}</code>` : '<span class="lex-muted">未填写</span>'}</td>
@@ -1836,7 +1833,6 @@
     $('#lex-scene').value = entry ? (entry.scene || '日常') : '日常';
     $('#lex-confusable').value = entry ? (entry.confusable || '') : '';
     $('#lex-example').value = entry ? (entry.example || '') : '';
-    $('#lex-bench').value = entry && entry.bench_count !== undefined ? entry.bench_count : 0;
     modal.hidden = false;
     document.body.classList.add('modal-open');
     const focusEl = entry ? $('#lex-meaning') : termInput;
@@ -1870,7 +1866,6 @@
       scene: $('#lex-scene').value.trim() || '日常',
       confusable: $('#lex-confusable').value.trim(),
       example: $('#lex-example').value.trim(),
-      bench_count: Number($('#lex-bench').value || 0),
     };
     const editing = state.lexEditing;
     state.lexBusy = true;

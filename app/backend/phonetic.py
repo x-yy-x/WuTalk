@@ -66,7 +66,7 @@ _INITIAL_GROUPS = {
 # ----------------------------------------------------------------- loading --
 @lru_cache(maxsize=1)
 def _load_lexicon() -> dict[str, dict[str, Any]]:
-    """term -> {"reading": str, "bench_count": int} for canonical lexicon."""
+    """term -> {"reading", "reading_source", "reading_confidence"} for canonical lexicon."""
     out: dict[str, dict[str, Any]] = {}
     if not os.path.exists(LEXICON_PATH):
         return out
@@ -75,15 +75,10 @@ def _load_lexicon() -> dict[str, dict[str, Any]]:
             term = (row.get("term") or "").strip()
             if not term:
                 continue
-            try:
-                bench = int(float(row.get("bench_count") or 0))
-            except (TypeError, ValueError):
-                bench = 0
             out[term] = {
                 "reading": (row.get("reading") or "").strip(),
                 "reading_source": (row.get("reading_source") or "").strip(),
                 "reading_confidence": (row.get("reading_confidence") or "").strip(),
-                "bench_count": bench,
             }
     return out
 

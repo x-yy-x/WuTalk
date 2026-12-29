@@ -559,7 +559,6 @@ def test_lexicon_crud_persists_and_refreshes_reading_dict(tmp_path, monkeypatch)
                 "term": "白相相", "meaning": "玩玩看", "reading": "bah sian sian",
                 "reading_source": "manual", "reading_confidence": "high",
                 "scene": "日常", "example": "阿拉白相相伐？", "confusable": "",
-                "bench_count": 0,
             }
             r = c.post("/api/lexicon", json=payload)
             assert r.status_code == 201, r.text

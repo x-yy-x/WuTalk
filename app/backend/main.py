@@ -161,7 +161,7 @@ def _clean_spans(value: Any) -> list[dict]:
 
 _LEXICON_FIELDS = [
     "term", "meaning", "reading", "example", "scene", "confusable",
-    "bench_count", "reading_source", "reading_confidence",
+    "reading_source", "reading_confidence",
 ]
 
 
@@ -254,14 +254,6 @@ def _build_lexicon_row(body: Any, existing: dict | None = None) -> dict:
         raise ValueError("读音置信度只能是 high / medium / low。")
     fields["reading_confidence"] = conf
 
-    raw_bench = raw("bench_count", 0)
-    try:
-        bench = int(float(raw_bench or 0))
-    except (TypeError, ValueError):
-        raise ValueError("语料频次必须是非负整数。")
-    if bench < 0 or bench > 10_000_000:
-        raise ValueError("语料频次超出范围。")
-    fields["bench_count"] = str(bench)
     return fields
 
 
@@ -1181,11 +1173,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if q_norm:
                 hay = " ".join(str(row.get(k) or "") for k in
                                ("term", "meaning", "reading", "example", "scene", "confusable",
-                                "reading_source", "reading_confidence", "bench_count")).lower()
+                                "reading_source", "reading_confidence")).lower()
                 if q_norm not in hay:
                     continue
             rows.append(row)
-        rows.sort(key=lambda r: -int(float(r.get("bench_count") or 0)))
         entries = [_lexicon_public(r) for r in rows[:limit]]
         return {"entries": entries, "total": len(rows), "q": q}
 

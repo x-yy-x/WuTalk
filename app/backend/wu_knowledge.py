@@ -99,7 +99,7 @@ def explain(text, uncertain, reverse=False):
     result = []
     for word in hits:
         row = LEXICON[word]
-        item = {k: v for k, v in row.items() if k != "bench_count"}
+        item = dict(row)
         item.update(evidence=["lexicon:" + word], confidence="high")
         if word == "gang豆":
             item.update(term=CANDIDATE.search(lookup).group(), confidence="low",
