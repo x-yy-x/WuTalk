@@ -265,6 +265,34 @@ class Database:
                 cur = self._conn.execute("DELETE FROM sessions WHERE id=?", (session_id,))
         return cur.rowcount > 0
 
+    def undo_last_turn(self, session_id: str) -> dict | None:
+        """Delete the newest turn in a session; return removed turn + its audio file."""
+        with self._lock:
+            with self._conn:
+                row = self._conn.execute(
+                    "SELECT * FROM turns WHERE session_id=? ORDER BY seq DESC LIMIT 1",
+                    (session_id,),
+                ).fetchone()
+                if row is None:
+                    return None
+                turn = self._turn_from_row(row)
+                audio_file = row["audio_file"]
+                self._conn.execute("DELETE FROM turns WHERE id=?", (row["id"],))
+                remaining = int(self._conn.execute(
+                    "SELECT COUNT(*) AS n FROM turns WHERE session_id=?", (session_id,)
+                ).fetchone()["n"])
+                now = utc_now()
+                if remaining:
+                    self._conn.execute(
+                        "UPDATE sessions SET updated_at=? WHERE id=?", (now, session_id)
+                    )
+                else:
+                    self._conn.execute(
+                        "UPDATE sessions SET title=?, state_json=NULL, updated_at=? WHERE id=?",
+                        (DEFAULT_TITLE, now, session_id),
+                    )
+        return {"turn": turn, "audio_file": audio_file, "remaining": remaining}
+
     def session_audio_files(self, session_id: str) -> list[str]:
         with self._lock:
             rows = self._conn.execute(

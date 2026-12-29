@@ -973,6 +973,41 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"session_id": session_id, "summary": summary_data, "mode": data.get("mode"),
                 "turns_used": data.get("turns_used"), "timing_ms": data.get("timing_ms"), "error": None}
 
+    @app.post("/api/history/{session_id}/undo")
+    async def history_undo(session_id: str, request: Request):
+        """撤回当前会话最近一条消息（删除 last turn + 更新沟通状态）。"""
+        state = request.app.state
+        if state.db.get_session(session_id) is None:
+            return _json_error("SESSION_NOT_FOUND", "会话不存在。", 404)
+        removed = state.db.undo_last_turn(session_id)
+        if removed is None:
+            return _json_error("NOTHING_TO_UNDO", "当前会话没有可撤回的消息。", 409)
+        audio_file = removed.get("audio_file")
+        if audio_file:
+            uploads = (Path(state.settings.runtime_dir) / "uploads").resolve()
+            try:
+                target = (uploads / audio_file).resolve()
+                target.relative_to(uploads)
+                target.unlink(missing_ok=True)
+            except (OSError, ValueError):
+                logger.warning("could not remove uploaded file %s", audio_file)
+        remaining_turns = state.db.get_turns(session_id)
+        comm_state = None
+        for t in remaining_turns:
+            comm_state = update_state_from_turn(
+                comm_state, understanding=t.get("understanding"), turn_id=t["id"],
+                speaker=t["speaker"], text=t.get("corrected_text") or t.get("text") or "",
+            )
+        if remaining_turns:
+            state.db.set_session_state(session_id, comm_state)
+        else:
+            state.db.set_session_state(session_id, None)
+        return {"ok": True, "session_id": session_id,
+                "removed_turn_id": removed["turn"]["id"],
+                "removed_turn": removed["turn"],
+                "turns_remaining": removed["remaining"],
+                "communication_state": comm_state}
+
     @app.delete("/api/history/{session_id}")
     async def history_delete(session_id: str, request: Request):
         state = request.app.state

@@ -9,7 +9,7 @@
   <meta http-equiv="Expires" content="0">
   <title>WuTalk 沪语通 · 沪语 × 普通话双向沟通助手</title>
   <meta name="description" content="WuTalk 沪语通：听得懂、讲得清、有回应的沪语与普通话双向沟通助手。">
-  <link rel="stylesheet" href="styles.css?v=20261229b">
+  <link rel="stylesheet" href="styles.css?v=20261229c">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23b43b2c'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle' fill='%23fff7ea' font-family='serif'%3E沪%3C/text%3E%3C/svg%3E">
 </head>
 <body>
@@ -160,6 +160,7 @@
                   <span class="rec-dot" aria-hidden="true"></span><span id="record-label">录对方说</span>
                 </button>
                 <button type="button" class="tool-btn" id="upload-btn"><span aria-hidden="true">📎</span> <span id="upload-label">上传对方语音</span></button>
+                <button type="button" class="tool-btn undo-btn" id="undo-btn" disabled title="撤回当前会话最近一条消息">↩ 撤回上一条</button>
                 <input type="file" id="file-input" accept="audio/*,.wav,.mp3,.m4a,.webm,.ogg,.flac" hidden>
                 <label class="auto-end-field" id="auto-end-field" title="对方停顿约 0.8 秒后自动结束本句并提交"><input type="checkbox" id="auto-end-toggle" checked> 停顿自动结束</label>
                 <label class="style-field is-dim" id="style-field" for="style-select">语气
@@ -323,6 +324,6 @@
 
   <div class="toast-stack" id="toast-stack" aria-live="assertive"></div>
   <noscript><p style="padding:24px">WuTalk 需要启用 JavaScript 才能使用。</p></noscript>
-  <script src="app.js?v=20261229b"></script>
+  <script src="app.js?v=20261229c"></script>
 </body>
 </html>

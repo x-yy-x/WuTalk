@@ -858,6 +858,7 @@
     list.innerHTML = state.turns.map(renderTurn).join('');
     updateChatVisibility();
     updatePlayButtons();
+    syncComposerState();
   }
 
   function updateEngineHint() {
@@ -941,6 +942,8 @@
     if (record) record.disabled = busy;
     const upload = $('#upload-btn');
     if (upload) upload.disabled = busy;
+    const undo = $('#undo-btn');
+    if (undo) undo.disabled = busy || !state.sessionId || !state.turns.length;
     const style = $('#style-select');
     if (style) style.disabled = busy;
     for (const btn of $$('.speaker-btn')) btn.disabled = busy;
@@ -1279,6 +1282,42 @@
       syncComposerState();
       updateSessionActions();
       scrollToBottom();
+    }
+  }
+
+  async function undoLastTurn() {
+    if (state.busy) return;
+    if (!state.sessionId || !state.turns.length) {
+      toast('当前没有可撤回的消息。', 'info');
+      return;
+    }
+    const last = state.turns[state.turns.length - 1];
+    state.busy = true;
+    syncComposerState();
+    try {
+      const data = await api(`/api/history/${encodeURIComponent(state.sessionId)}/undo`, { method: 'POST' });
+      state.turns = state.turns.filter((t) => t.id !== data.removed_turn_id);
+      if (data.communication_state !== undefined) syncCommunicationState(data);
+      else await refreshCommunicationState();
+      if (last && last.input_type === 'text' && last.text) {
+        const input = $('#text-input');
+        if (input && !input.value.trim()) {
+          input.value = last.text;
+          autoResizeTextarea();
+        }
+      }
+      state.summary = null;
+      renderTurns();
+      renderSummary();
+      await loadSessions();
+      updateSessionActions();
+      toast('已撤回上一条消息', 'info');
+    } catch (err) {
+      toast(err.message || '撤回失败，请重试', 'error');
+    } finally {
+      state.busy = false;
+      syncComposerState();
+      updateSessionActions();
     }
   }
 
@@ -2106,6 +2145,8 @@
       }
     });
     $('#send-btn').addEventListener('click', sendText);
+    const undoBtn = $('#undo-btn');
+    if (undoBtn) undoBtn.addEventListener('click', undoLastTurn);
     $('#record-btn').addEventListener('click', toggleRecording);
     $('#upload-btn').addEventListener('click', () => $('#file-input').click());
     $('#file-input').addEventListener('change', async (e) => {

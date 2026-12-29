@@ -687,3 +687,28 @@ def test_bailian_ast_parse_json_content():
     t, m = _parse_json_content('纯文本译文')
     assert t == "" and m == "纯文本译文"
     assert _parse_json_content("") == ("", "")
+
+
+def test_undo_last_turn(client):
+    first = client.post("/api/dialogue/turn", json={"speaker": "other", "text": "今朝天气老好额。"}).json()
+    sid = first["session_id"]
+    second = client.post("/api/dialogue/turn", json={
+        "speaker": "other", "text": "阿婆，今朝有生煎馒头伐？", "session_id": sid,
+    }).json()
+    assert second["turn_id"]
+
+    r = client.post(f"/api/history/{sid}/undo")
+    assert r.status_code == 200
+    d = r.json()
+    assert d["ok"] is True and d["removed_turn_id"] == second["turn_id"]
+    assert d["turns_remaining"] == 1
+    hist = client.get("/api/history", params={"session_id": sid}).json()
+    assert len(hist["turns"]) == 1 and hist["turns"][0]["id"] == first["turn_id"]
+
+    r2 = client.post(f"/api/history/{sid}/undo")
+    assert r2.status_code == 200 and r2.json()["turns_remaining"] == 0
+    hist2 = client.get("/api/history", params={"session_id": sid}).json()
+    assert hist2["turns"] == [] and hist2["session"]["title"] == "新对话"
+    r3 = client.post(f"/api/history/{sid}/undo")
+    assert r3.status_code == 409 and r3.json()["error"]["code"] == "NOTHING_TO_UNDO"
+    assert client.post("/api/history/s_missing/undo").status_code == 404
