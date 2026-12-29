@@ -165,8 +165,6 @@
     style: 'polite',
     sessionId: null,
     sceneDescription: '',
-    autoEnd: true,
-    live: null,
     personalTerms: [],
     turns: [],
     sessions: [],
@@ -1385,158 +1383,6 @@
     }
   }
 
-  // ============================================================ 准实时流式字幕
-  function showLiveCaption(show) {
-    const cap = $('#live-caption');
-    if (cap) cap.hidden = !show;
-    if (show) {
-      const text = $('#live-text'); if (text) text.textContent = '';
-      const meta = $('#live-meta'); if (meta) meta.textContent = '';
-      const status = $('#live-status'); if (status) status.textContent = '正在听…';
-    }
-  }
-
-  function updateLiveCaption(msg) {
-    const textEl = $('#live-text');
-    const metaEl = $('#live-meta');
-    if (textEl) {
-      const stable = msg.stable || '';
-      const partial = msg.partial || '';
-      const full = msg.text || '';
-      if (full && !full.startsWith(stable)) {
-        textEl.textContent = full;
-      } else {
-        textEl.innerHTML = (stable ? `<span class="live-stable">${esc(stable)}</span>` : '') +
-          (partial ? `<span class="live-partial">${esc(partial)}</span>` : '');
-      }
-    }
-    if (metaEl) {
-      const bits = [];
-      if (msg.elapsed_ms != null) bits.push(`已听 ${(msg.elapsed_ms / 1000).toFixed(1)}s`);
-      if (msg.decode_ms != null) bits.push(`解码 ${Math.round(msg.decode_ms)}ms`);
-      metaEl.textContent = bits.join(' · ');
-      if (msg.elapsed_ms != null) {
-        const status = $('#live-status');
-        if (status && status.textContent === '正在听…' && msg.text) status.textContent = '识别中…';
-      }
-    }
-  }
-
-  function startLiveStream(stream) {
-    // 仅“对方说沪语”启用实时字幕；失败时静默降级，不影响原有录音/上传流程
-    if (!stream || typeof window.WebSocket === 'undefined') return;
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    try {
-      const ctx = new Ctx();
-      if (ctx.resume) { try { ctx.resume(); } catch (err) { /* ignore */ } }
-      const source = ctx.createMediaStreamSource(stream);
-      const proc = ctx.createScriptProcessor ? ctx.createScriptProcessor(4096, 1, 1) : null;
-      if (!proc) { try { ctx.close(); } catch (err) {} return; }
-      const sink = ctx.createGain();
-      sink.gain.value = 0;
-      let ws = null;
-      try {
-        const proto = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
-        const host = window.location.hostname || '127.0.0.1';
-        ws = new WebSocket(`${proto}${host}:8001/ws/asr`);
-      } catch (err) { ws = null; }
-      const live = {
-        ctx, source, proc, sink, ws, remainder: new Float32Array(0), buf: [],
-        speechStarted: false, lastVoiceAt: 0, autoEnded: false, stopped: false,
-      };
-      state.live = live;
-      if (ws) {
-        ws.binaryType = 'arraybuffer';
-        ws.onmessage = (ev) => {
-          if (state.live !== live) return;
-          try {
-            const msg = JSON.parse(ev.data);
-            if (msg && msg.type === 'partial') updateLiveCaption(msg);
-          } catch (err) { /* ignore */ }
-        };
-        ws.onerror = () => {
-          const meta = $('#live-meta');
-          if (meta && state.live === live) meta.textContent = '实时字幕不可用，仍会正常识别';
-        };
-      }
-      proc.onaudioprocess = (ev) => {
-        if (!state.live || state.live !== live || live.stopped) return;
-        const input = ev.inputBuffer.getChannelData(0);
-        // RMS 用于简单 VAD / 自动断句
-        let sum = 0;
-        for (let i = 0; i < input.length; i += 1) sum += input[i] * input[i];
-        const rms = Math.sqrt(sum / Math.max(1, input.length));
-        const now = Date.now();
-        if (rms >= 0.012) {
-          live.lastVoiceAt = now;
-          if (rms >= 0.02) live.speechStarted = true;
-        }
-        // 重采样到 16k 并转 int16
-        const ratio = ctx.sampleRate / 16000;
-        const mergedIn = new Float32Array(live.remainder.length + input.length);
-        mergedIn.set(live.remainder);
-        mergedIn.set(input, live.remainder.length);
-        const outLen = Math.floor(mergedIn.length / ratio);
-        if (outLen > 0) {
-          const out = new Int16Array(outLen);
-          for (let i = 0; i < outLen; i += 1) {
-            const v = Math.max(-1, Math.min(1, mergedIn[Math.floor(i * ratio)]));
-            out[i] = v < 0 ? Math.round(v * 32768) : Math.round(v * 32767);
-          }
-          live.remainder = mergedIn.slice(Math.floor(outLen * ratio));
-          live.buf.push(out);
-          let buffered = 0;
-          for (const c of live.buf) buffered += c.length;
-          if (buffered >= 4000) {
-            const chunk = new Int16Array(buffered);
-            let off = 0;
-            for (const c of live.buf) { chunk.set(c, off); off += c.length; }
-            live.buf = [];
-            if (ws && ws.readyState === 1) ws.send(chunk.buffer);
-          }
-        }
-        // 停顿 0.8s 自动结束本句（默认开启，可在输入区取消勾选）
-        if (state.autoEnd && live.speechStarted && !live.autoEnded && state.recording && now - live.lastVoiceAt >= 800) {
-          live.autoEnded = true;
-          setComposerStatus('检测到停顿，正在整理这一句…');
-          stopRecording();
-        }
-      };
-      source.connect(proc);
-      proc.connect(sink);
-      sink.connect(ctx.destination);
-      showLiveCaption(true);
-    } catch (err) {
-      state.live = null;
-      showLiveCaption(false);
-    }
-  }
-
-  function stopLiveStream() {
-    const live = state.live;
-    state.live = null;
-    showLiveCaption(false);
-    if (!live) return;
-    live.stopped = true;
-    try {
-      if (live.buf && live.buf.length) {
-        let buffered = 0;
-        for (const c of live.buf) buffered += c.length;
-        if (buffered > 0) {
-          const chunk = new Int16Array(buffered);
-          let off = 0;
-          for (const c of live.buf) { chunk.set(c, off); off += c.length; }
-          if (live.ws && live.ws.readyState === 1) live.ws.send(chunk.buffer);
-        }
-      }
-      if (live.ws && live.ws.readyState === 1) live.ws.send(JSON.stringify({ type: 'end' }));
-    } catch (err) { /* ignore */ }
-    try { live.proc.disconnect(); live.source.disconnect(); live.sink.disconnect(); } catch (err) { /* ignore */ }
-    try { if (live.ctx && live.ctx.state !== 'closed') live.ctx.close(); } catch (err) { /* ignore */ }
-    try { setTimeout(() => { try { if (live.ws) live.ws.close(); } catch (err) { /* ignore */ } }, 800); } catch (err) { /* ignore */ }
-  }
-
   // ============================================================ 录音 / 上传
   function updateRecordingUI() {
     const btn = $('#record-btn');
@@ -1600,7 +1446,6 @@
     recorder.onerror = () => { toast('录音过程中出现错误，请重试。', 'error'); };
     recorder.onstop = () => {
       if (state.recTimer) { clearInterval(state.recTimer); state.recTimer = null; }
-      stopLiveStream();
       stream.getTracks().forEach((t) => t.stop());
       state.recStream = null;
       state.recording = false;
@@ -1617,10 +1462,8 @@
       submitTurn({ file });
     };
     recorder.start();
-    if (state.speaker === 'other') startLiveStream(stream);
     state.recTimer = setInterval(() => {
       if (!state.recording) return;
-      if (Date.now() - state.recStartedAt >= 60000) { stopRecording(); return; }
       updateRecordingUI();
     }, 250);
     updateRecordingUI();
@@ -2165,11 +2008,6 @@
       await handleFile(file);
     });
     $('#style-select').addEventListener('change', (e) => { state.style = e.target.value; });
-    const autoEndToggle = $('#auto-end-toggle');
-    if (autoEndToggle) {
-      autoEndToggle.checked = state.autoEnd;
-      autoEndToggle.addEventListener('change', () => { state.autoEnd = !!autoEndToggle.checked; });
-    }
 
     const sceneSelect = $('#scene-preset');
     if (sceneSelect) {
