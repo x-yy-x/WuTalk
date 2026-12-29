@@ -785,17 +785,21 @@
         </article>`;
     }
 
-    const text = displayTextOf(turn);
-    const exps = turn.understanding && Array.isArray(turn.understanding.explanations)
-      ? turn.understanding.explanations : [];
-    const terms = exps.map((e) => e.term).filter(Boolean);
     const asr = turn.asr || null;
     const engineKey = asr && asr.source === 'bailian_ast' ? 'ast' : (asr && asr.source === 'text_input' ? 'text' : 'local');
     const engineLabel = engineKey === 'ast' ? '百炼 AST 纯直译'
       : (engineKey === 'text' ? '文字输入 · 本地理解' : '本地 ASR+LLM');
     const isAst = engineKey === 'ast';
-    const lowSpans = asr && Array.isArray(asr.low_conf_spans) ? asr.low_conf_spans.filter((s) => s && s.term) : [];
-    const corrections = asr && Array.isArray(asr.corrections) ? asr.corrections.filter((c) => c && c.from && c.to) : [];
+    const text = isAst
+      ? (String((asr && (asr.ast_transcript || asr.dialect_text)) || turn.text || '').trim())
+      : displayTextOf(turn);
+    const exps = (!isAst && turn.understanding && Array.isArray(turn.understanding.explanations))
+      ? turn.understanding.explanations : [];
+    const terms = exps.map((e) => e.term).filter(Boolean);
+    const lowSpans = (!isAst && asr && Array.isArray(asr.low_conf_spans))
+      ? asr.low_conf_spans.filter((s) => s && s.term) : [];
+    const corrections = (!isAst && asr && Array.isArray(asr.corrections))
+      ? asr.corrections.filter((c) => c && c.from && c.to) : [];
     const appliedCorrections = corrections.filter((c) => c.applied);
     const pendingCorrections = corrections.filter((c) => !c.applied);
     const metaBits = [];
@@ -812,39 +816,40 @@
         if (asr.duration_s) metaBits.push(`时长 ${Number(asr.duration_s).toFixed(1)} 秒`);
       }
     }
-    const mandarin = asr && typeof asr.mandarin === 'string' ? asr.mandarin.trim() : '';
+    const mandarin = isAst
+      ? String((asr && (asr.ast_translation || asr.mandarin)) || '').trim()
+      : (asr && typeof asr.mandarin === 'string' ? asr.mandarin.trim() : '');
     const draft = state.correcting[uid];
-    const showCorrection = typeof draft === 'string';
+    const showCorrection = !isAst && typeof draft === 'string';
 
     return `
       <article class="turn turn--other turn--engine-${engineKey}" data-turn="${esc(uid)}">
         <header class="turn-head">
           <span class="who who-other">🧑‍🍳 对方 · 沪语</span>
           <span class="turn-time">${esc(time)}</span>
-          <span class="turn-tools">${inputAudioButton(turn)}</span>
+          ${isAst ? '' : `<span class="turn-tools">${inputAudioButton(turn)}</span>`}
         </header>
         <div class="bubble bubble-other">
-          <div class="bubble-label"><span class="engine-pill engine-pill--${engineKey}">${engineLabel}</span>${isAst ? 'AST 输出的沪语转写' : '听到的沪语转写'} ${(turn.corrected_text || appliedCorrections.length) ? '<span class="tag tag-corrected">已纠正</span>' : ''}</div>
+          <div class="bubble-label"><span class="engine-pill engine-pill--${engineKey}">${engineLabel}</span>${isAst ? 'AST 输出的沪语转写' : '听到的沪语转写'} ${(!isAst && (turn.corrected_text || appliedCorrections.length)) ? '<span class="tag tag-corrected">已纠正</span>' : ''}</div>
           <p class="transcript">${highlightTerms(text, terms, uid, lowSpans)}</p>
-          ${(appliedCorrections.length || (asr && asr.dialect_text && asr.dialect_text !== text)) ? `<div class="correction-box">
+          ${(!isAst && (appliedCorrections.length || (asr && asr.dialect_text && asr.dialect_text !== text))) ? `<div class="correction-box">
             <div class="correction-title">🔧 已按语境纠错</div>
             ${appliedCorrections.map((c) => `<span class="correction-item">${esc(c.from)} → <b>${esc(c.to)}</b>${(c.evidence && c.evidence.length) ? `<span class="correction-evidence">${esc(c.evidence.join(' · '))}</span>` : ''}</span>`).join('')}
             ${asr && asr.dialect_text && asr.dialect_text !== text ? `<div class="correction-original">识别原文：${esc(asr.dialect_text)}</div>` : ''}
             <div class="correction-hint">如纠错不对，可点下方「纠正转写」改回原话。</div>
           </div>` : ''}
           ${pendingCorrections.length ? `<div class="candidate-box"><span class="lowconf-title">可能的纠正</span>${pendingCorrections.map((c) => `<button type="button" class="candidate-chip" data-apply-correction="1" data-corr-from="${esc(c.from)}" data-corr-to="${esc(c.to)}" data-turn-id="${esc(uid)}">${esc(c.from)} → ${esc(c.to)}？</button>`).join('')}</div>` : ''}
-          ${metaBits.length ? `<div class="bubble-meta">${metaBits.map((b) => `<span>${esc(b)}</span>`).join('')}</div>` : ''}
-          ${lowSpans.length ? `<div class="lowconf-row"><span class="lowconf-title">低置信片段</span>${lowSpans.map((s) => `<span class="lowconf-pill" title="声学后验概率，不是词条/理解置信度">${esc(s.term)} · ${esc(confLabel(s.confidence))}</span>`).join('')}<span class="lowconf-hint">声学后验偏低，请核对原话或向对方确认</span></div>` : ''}
+          ${(!isAst && metaBits.length) ? `<div class="bubble-meta">${metaBits.map((b) => `<span>${esc(b)}</span>`).join('')}</div>` : ''}
+          ${(!isAst && lowSpans.length) ? `<div class="lowconf-row"><span class="lowconf-title">低置信片段</span>${lowSpans.map((s) => `<span class="lowconf-pill" title="声学后验概率，不是词条/理解置信度">${esc(s.term)} · ${esc(confLabel(s.confidence))}</span>`).join('')}<span class="lowconf-hint">声学后验偏低，请核对原话或向对方确认</span></div>` : ''}
         </div>
         ${mandarin ? `<div class="meaning"><span class="meaning-tag">${isAst ? '百炼 AST 普通话译文' : '普通话释义'}</span><span class="meaning-text">${esc(mandarin)}</span></div>` : ''}
-        ${isAst ? '<p class="engine-note engine-note--ast">纯 AST 对照：本句只展示百炼 AST 的转写与译文，不调用本地 ASR、读音纠错、LLM 理解或场景判断。</p>' : ''}
         ${errorBlock}
-        ${turn.understanding ? renderUnderstanding(turn, turn.understanding) : ''}
-        <div class="turn-foot">
+        ${(!isAst && turn.understanding) ? renderUnderstanding(turn, turn.understanding) : ''}
+        ${isAst ? '' : `<div class="turn-foot">
           <span class="spacer"></span>
-          ${isAst ? '' : `<button type="button" class="link-btn" data-action="correct" data-turn-id="${esc(uid)}">✎ 纠正转写</button>`}
+          <button type="button" class="link-btn" data-action="correct" data-turn-id="${esc(uid)}">✎ 纠正转写</button>
           <button type="button" class="link-btn" data-copy-text="${esc(text)}">复制原文</button>
-        </div>
+        </div>`}
         ${showCorrection ? renderCorrectionForm(turn, draft) : ''}
       </article>`;
   }
