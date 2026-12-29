@@ -350,3 +350,12 @@ def test_does_not_rewrite_window_containing_canonical_term():
     assert analyze_corrections(text)["corrected_text"] == text
     # A canonical term inside a larger correct phrase is left untouched.
     assert analyze_corrections("生煎馒头老好吃")["corrected_text"] == "生煎馒头老好吃"
+
+
+def test_no_false_rewrites_for_suffix_or_existing_target():
+    text = "侬晓得伐，昨日作业又没交，上课还开小差，我讲了多少趟了？"
+    res = analyze_corrections(text)
+    assert res["corrected_text"] == text
+    assert not res["auto_corrected"]
+    # 得伐 is a substring of canonical 晓得伐; 作业 must not become 昨日 which already appears.
+    assert all(not c.get("applied") for c in res["corrections"])

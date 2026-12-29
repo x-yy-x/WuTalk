@@ -484,12 +484,18 @@ def phonetic_candidates(
                 # Never rewrite a window that contains a canonical multi-char
                 # term (e.g. 有生煎 should not become 油墩子).
                 continue
+            if any(span != term and span in term for term in lex_terms if len(term) > len(span)):
+                # Never rewrite a proper substring of a canonical term
+                # (e.g. 得伐 inside 晓得伐 must not become 对伐).
+                continue
             a_options = _word_reading_options_cached(span)
             if not a_options:
                 continue
             end = start + length
             for term, b_options in pool:
-                if term == span:
+                if term == span or term in text:
+                    # Do not turn a different window into a canonical word that
+                    # already appears in the current text (avoids 作业→昨日 duplicates).
                     continue
                 sim = 0.0
                 best_a, best_b = a_options[0], b_options[0]
