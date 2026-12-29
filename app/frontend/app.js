@@ -150,6 +150,7 @@
     scenarios: {},
     activeTab: 'dialogue',
     speaker: 'other',
+    engine: 'local',
     style: 'polite',
     sessionId: null,
     sceneDescription: '',
@@ -792,7 +793,10 @@
     const pendingCorrections = corrections.filter((c) => !c.applied);
     const metaBits = [];
     if (asr) {
-      if (asr.source === 'text_input') {
+      if (asr.source === 'bailian_ast') {
+        metaBits.push(`引擎：百炼 AST${asr.ast_model ? `（${asr.ast_model}）` : ''}`);
+        if (asr.timing_ms != null) metaBits.push(`AST ${Math.round(asr.timing_ms)} ms`);
+      } else if (asr.source === 'text_input') {
         metaBits.push('文字输入');
       } else {
         if (asr.language) metaBits.push(`语言判断：${languageLabel(asr.language)}`);
@@ -856,6 +860,33 @@
     updatePlayButtons();
   }
 
+  function updateEngineHint() {
+    const hint = $('#engine-hint');
+    if (!hint) return;
+    let text = '';
+    if (state.speaker === 'me') {
+      text = '当前“我说普通话”始终走本地链路生成沪语表达';
+    } else if (state.engine === 'bailian_ast') {
+      text = '百炼 AST：直接把对方语音翻译成普通话（实验，需网络；不提供读音证据）';
+    } else {
+      text = '本地：保留沪语原文、读音纠错与证据，可离线';
+    }
+    hint.textContent = text;
+    hint.classList.toggle('is-ast', state.speaker !== 'me' && state.engine === 'bailian_ast');
+  }
+
+  function setEngine(engine, { persist = true, silent = false } = {}) {
+    if (!['local', 'bailian_ast'].includes(engine)) return;
+    state.engine = engine;
+    for (const btn of $$('.engine-btn')) {
+      const on = btn.dataset.engine === engine;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', String(on));
+    }
+    try { if (persist) localStorage.setItem('wutalk_engine', engine); } catch (err) { /* ignore */ }
+    updateEngineHint();
+  }
+
   function setSpeaker(speaker) {
     if (speaker !== 'other' && speaker !== 'me') return;
     state.speaker = speaker;
@@ -882,6 +913,7 @@
         ? '当前：对方（沪语使用者）在说 → 系统自动转写、按场景纠错并理解，给出“我”（普通话使用者）的回应建议。'
         : '当前：我（普通话使用者）在说 → 生成沪语表达，并可合成沪语语音给对面听（语气选择生效）。';
     }
+    updateEngineHint();
     renderExamples();
   }
 
@@ -912,6 +944,7 @@
     const style = $('#style-select');
     if (style) style.disabled = busy;
     for (const btn of $$('.speaker-btn')) btn.disabled = busy;
+    for (const btn of $$('.engine-btn')) btn.disabled = busy;
     const newBtn = $('#new-session-btn');
     if (newBtn) newBtn.disabled = busy;
   }
@@ -1206,11 +1239,12 @@
         fd.append('file', file, file.name || 'audio.webm');
         fd.append('speaker', state.speaker);
         fd.append('style', state.style);
+        fd.append('engine', state.engine);
         if (state.sessionId) fd.append('session_id', state.sessionId);
         fd.append('scene_description', (state.sceneDescription || '').trim());
         data = await api('/api/dialogue/turn', { method: 'POST', formData: fd });
       } else {
-        const body = { text, speaker: state.speaker, style: state.style,
+        const body = { text, speaker: state.speaker, style: state.style, engine: state.engine,
           scene_description: (state.sceneDescription || '').trim() };
         if (state.sessionId) body.session_id = state.sessionId;
         data = await api('/api/dialogue/turn', { method: 'POST', body });
@@ -2056,6 +2090,17 @@
     });
 
     for (const btn of $$('.speaker-btn')) btn.addEventListener('click', () => setSpeaker(btn.dataset.speaker));
+    for (const btn of $$('.engine-btn')) {
+      btn.addEventListener('click', () => {
+        if (state.busy) return;
+        const next = btn.dataset.engine;
+        if (next === state.engine) return;
+        setEngine(next);
+        toast(next === 'bailian_ast'
+          ? '已切换为百炼 AST：仅对“对方说沪语”的录音/上传生效（实验功能）'
+          : '已切换为本地 ASR+LLM 模式', 'info');
+      });
+    }
 
     const textInput = $('#text-input');
     textInput.addEventListener('input', () => { syncComposerState(); autoResizeTextarea(); });
@@ -2391,6 +2436,9 @@
   async function init() {
     bindEvents();
     syncSceneUI();
+    let savedEngine = 'local';
+    try { savedEngine = localStorage.getItem('wutalk_engine') || 'local'; } catch (err) { /* ignore */ }
+    setEngine(savedEngine, { persist: false });
     setSpeaker('other');
     state.style = $('#style-select').value || 'polite';
     updateRecordingUI();

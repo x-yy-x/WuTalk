@@ -9,7 +9,7 @@
   <meta http-equiv="Expires" content="0">
   <title>WuTalk 沪语通 · 沪语 × 普通话双向沟通助手</title>
   <meta name="description" content="WuTalk 沪语通：听得懂、讲得清、有回应的沪语与普通话双向沟通助手。">
-  <link rel="stylesheet" href="styles.css?v=20261228a">
+  <link rel="stylesheet" href="styles.css?v=20261229a">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23b43b2c'/%3E%3Ctext x='32' y='44' font-size='36' text-anchor='middle' fill='%23fff7ea' font-family='serif'%3E沪%3C/text%3E%3C/svg%3E">
 </head>
 <body>
@@ -140,6 +140,15 @@
                 </button>
               </div>
               <p class="role-hint" id="role-hint" role="note"></p>
+
+              <div class="engine-row">
+                <span class="engine-label">对方语音引擎</span>
+                <div class="engine-switch" role="group" aria-label="切换对方语音的理解与翻译引擎">
+                  <button type="button" class="engine-btn is-active" data-engine="local" aria-pressed="true" title="本地 ASR + 读音纠错 + LLM：保留沪语原文、读音证据，可离线">本地 ASR+LLM</button>
+                  <button type="button" class="engine-btn" data-engine="bailian_ast" aria-pressed="false" title="百炼 AST（qwen3-omni-flash）：直接把对方语音转写并翻译成普通话（实验，需要网络）">百炼 AST（实验）</button>
+                </div>
+                <span class="engine-hint" id="engine-hint">本地：保留沪语原文、读音纠错与证据，可离线</span>
+              </div>
 
               <div class="input-row">
                 <textarea id="text-input" rows="2" maxlength="500" placeholder="输入对方说的沪语（或点下方录音/上传），例如：今朝有生煎馒头伐？" aria-label="输入文字"></textarea>
@@ -315,6 +324,6 @@
 
   <div class="toast-stack" id="toast-stack" aria-live="assertive"></div>
   <noscript><p style="padding:24px">WuTalk 需要启用 JavaScript 才能使用。</p></noscript>
-  <script src="app.js?v=20261228a"></script>
+  <script src="app.js?v=20261229a"></script>
 </body>
 </html>

@@ -152,7 +152,8 @@ class LiveProvider:
                          hotwords: list[dict] | None = None,
                          scene_description: str | None = None,
                          confirmed: bool = False,
-                         acoustic_candidates: list[dict] | None = None) -> dict:
+                         acoustic_candidates: list[dict] | None = None,
+                         mandarin_override: str | None = None) -> dict:
         payload = {
             "text": text,
             "context": {"history": list(history)},
@@ -161,6 +162,7 @@ class LiveProvider:
             "acoustic_candidates": list(acoustic_candidates or []),
             "scene_description": scene_description,
             "confirmed": bool(confirmed),
+            "mandarin_override": mandarin_override,
         }
         data = await self._request_json(
             "POST", f"{self.b_url}/api/understand", stage="understanding",
@@ -329,7 +331,8 @@ class MockProvider:
                          hotwords: list[dict] | None = None,
                          scene_description: str | None = None,
                          confirmed: bool = False,
-                         acoustic_candidates: list[dict] | None = None) -> dict:
+                         acoustic_candidates: list[dict] | None = None,
+                         mandarin_override: str | None = None) -> dict:
         payload = {
             "text": text,
             "context": {"history": list(history)},
@@ -338,6 +341,7 @@ class MockProvider:
             "acoustic_candidates": list(acoustic_candidates or []),
             "scene_description": scene_description,
             "confirmed": bool(confirmed),
+            "mandarin_override": mandarin_override,
         }
         data = await self._call_b("/api/understand", payload, "understanding")
         understanding = data.get("understanding")

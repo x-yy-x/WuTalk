@@ -613,3 +613,78 @@ def test_lexicon_crud_persists_and_refreshes_reading_dict(tmp_path, monkeypatch)
         phonetic.LEXICON_PATH = old_ph_path
         wu_knowledge.reload_lexicon()
         phonetic.clear_lexicon_caches()
+
+
+def test_dialogue_turn_bailian_ast_engine_switch(client, monkeypatch):
+    """切换百炼 AST：跳过本地 ASR，使用 AST 转写/译文，并仍由 B 生成场景与建议回复。"""
+    from app.backend import bailian_ast
+
+    async def fake_translate(audio_bytes, filename="audio.wav", mime=None):
+        assert audio_bytes  # 收到了上传的音频
+        return {
+            "transcript": "阿拉坐下来嘎讪胡",
+            "translation": "我们坐下来聊天。",
+            "model": "qwen3-omni-flash",
+            "timing_ms": 123.4,
+            "usage": {},
+        }
+
+    monkeypatch.setattr(bailian_ast, "translate_audio", fake_translate)
+    with SAMPLE_WAV.open("rb") as f:
+        r = client.post(
+            "/api/dialogue/turn",
+            data={"speaker": "other", "engine": "bailian_ast"},
+            files={"file": ("sample.wav", f.read(), "audio/wav")},
+        )
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["error"] is None
+    assert d["engine"] == "bailian_ast"
+    assert d["asr"]["source"] == "bailian_ast"
+    assert d["asr"]["ast_model"] == "qwen3-omni-flash"
+    assert d["asr"]["ast_transcript"] == "阿拉坐下来嘎讪胡"
+    assert d["asr"]["mandarin"] == "我们坐下来聊天。"
+    assert d["asr"]["corrected_text"]
+    assert d["understanding"]["suggested_response"]
+
+    # 非法 engine 被拒绝
+    bad = client.post("/api/dialogue/turn", json={
+        "speaker": "other", "text": "侬好", "engine": "unknown-engine",
+    })
+    assert bad.status_code == 422 and bad.json()["error"]["code"] == "BAD_ENGINE"
+
+    # 文字输入即使选了百炼 AST，也走本地链路（AST 只作用于对方音频）
+    local = client.post("/api/dialogue/turn", json={
+        "speaker": "other", "text": "今朝天气老好额", "engine": "bailian_ast",
+    }).json()
+    assert local["error"] is None and local["engine"] == "local"
+
+
+def test_dialogue_turn_bailian_ast_error_is_reported(client, monkeypatch):
+    from app.backend import bailian_ast
+
+    async def fail_translate(audio_bytes, filename="audio.wav", mime=None):
+        raise bailian_ast.BailianAstError("AST_TIMEOUT", "百炼 AST 响应超时，请重试。")
+
+    monkeypatch.setattr(bailian_ast, "translate_audio", fail_translate)
+    with SAMPLE_WAV.open("rb") as f:
+        r = client.post(
+            "/api/dialogue/turn",
+            data={"speaker": "other", "engine": "bailian_ast"},
+            files={"file": ("sample.wav", f.read(), "audio/wav")},
+        )
+    assert r.status_code == 200
+    d = r.json()
+    assert d["error"]["code"] == "AST_TIMEOUT"
+    assert d["error"]["stage"] == "ast"
+
+
+def test_bailian_ast_parse_json_content():
+    from app.backend.bailian_ast import _parse_json_content
+    t, m = _parse_json_content('{"transcript":"侬好","translation":"你好"}')
+    assert t == "侬好" and m == "你好"
+    t, m = _parse_json_content('```json\n{"transcript": "侬好", "translation": "你好"}\n```')
+    assert t == "侬好" and m == "你好"
+    t, m = _parse_json_content('纯文本译文')
+    assert t == "" and m == "纯文本译文"
+    assert _parse_json_content("") == ("", "")

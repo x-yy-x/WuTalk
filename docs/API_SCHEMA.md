@@ -66,7 +66,7 @@
 | POST | `/api/understand`                         | `{text, context}`                             | `{understanding: {...}}`                      | B                                                       |
 | POST | `/api/tts`                                | `{wu_text, style?, prompt_id?}`               | `{tts_audio_url, timing_ms}`                  | A                                                       |
 | GET  | `/api/tts/files/{name}`                   | —                                              | wav 文件                                        | A/C                                                     |
-| POST | `/api/dialogue/turn`                      | `{audio?/text?, speaker, context}`            | 一次性返回 `asr + understanding + generation` | C 编排                                                  |
+| POST | `/api/dialogue/turn`                      | `{audio?/text?, speaker, context, engine?: "local"｜"bailian_ast"}` | 一次性返回 `asr + understanding + generation`；`engine=bailian_ast` 时仅对方音频走百炼 AST（`asr.source=bailian_ast`），其余走本地 ASR+LLM | C 编排                                                  |
 | GET  | `/api/lexicon` / `/api/lexicon/{term}`    | `q?`, `limit?`（≤500）                        | 读音词典列表 / 单条词条                          | B/C                                                     |
 | POST | `/api/lexicon`                            | `{term, meaning, reading, reading_source?, reading_confidence?, scene?, example?, confusable?, bench_count?}` | 新增读音词条并落盘 `shanghai.csv`，刷新 B/读音缓存 | C/B                                                     |
 | PUT  | `/api/lexicon/{term}`                     | 同上（编辑时 term 不可改名）                   | 更新读音词条、刷新缓存                            | C/B                                                     |

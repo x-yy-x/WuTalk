@@ -66,6 +66,7 @@ class Input(BaseModel):
     acoustic_candidates: list[AcousticCandidate] = Field(default_factory=list, max_length=10)
     scene_description: str | None = Field(default=None, max_length=200)
     confirmed: bool = False
+    mandarin_override: str | None = Field(default=None, max_length=1000)
 
 
 class TranslateInput(Input):
@@ -606,7 +607,7 @@ async def understand(req: Input):
     mode, model = "rules", None
     phonetic_hints = _collect_phonetic_hints(original, corr)
     prompt = wu_llm.messages(work, history, scene, cards, "understand", None,
-                             {"intent": intent, "mandarin": mandarin, "reply": reply},
+                             {"intent": intent, "mandarin": (req.mandarin_override or mandarin), "reply": reply},
                              correction=corr, scene_description=req.scene_description,
                              scene_config=CARDS.get(scene, {}), phonetic_hints=phonetic_hints)
     model, mode = await wu_llm.complete(prompt, wu_llm.Interpretation)
@@ -673,6 +674,9 @@ async def understand(req: Input):
             if data[key] and any(d in data[key] or data[key] in d for d in doubts):
                 data[key] = None
         mandarin = work
+    if req.mandarin_override and req.mandarin_override.strip():
+        # 外部 AST（如百炼）给出的普通话译文优先于本地规则/LLM 直译。
+        mandarin = req.mandarin_override.strip()
     rule_terms = rule_dialect_terms(cards, corrections)
     dialect_terms, conflict_issues = validate_dialect_terms(
         getattr(model, "dialect_terms", None) if model is not None else None,

@@ -333,3 +333,12 @@ def test_acoustic_candidates_endpoint_flow(client):
 def test_lexicon_reload_endpoint(client):
     r = client.post("/api/lexicon/reload").json()
     assert r["ok"] is True and r["terms"] >= 100
+
+
+def test_mandarin_override_replaces_translation(client):
+    r = client.post("/api/understand", json={
+        "text": "阿拉坐下来嘎讪胡",
+        "mandarin_override": "【百炼AST译文】我们坐下来聊天。",
+    }).json()
+    assert r["asr"]["mandarin"] == "【百炼AST译文】我们坐下来聊天。"
+    assert r["understanding"]["suggested_response"]

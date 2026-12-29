@@ -52,6 +52,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from . import bailian_ast
 from .db import Database, utc_now
 from .session_state import apply_field_answers, update_state_from_turn
 from .providers import ProviderError, build_provider
@@ -458,6 +459,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         style = "polite"
         scene_description: str | None = None
         scene_provided = False
+        engine_raw = "local"
 
         if content_type.startswith("multipart/form-data"):
             try:
@@ -468,6 +470,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             speaker_raw = str(form.get("speaker") or "other")
             session_id = str(form.get("session_id") or "").strip() or None
             style = str(form.get("style") or "polite").strip().lower()
+            engine_raw = str(form.get("engine") or "local")
             text = str(form.get("text") or "").strip()
             if "scene_description" in form:
                 scene_provided = True
@@ -487,6 +490,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             speaker_raw = str(body.get("speaker") or "other")
             session_id = str(body.get("session_id") or "").strip() or None
             style = str(body.get("style") or "polite").strip().lower()
+            engine_raw = str(body.get("engine") or "local")
             if "scene_description" in body:
                 scene_provided = True
                 scene_description = str(body.get("scene_description") or "").strip() or None
@@ -506,6 +510,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return _json_error("BAD_SPEAKER", "speaker 只能是 other（对方/沪语使用者）或 me（我/普通话使用者）。", 422)
         if style not in ("casual", "polite"):
             return _json_error("BAD_STYLE", "style 只能是 casual 或 polite。", 422)
+        engine_key = (engine_raw or "local").strip().lower()
+        if engine_key in ("bailian", "bailian_ast", "ast", "cloud_ast", "dashscope"):
+            engine = "bailian_ast"
+        elif engine_key in ("local", "asr", "local_asr_llm", ""):
+            engine = "local"
+        else:
+            return _json_error("BAD_ENGINE", "engine 只能是 local（本地 ASR+LLM）或 bailian_ast（百炼 AST）。", 422)
         if session_id is not None and len(session_id) > 64:
             return _json_error("BAD_SESSION_ID", "session_id 过长。", 422)
         if audio is not None:
@@ -537,6 +548,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "request_id": request_id, "input_type": input_type, "speaker": speaker,
             "session_id": session_id, "turn_id": None, "text": text or None,
             "asr": None, "understanding": None, "generation": None, "error": None, "mode": None,
+            "engine": "local",
         }
         history = db_.recent_texts(session_id, 4) if session_id else []
 
@@ -546,23 +558,67 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         error: dict | None = None
         mode: str | None = None
 
-        # 1) 有音频先做 ASR（A 的 8001 或演示转写）
+        # 1) 有音频：按前端开关选择百炼 AST 或本地 ASR（仅“对方说沪语”支持 AST）
+        engine_used = "local"
+        ast_translation: str | None = None
+        ast_transcript: str | None = None
         if audio is not None:
-            try:
-                asr = await provider_.asr(audio_name or "audio.wav", audio)
-            except ProviderError as exc:
-                envelope["error"] = exc.to_dict()
-                logger.info("turn %s ASR failed: %s", request_id, exc.code)
-                return JSONResponse(status_code=200, content=envelope)
-            text = str(asr.get("dialect_text") or "").strip()
-            if not text:
-                envelope["asr"] = asr
-                envelope["error"] = {
-                    "code": "ASR_EMPTY_TRANSCRIPT",
-                    "message": "没有识别出语音内容，请靠近麦克风重试，或改用文字输入。",
-                    "stage": "asr",
+            if speaker == "other" and engine == "bailian_ast":
+                try:
+                    ast_res = await bailian_ast.translate_audio(
+                        audio, audio_name or "audio.wav", audio_mime)
+                except bailian_ast.BailianAstError as exc:
+                    envelope["error"] = exc.to_dict()
+                    envelope["engine"] = "bailian_ast"
+                    logger.info("turn %s Bailian AST failed: %s", request_id, exc.code)
+                    return JSONResponse(status_code=200, content=envelope)
+                ast_transcript = str(ast_res.get("transcript") or "").strip()
+                ast_translation = str(ast_res.get("translation") or "").strip()
+                if not ast_transcript and not ast_translation:
+                    envelope["error"] = {
+                        "code": "AST_EMPTY_RESULT",
+                        "message": "百炼 AST 没有返回有效结果，请重试或切回本地链路。",
+                        "stage": "ast",
+                    }
+                    envelope["engine"] = "bailian_ast"
+                    return JSONResponse(status_code=200, content=envelope)
+                engine_used = "bailian_ast"
+                text = ast_transcript or ast_translation
+                asr = {
+                    "dialect_text": ast_transcript,
+                    "normalized_text": ast_transcript,
+                    "mandarin": ast_translation or ast_transcript,
+                    "language": None,
+                    "confidence": None,
+                    "low_conf_spans": [],
+                    "duration_s": None,
+                    "timing_ms": ast_res.get("timing_ms"),
+                    "rtf": None,
+                    "tokens": [],
+                    "acoustic_candidates": [],
+                    "source": "bailian_ast",
+                    "ast_model": ast_res.get("model"),
+                    "ast_transcript": ast_transcript,
+                    "ast_translation": ast_translation or ast_transcript,
                 }
-                return JSONResponse(status_code=200, content=envelope)
+            else:
+                try:
+                    asr = await provider_.asr(audio_name or "audio.wav", audio)
+                except ProviderError as exc:
+                    envelope["error"] = exc.to_dict()
+                    logger.info("turn %s ASR failed: %s", request_id, exc.code)
+                    return JSONResponse(status_code=200, content=envelope)
+                text = str(asr.get("dialect_text") or asr.get("corrected_text")
+                           or asr.get("mandarin") or "").strip()
+                if not text:
+                    envelope["asr"] = asr
+                    envelope["error"] = {
+                        "code": "ASR_EMPTY_TRANSCRIPT",
+                        "message": "没有识别出语音内容，请靠近麦克风重试，或改用文字输入。",
+                        "stage": "asr",
+                    }
+                    return JSONResponse(status_code=200, content=envelope)
+        envelope["engine"] = engine_used
         envelope["text"] = text
         spans = _clean_spans(asr.get("low_conf_spans")) if isinstance(asr, dict) else []
 
@@ -571,10 +627,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if speaker == "other":
             # 2a) 对方（沪语使用者）：B 的理解 -> understanding（内含普通话释义、词条、建议回复）
             try:
-                result = await provider_.understand(text, history, spans, hotwords=hotwords,
-                                                   scene_description=effective_scene,
-                                                   acoustic_candidates=(asr.get("acoustic_candidates")
-                                                                        if isinstance(asr, dict) else None))
+                result = await provider_.understand(
+                    text, history, spans, hotwords=hotwords,
+                    scene_description=effective_scene,
+                    acoustic_candidates=(asr.get("acoustic_candidates")
+                                         if isinstance(asr, dict) else None),
+                    mandarin_override=(ast_translation if engine_used == "bailian_ast" else None),
+                )
                 understanding = result["understanding"]
                 mode = result.get("mode")
                 mandarin = result.get("mandarin")
@@ -588,11 +647,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         "mandarin": mandarin or "", "language": None, "confidence": None,
                         "low_conf_spans": [], "timing_ms": None, "source": "text_input",
                     }
-                elif mandarin:
+                elif mandarin and engine_used != "bailian_ast":
                     # 按 B 的接入说明：把 B 返回的 asr.mandarin 合并进已有 ASR 对象
                     asr["mandarin"] = mandarin
                 asr["corrected_text"] = corrected or original_text
                 asr["corrections"] = corrections
+                if engine_used == "bailian_ast" and isinstance(asr, dict):
+                    # 百炼 AST 的译文是本轮最终普通话结果；本地 B 只负责场景/回复/词条理解
+                    if ast_translation:
+                        asr["mandarin"] = ast_translation
+                    elif mandarin:
+                        asr["mandarin"] = mandarin
                 if corrected and corrected != original_text:
                     text = corrected  # 以语境纠错后的文本作为本轮正式文本（原句保留在 asr.dialect_text）
             except ProviderError as exc:
@@ -675,7 +740,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "session_id": session_id, "turn_id": turn["id"], "seq": turn["seq"],
             "created_at": turn["created_at"], "text": text, "asr": asr,
             "understanding": understanding, "generation": generation, "error": error,
-            "mode": mode, "input_audio_url": turn.get("input_audio_url"),
+            "mode": mode, "engine": engine_used, "input_audio_url": turn.get("input_audio_url"),
             "scene_description": effective_scene,
             "communication_state": communication_state,
         })
