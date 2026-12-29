@@ -16,6 +16,17 @@
     waiting_confirmation: '待确认',
     ready: '可执行 · 信息齐备',
   };
+  const STATE_LABEL_MAP = {
+    UNDERSTOOD: '信息明确',
+    UNCERTAIN: '识别不确定',
+    AMBIGUOUS: '存在歧义',
+    INCOMPLETE: '信息不完整',
+    CONFIRMED: '已确认',
+  };
+  const FIELD_LABEL_MAP = {
+    medicine_name: '药名', dosage: '剂量', allergy: '过敏史', duration: '持续时间',
+    appointment_time: '预约时间', food: '菜品', materials: '材料',
+  };
   const FACT_LABELS = {
     symptom: '症状',
     duration: '持续时间',
@@ -582,8 +593,8 @@
 
     const clarifications = Array.isArray(u.clarifications) ? u.clarifications : [];
     const clarification = (u.clarification && typeof u.clarification === 'object') ? u.clarification : null;
-    const stateLabelMap = { UNDERSTOOD: '信息明确', UNCERTAIN: '识别不确定', AMBIGUOUS: '存在歧义', INCOMPLETE: '信息不完整', CONFIRMED: '已确认' };
-    const fieldLabelMap = { medicine_name: '药名', dosage: '剂量', allergy: '过敏史', duration: '持续时间', appointment_time: '预约时间', food: '菜品', materials: '材料' };
+    const stateLabelMap = STATE_LABEL_MAP;
+    const fieldLabelMap = FIELD_LABEL_MAP;
     let clarifyHtml = '';
     let stateChip = '';
     if (clarification) {
@@ -734,9 +745,9 @@
         ${g.note ? `<p class="gen-note">${esc(g.note)}</p>` : ''}
         ${g.needs_confirmation ? '<p class="alert alert-warn">⚠ 原话里有不确定的词，翻译可能不准确。请先确认原话，再合成语音。</p>' : ''}
         ${(g.clarification && ((g.clarification.issues || []).length || (g.clarification.warnings || []).length)) ? `<div class="clarify-card${g.clarification.strict ? ' is-strict' : ''}">
-          <div class="clarify-title">⚠ 沟通确认 · ${esc(stateLabelMap[g.clarification.state] || g.clarification.state)}</div>
+          <div class="clarify-title">⚠ 沟通确认 · ${esc(STATE_LABEL_MAP[g.clarification.state] || g.clarification.state)}</div>
           ${(g.clarification.warnings || []).map((w) => `<p class="alert alert-warn">⚠ ${esc(w)}</p>`).join('')}
-          ${(g.clarification.issues || []).filter((i) => i.type === 'missing_field').map((i) => `<div class="clarify-item"><span>缺少关键信息：<b>${esc(fieldLabelMap[i.field] || i.field)}</b></span>${i.question ? `<button type="button" class="btn btn-ghost btn-sm" data-use-reply="${esc(i.question)}">用这句话问对方 →</button>` : ''}</div>`).join('')}
+          ${(g.clarification.issues || []).filter((i) => i.type === 'missing_field').map((i) => `<div class="clarify-item"><span>缺少关键信息：<b>${esc(FIELD_LABEL_MAP[i.field] || i.field)}</b></span>${i.question ? `<button type="button" class="btn btn-ghost btn-sm" data-use-reply="${esc(i.question)}">用这句话问对方 →</button>` : ''}</div>`).join('')}
           ${g.clarification.safety_note ? `<p class="hint">${esc(g.clarification.safety_note)}</p>` : ''}
         </div>` : ''}
         ${g.confidence ? `<div class="bubble-meta"><span class="conf-chip ${confClass(g.confidence)}">翻译置信度 ${esc(confLabel(g.confidence))}</span>${(g.evidence || []).length ? `<span>依据：${esc((g.evidence || []).join(' · '))}</span>` : ''}</div>` : ''}

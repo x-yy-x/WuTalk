@@ -890,3 +890,5 @@ button:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visib
 .engine-btn:disabled { opacity: .5; cursor: not-allowed; }
 .engine-hint { font-size: 11.5px; color: var(--ink-mute); line-height: 1.45; }
 .engine-hint.is-ast { color: #7a5310; font-weight: 600; }
+
+.undo-btn:not(:disabled) { color: var(--vermilion-deep); }
