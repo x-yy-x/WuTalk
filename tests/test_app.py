@@ -215,7 +215,7 @@ def test_session_search_export_and_summary(client):
     assert "阿姨，今朝还有豇豆炒肉伐？" in body
     assert "这个小笼多少钱一份？" in body
     assert "请问，搿个小笼几钿一份？" in body
-    assert "沪语表达" in body and "建议回应" in body
+    assert "沪语表达" in body and "建议回应" not in body
 
     # 导出 JSON
     ej = client.get(f"/api/history/{sid_a}/export", params={"format": "json"})

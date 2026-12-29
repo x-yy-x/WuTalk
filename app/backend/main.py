@@ -314,8 +314,6 @@ def _session_markdown(session: dict, turns: list[dict], exported_at: str) -> str
                 lines += ["**方言词语**：" + "；".join(
                     f"{e.get('term')}（{e.get('meaning', '—')}，置信度 {e.get('confidence', '—')}）"
                     for e in exps), ""]
-            if u.get("suggested_response"):
-                lines += [f"**建议回应**：{u['suggested_response']}", ""]
             if u.get("needs_confirmation"):
                 lines += ["**提示**：存在待确认内容，请先与对方确认。", ""]
         g = t.get("generation")

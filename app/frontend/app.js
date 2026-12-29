@@ -634,7 +634,7 @@
             ${needTextConfirm ? `<button type="button" class="btn btn-primary btn-sm" data-confirm-turn="${esc(turn.id)}" data-confirm-text="${esc(displayTextOf(turn))}">✓ 原话没错，继续</button>` : ''}
             <button type="button" class="btn btn-ghost btn-sm" data-action="correct" data-turn-id="${esc(turn.id)}">✎ 改一下原话</button>
           </div>
-          <p class="hint">确认/补充后会重新计算普通话释义、场景和回应建议。${clarification.safety_note ? ' ' + esc(clarification.safety_note) : ''}</p>
+          <p class="hint">确认/补充后会重新计算普通话释义和场景。${clarification.safety_note ? ' ' + esc(clarification.safety_note) : ''}</p>
         </div>`;
       }
     } else if (u.needs_confirmation) {
@@ -648,7 +648,7 @@
           <button type="button" class="btn btn-ghost btn-sm" data-confirm-turn="${esc(turn.id)}" data-confirm-text="${esc(displayTextOf(turn))}">✓ 对，就这样</button>
           ${cands.map((c) => `<button type="button" class="btn btn-ghost btn-sm" data-confirm-turn="${esc(turn.id)}" data-confirm-from="${esc(item.term)}" data-confirm-to="${esc(c)}">改成「${esc(c)}」</button>`).join('')}
         </div>`;
-      }).join('') : `<div class="clarify-item">${esc(u.suggested_response || '请确认一下原话')}</div>`;
+      }).join('') : `<div class="clarify-item">请确认一下原话</div>`;
       clarifyHtml = `<div class="clarify-card" data-clarify-turn="${esc(turn.id)}">
         <div class="clarify-title">⚠ 这句话里有不确定的词，请确认原话：</div>
         ${items}
@@ -656,7 +656,7 @@
           <button type="button" class="btn btn-primary btn-sm" data-confirm-turn="${esc(turn.id)}" data-confirm-text="${esc(displayTextOf(turn))}">✓ 原话没错，继续</button>
           <button type="button" class="btn btn-ghost btn-sm" data-action="correct" data-turn-id="${esc(turn.id)}">✎ 改一下</button>
         </div>
-        <p class="hint">确认后会重新计算普通话释义、场景和回应建议；改过的词会自动记住。</p>
+        <p class="hint">确认后会重新计算普通话释义和场景；改过的词会自动记住。</p>
       </div>`;
     }
     const dialectTerms = Array.isArray(u.dialect_terms) ? u.dialect_terms : [];
@@ -720,12 +720,6 @@
         ${chips.length ? `<div class="entities">${chips.join('')}</div>` : ''}
         ${explanations.length ? `<div class="explanations"><div class="section-title">方言词语 · 点击看词条</div><div class="explain-list">${expChips}</div></div>` : ''}
         ${dialectTermsHtml}
-        ${u.suggested_response ? `
-          <div class="suggest-card">
-            <div class="suggest-head"><span title="这是给“我”（普通话使用者）的回应建议；点击后切到「我说普通话」并填入">💬 建议“我”这样回应（普通话）</span><button type="button" class="link-btn" data-use-reply="${esc(u.suggested_response)}">用这句话回复 →</button></div>
-            <p>${esc(u.suggested_response)}</p>
-            ${u.suggested_response_alt && u.suggested_response_alt !== u.suggested_response ? `<div class="suggest-alt"><span class="hint">也可以说（换成普通话后由我说）：</span><button type="button" class="link-btn" data-use-reply="${esc(u.suggested_response_alt)}">${esc(u.suggested_response_alt)}</button></div>` : ''}
-          </div>` : ''}
         <div class="evidence-line">依据：${(Array.isArray(u.evidence) && u.evidence.length) ? u.evidence.map(esc).join(' · ') : '—'}</div>
       </div>`;
   }
@@ -845,7 +839,7 @@
           ${lowSpans.length ? `<div class="lowconf-row"><span class="lowconf-title">低置信片段</span>${lowSpans.map((s) => `<span class="lowconf-pill" title="声学后验概率，不是词条/理解置信度">${esc(s.term)} · ${esc(confLabel(s.confidence))}</span>`).join('')}<span class="lowconf-hint">声学后验偏低，请核对原话或向对方确认</span></div>` : ''}
         </div>
         ${mandarin ? `<div class="meaning"><span class="meaning-tag">${isAst ? '百炼 AST 普通话译文' : '普通话释义'}</span><span class="meaning-text">${esc(mandarin)}</span></div>` : ''}
-        ${isAst ? '<p class="engine-note engine-note--ast">纯 AST 对照：本句只展示百炼 AST 的转写与译文，不调用本地 ASR、读音纠错、LLM 理解、场景判断或建议回复。</p>' : ''}
+        ${isAst ? '<p class="engine-note engine-note--ast">纯 AST 对照：本句只展示百炼 AST 的转写与译文，不调用本地 ASR、读音纠错、LLM 理解或场景判断。</p>' : ''}
         ${errorBlock}
         ${turn.understanding ? renderUnderstanding(turn, turn.understanding) : ''}
         <div class="turn-foot">
@@ -884,9 +878,9 @@
     if (state.speaker === 'me') {
       text = '当前“我说普通话”始终走本地链路生成沪语表达';
     } else if (state.engine === 'bailian_ast') {
-      text = '百炼 AST：纯直译对照，不经过本地纠错、LLM 或建议回复';
+      text = '百炼 AST：纯直译对照，不经过本地纠错或 LLM';
     } else {
-      text = '本地 ASR+LLM：保留原文、读音纠错、场景理解与建议回复';
+      text = '本地 ASR+LLM：保留原文、读音纠错与场景理解';
     }
     hint.textContent = text;
     hint.classList.toggle('is-ast', state.speaker !== 'me' && state.engine === 'bailian_ast');
@@ -927,7 +921,7 @@
     const roleHint = $('#role-hint');
     if (roleHint) {
       roleHint.textContent = speaker === 'other'
-        ? '当前：对方（沪语使用者）在说 → 系统自动转写、按场景纠错并理解，给出“我”（普通话使用者）的回应建议。'
+        ? '当前：对方（沪语使用者）在说 → 系统自动转写、按场景纠错并理解。'
         : '当前：我（普通话使用者）在说 → 生成沪语表达，并可合成沪语语音给对面听（语气选择生效）。';
     }
     updateEngineHint();
@@ -979,7 +973,7 @@
       input.focus();
     }
     scrollToBottom();
-    toast(message || '已切到「我说普通话」并填入建议回应；点「发送」即可生成沪语表达和语音。', 'info');
+    toast(message || '已切到「我说普通话」并填入这句话；点「发送」即可生成沪语表达和语音。', 'info');
   }
 
   function scrollToBottom(smooth = true) {
