@@ -1,14 +1,14 @@
 # WuTalk 沪语词典（`data/lexicon/shanghai.csv`）
 
-共 **205** 条规范沪语词条（全部带读音）。
+共 **206** 条规范沪语词条（全部带读音）。
 
 ## 构建方式
 
 - **基础词条**：基于论文 WenetSpeech-Wu-Bench 4,851 条逐字沪语转写整理高频方言词；中文释义/例句为课程项目整理（未逐条经母语者校订）；读音来自 Verbavia 词频表（`reading_source=verbavia`）或人工/字读音推导。
-- **上海地域文化/小吃/地名补充**：含老克勒、克勒、扎台型、坍台、拎勿清、嘎讪胡、轧闹猛、腔调、弄堂、石库门、亭子间、腌笃鲜、油爆虾、酒酿圆子、咸浆、粢饭糕、油条、四大金刚、阿婆、爷叔，以及买汏烧、荡马路、淘浆糊、十三点、戆大、老法师、花头、泡饭、葱油饼、油墩子、阳春面、排骨年糕、白斩鸡、五香豆、梨膏糖、大饼、豆浆、老虎窗、客堂间、天井、弹格路、黄包车、外滩、南京路、淮海路、城隍庙、豫园、陆家嘴等（`curated_culture`）。
-- **读音覆盖与来源审计**：全表每条都有 `reading` + `reading_source` + `reading_confidence`。来源分布：`verbavia` 99 条、`derived_char` 61 条、`curated_culture` 29 条、`curated_legacy` 4 条、`web_curated` 3 条、`wuu_tutorial_curated` 2 条、`wuu_dict_curated` 2 条、`char_curated` 2 条、`variant_alias` 1 条、`wuu_dict_normalized` 1 条、`curated` 1 条；置信度：`medium` 104 条、`high` 100 条、`low` 1 条。
+- **上海地域文化/小吃/地名/俗语补充**：含老克勒、克勒、扎台型、坍台、拎勿清、嘎讪胡、轧闹猛、腔调、弄堂、石库门、亭子间、腌笃鲜、油爆虾、酒酿圆子、咸浆、粢饭糕、油条、四大金刚、阿婆、爷叔，以及买汏烧、荡马路、淘浆糊、十三点、戆大、老法师、花头、泡饭、葱油饼、油墩子、阳春面、排骨年糕、白斩鸡、五香豆、梨膏糖、大饼、豆浆、老虎窗、客堂间、天井、弹格路、黄包车、外滩、南京路、淮海路、城隍庙、豫园、陆家嘴、一天世界等（`curated_culture` / `web_curated`）。
+- **读音覆盖与来源审计**：全表每条都有 `reading` + `reading_source` + `reading_confidence`。来源分布：`verbavia` 99 条、`derived_char` 61 条、`curated_culture` 29 条、`curated_legacy` 4 条、`web_curated` 4 条、`wuu_tutorial_curated` 2 条、`wuu_dict_curated` 2 条、`char_curated` 2 条、`variant_alias` 1 条、`wuu_dict_normalized` 1 条、`curated` 1 条；置信度：`medium` 105 条、`high` 100 条、`low` 1 条。
 - **字级读音**：`char_readings.csv` 共 1762 条、覆盖 1734 字（多音字保留多读音+计数）。读音检索支持多读音组合取最大相似度，**不维护任何变体映射表**。
-- **文化词读音示例**：嘎讪胡 `ka sae wu`、扎台型 `tsaq de yin`、坍台 `thae de`、拎勿清 `lin veh tshin`、轧闹猛 `gaq nau man`、油爆虾 `yeu bo ho`、酒酿圆子 `tsieu gnian yoe tsy`、粢饭糕 `tshy vae kau`、腌笃鲜 `ie toh sie`、四大金刚 `sy da cin kaon`、爷叔 `ya soh`；新增文化词读音多按字级读音推导或按常见写法整理，置信度统一标 `medium`，建议由上海本地人进一步校对。
+- **文化词读音示例**：嘎讪胡 `ka sae wu`、扎台型 `tsaq de yin`、坍台 `thae de`、拎勿清 `lin veh tshin`、轧闹猛 `gaq nau man`、油爆虾 `yeu bo ho`、酒酿圆子 `tsieu gnian yoe tsy`、粢饭糕 `tshy vae kau`、腌笃鲜 `ie toh sie`、四大金刚 `sy da cin kaon`、爷叔 `ya soh`、一天世界 `ih thi sy ka`（常见记音 yik ti sy ga / yi ti si ga）；新增文化词读音多按字级读音推导或按常见写法整理，置信度多标 `medium`，建议由上海本地人进一步校对。
 - **同层相关表**：`char_readings.csv`（字级读音）、`corrections.csv`（少量手工纠错规则）、`verbavia/` 原始数据。
 
 ## 场景：日常（133 条）
@@ -148,6 +148,12 @@
 | 戆大 | 傻瓜、憨人（口语，含调侃或贬义） | gaon du | 侬搿个戆大，钥匙又落脱了。 | 十三点 | curated_culture / medium |
 | 老法师 | 老手、行家 | lau faeh sy | 修收音机侬要寻隔壁头个老法师。 |  | curated_culture / medium |
 | 花头 | 花样、门道、花样经 | ho deu | 搿只菜个花头老多。 | 噱头 | curated_culture / medium |
+
+## 场景：学校（1 条）
+
+| 词条 | 普通话释义 | 吴语读音 | 例句 | 易混淆 | 读音来源/置信度 |
+|---|---|---|---|---|---|
+| 一天世界 | 一塌糊涂、乱七八糟、到处都是（吴语口语，常带责怪语气） | ih thi sy ka | 教室被侬弄得一天世界，快点收拾清爽！ | 一塌糊涂 | web_curated / medium |
 
 ## 场景：食堂（35 条）
 

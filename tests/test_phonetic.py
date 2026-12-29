@@ -342,3 +342,11 @@ def test_acoustic_hints_adjust_phonetic_candidates():
     assert c["confidence"] == "high" and c["applied"] is True
     assert c["acoustic_support"] == "against" and c["acoustic_delta"] == -0.36
     assert "asr:acoustic_against" not in c["evidence"]
+
+
+def test_does_not_rewrite_window_containing_canonical_term():
+    # Regression: new cultural term 油墩子 used to rewrite "有生煎" (contains canonical 生煎).
+    text = "有生煎馒头、葱油饼，还有油墩子。"
+    assert analyze_corrections(text)["corrected_text"] == text
+    # A canonical term inside a larger correct phrase is left untouched.
+    assert analyze_corrections("生煎馒头老好吃")["corrected_text"] == "生煎馒头老好吃"

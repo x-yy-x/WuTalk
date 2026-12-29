@@ -480,6 +480,10 @@ def phonetic_candidates(
             if span in lex_terms:
                 # Already a canonical term; do not rewrite correct text.
                 continue
+            if any(term in span for term in lex_terms if len(term) >= 2):
+                # Never rewrite a window that contains a canonical multi-char
+                # term (e.g. 有生煎 should not become 油墩子).
+                continue
             a_options = _word_reading_options_cached(span)
             if not a_options:
                 continue
