@@ -1,17 +1,17 @@
 # WuTalk 沪语词典（`data/lexicon/shanghai.csv`）
 
-共 **176** 条规范沪语词条（全部带读音）。
+共 **205** 条规范沪语词条（全部带读音）。
 
 ## 构建方式
 
 - **基础词条**：基于论文 WenetSpeech-Wu-Bench 4,851 条逐字沪语转写整理高频方言词；中文释义/例句为课程项目整理（未逐条经母语者校订）；读音来自 Verbavia 词频表（`reading_source=verbavia`）或人工/字读音推导。
-- **上海地域文化/小吃补充**：老克勒、克勒、扎台型、坍台、拎勿清、嘎讪胡、轧闹猛、腔调、弄堂、石库门、亭子间、腌笃鲜、油爆虾、酒酿圆子、咸浆、粢饭糕、油条、四大金刚、阿婆、爷叔等（含部分合并/补充词条）。
-- **读音覆盖与来源审计**：全表每条都有 `reading` + `reading_source` + `reading_confidence`。来源分布：`verbavia` 99 条、`derived_char` 61 条、`curated_legacy` 4 条、`web_curated` 3 条、`wuu_tutorial_curated` 2 条、`wuu_dict_curated` 2 条、`char_curated` 2 条、`variant_alias` 1 条、`wuu_dict_normalized` 1 条、`curated` 1 条；置信度：`high` 100 条、`medium` 75 条、`low` 1 条。
+- **上海地域文化/小吃/地名补充**：含老克勒、克勒、扎台型、坍台、拎勿清、嘎讪胡、轧闹猛、腔调、弄堂、石库门、亭子间、腌笃鲜、油爆虾、酒酿圆子、咸浆、粢饭糕、油条、四大金刚、阿婆、爷叔，以及买汏烧、荡马路、淘浆糊、十三点、戆大、老法师、花头、泡饭、葱油饼、油墩子、阳春面、排骨年糕、白斩鸡、五香豆、梨膏糖、大饼、豆浆、老虎窗、客堂间、天井、弹格路、黄包车、外滩、南京路、淮海路、城隍庙、豫园、陆家嘴等（`curated_culture`）。
+- **读音覆盖与来源审计**：全表每条都有 `reading` + `reading_source` + `reading_confidence`。来源分布：`verbavia` 99 条、`derived_char` 61 条、`curated_culture` 29 条、`curated_legacy` 4 条、`web_curated` 3 条、`wuu_tutorial_curated` 2 条、`wuu_dict_curated` 2 条、`char_curated` 2 条、`variant_alias` 1 条、`wuu_dict_normalized` 1 条、`curated` 1 条；置信度：`medium` 104 条、`high` 100 条、`low` 1 条。
 - **字级读音**：`char_readings.csv` 共 1762 条、覆盖 1734 字（多音字保留多读音+计数）。读音检索支持多读音组合取最大相似度，**不维护任何变体映射表**。
-- **文化词读音示例**：嘎讪胡 `ka sae wu`（wuu_dict_normalized）、扎台型 `tsaq de yin`、坍台 `thae de`、拎勿清 `lin veh tshin`、轧闹猛 `gaq nau man`、油爆虾 `yeu bo ho`、酒酿圆子 `tsieu gnian yoe tsy`、粢饭糕 `tshy vae kau`、腌笃鲜 `ie toh sie`、四大金刚 `sy da cin kaon`、爷叔 `ya soh`（verbavia/high）。
+- **文化词读音示例**：嘎讪胡 `ka sae wu`、扎台型 `tsaq de yin`、坍台 `thae de`、拎勿清 `lin veh tshin`、轧闹猛 `gaq nau man`、油爆虾 `yeu bo ho`、酒酿圆子 `tsieu gnian yoe tsy`、粢饭糕 `tshy vae kau`、腌笃鲜 `ie toh sie`、四大金刚 `sy da cin kaon`、爷叔 `ya soh`；新增文化词读音多按字级读音推导或按常见写法整理，置信度统一标 `medium`，建议由上海本地人进一步校对。
 - **同层相关表**：`char_readings.csv`（字级读音）、`corrections.csv`（少量手工纠错规则）、`verbavia/` 原始数据。
 
-## 场景：日常（126 条）
+## 场景：日常（133 条）
 
 | 词条 | 普通话释义 | 吴语读音 | 例句 | 易混淆 | 读音来源/置信度 |
 |---|---|---|---|---|---|
@@ -141,8 +141,15 @@
 | 拎勿清 | 搞不清楚状况、不通情理 | lin veh tshin | 侬哪能拎勿清啦！ | 拎得清 | wuu_dict_curated / medium |
 | 轧闹猛 | 凑热闹 | gaq nau man | 城隍庙人山人海，侪去轧闹猛。 |  | wuu_dict_curated / medium |
 | 腔调 | 样子、派头、风度 | chian diau | 伊讲闲话老有腔调。 | 派头 | verbavia / high |
+| 荡马路 | 逛街、压马路 | daon mo lu | 吃好夜饭，阿拉一道去荡马路。 | 白相 | curated_culture / medium |
+| 淘浆糊 | 敷衍、和稀泥、混日子 | dau tsian wu | 做事体勿要淘浆糊。 |  | curated_culture / medium |
+| 扎劲 | 带劲、来劲、有意思 | tsaq cin | 搿场球赛看得老扎劲个。 | 适意 | curated_culture / medium |
+| 十三点 | 言行离谱、傻气（贬义或调侃） | zeh sae tie | 侬哪能十三点兮兮个啦。 | 戆大 | curated_culture / medium |
+| 戆大 | 傻瓜、憨人（口语，含调侃或贬义） | gaon du | 侬搿个戆大，钥匙又落脱了。 | 十三点 | curated_culture / medium |
+| 老法师 | 老手、行家 | lau faeh sy | 修收音机侬要寻隔壁头个老法师。 |  | curated_culture / medium |
+| 花头 | 花样、门道、花样经 | ho deu | 搿只菜个花头老多。 | 噱头 | curated_culture / medium |
 
-## 场景：食堂（26 条）
+## 场景：食堂（35 条）
 
 | 词条 | 普通话释义 | 吴语读音 | 例句 | 易混淆 | 读音来源/置信度 |
 |---|---|---|---|---|---|
@@ -172,8 +179,17 @@
 | 粢饭糕 | 上海早点：油炸糯米糕 | tshy vae kau | 两根油条一块粢饭糕。 |  | web_curated / medium |
 | 油条 | 上海早点：油炸长条面食 | yeu diau | 大饼油条是上海四大金刚。 | 大饼 | verbavia / high |
 | 四大金刚 | 上海传统早点：大饼、油条、粢饭、豆浆 | sy da cin kaon | 上海人早饭四大金刚。 |  | curated / medium |
+| 泡饭 | 开水泡饭，上海人常见早饭 | phau vae | 早浪一碗泡饭配酱瓜。 | 粢饭 | curated_culture / medium |
+| 葱油饼 | 上海街头早点：葱油煎饼 | tshon yeu pin | 弄堂口个葱油饼老香个。 | 大饼 | curated_culture / medium |
+| 油墩子 | 上海街头小吃：油炸萝卜丝饼 | yeu ten tsy | 放学回来买只油墩子吃。 | 油条 | curated_culture / medium |
+| 阳春面 | 清汤光面，上海传统面点 | yan tshen mie | 今朝就吃一碗阳春面。 | 小馄饨 | curated_culture / medium |
+| 排骨年糕 | 上海传统小吃：排骨配年糕 | ba kueh nyie kau | 老西门个排骨年糕老有名个。 |  | curated_culture / medium |
+| 白斩鸡 | 上海本帮冷菜：白切鸡 | bah tsae ci | 年夜饭总归要有白斩鸡。 |  | curated_culture / medium |
+| 五香豆 | 上海传统零食：五香蚕豆 | ng shian deu | 城隍庙五香豆老有名。 | 梨膏糖 | curated_culture / medium |
+| 大饼 | 上海传统早点“四大金刚”之一 | da pin | 一副大饼油条，再来一碗豆浆。 | 油条 | curated_culture / medium |
+| 豆浆 | 上海传统早点“四大金刚”之一 | deu tsian | 甜浆咸浆侪叫豆浆。 | 咸浆 | curated_culture / medium |
 
-## 场景：家庭（16 条）
+## 场景：家庭（20 条）
 
 | 词条 | 普通话释义 | 吴语读音 | 例句 | 易混淆 | 读音来源/置信度 |
 |---|---|---|---|---|---|
@@ -193,8 +209,12 @@
 | 腌笃鲜 | 上海家常汤菜：咸肉鲜肉炖春笋 | ie toh sie | 春天里向外婆烧腌笃鲜。 |  | char_curated / medium |
 | 油爆虾 | 上海本帮菜：油爆河虾 | yeu bo ho | 夜饭有油爆虾加酒酿圆子。 |  | web_curated / medium |
 | 酒酿圆子 | 酒酿煮的小圆子甜点 | tsieu gnian yoe tsy | 饭后一碗酒酿圆子老适意。 |  | web_curated / medium |
+| 买汏烧 | 买菜、洗菜、烧饭等日常家务 | ma da sau | 阿拉一家门个买汏烧侪是姆妈来。 |  | curated_culture / medium |
+| 老虎窗 | 石库门屋顶上的阁楼小窗 | lau hu tshaon | 亭子间上头还有只老虎窗。 | 亭子间 | curated_culture / medium |
+| 客堂间 | 石库门正屋客厅 | khah daon kae | 客堂间里向摆了一张八仙桌。 | 亭子间 | curated_culture / medium |
+| 天井 | 石库门或老房子里的露天空地 | thie tsin | 天井里向种了两盆花。 | 客堂间 | curated_culture / medium |
 
-## 场景：社区（8 条）
+## 场景：社区（17 条）
 
 | 词条 | 普通话释义 | 吴语读音 | 例句 | 易混淆 | 读音来源/置信度 |
 |---|---|---|---|---|---|
@@ -206,3 +226,12 @@
 | 寻 | 找 | zin | 侬寻啥人？ | 问 | verbavia / high |
 | 帮帮忙 | 请帮一下忙 | paon paon maon | 麻烦侬帮帮忙。 | 帮忙 | derived_char / medium |
 | 几号 | 哪一天或哪个号码 | ci ghau | 请问今朝几号？ | 几钿 | derived_char / medium |
+| 梨膏糖 | 上海传统润喉糖 | li kau daon | 老早咳嗽喜欢含粒梨膏糖。 | 五香豆 | curated_culture / medium |
+| 弹格路 | 老上海弹石路、石子路 | dae kah lu | 老早弄堂外头侪是弹格路。 | 马路 | curated_culture / medium |
+| 黄包车 | 老上海人力车 | waon pau tsho | 老早出门常坐黄包车。 | 电车 | curated_culture / medium |
+| 外滩 | 上海地标，黄浦江西岸滨江区域 | nga thae | 夜里向去外滩散散步。 |  | curated_culture / medium |
+| 南京路 | 上海著名商业街 | noe cin lu | 去南京路买物事。 | 淮海路 | curated_culture / medium |
+| 淮海路 | 上海著名商业街 | wa he lu | 淮海路个梧桐树老有腔调。 | 南京路 | curated_culture / medium |
+| 城隍庙 | 上海老城隍庙及豫园商圈 | zen ghuaon miau | 节假日城隍庙人老多。 | 豫园 | curated_culture / medium |
+| 豫园 | 上海老城厢的古典园林 | yu yoe | 带外地朋友去豫园白相。 | 城隍庙 | curated_culture / medium |
+| 陆家嘴 | 上海浦东金融贸易区 | loh ka tsyu | 陆家嘴个高楼夜景老好看。 | 外滩 | curated_culture / medium |
