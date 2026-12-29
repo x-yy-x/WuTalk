@@ -643,8 +643,10 @@ def test_dialogue_turn_bailian_ast_engine_switch(client, monkeypatch):
     assert d["asr"]["ast_model"] == "qwen3-omni-flash"
     assert d["asr"]["ast_transcript"] == "阿拉坐下来嘎讪胡"
     assert d["asr"]["mandarin"] == "我们坐下来聊天。"
-    assert d["asr"]["corrected_text"]
-    assert d["understanding"]["suggested_response"]
+    assert d["asr"]["corrected_text"] == "阿拉坐下来嘎讪胡"
+    # 纯 AST 对照模式：不调用 B/LLM，不产生 understanding/建议回复/词条
+    assert d["understanding"] is None
+    assert d["mode"] == "bailian_ast"
 
     # 非法 engine 被拒绝
     bad = client.post("/api/dialogue/turn", json={

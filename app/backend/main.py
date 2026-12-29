@@ -592,6 +592,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "ast_model": ast_res.get("model"),
                     "ast_transcript": ast_transcript,
                     "ast_translation": ast_translation or ast_transcript,
+                    "corrected_text": ast_transcript or ast_translation,
+                    "corrections": [],
                 }
             else:
                 try:
@@ -600,6 +602,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     envelope["error"] = exc.to_dict()
                     logger.info("turn %s ASR failed: %s", request_id, exc.code)
                     return JSONResponse(status_code=200, content=envelope)
+                if isinstance(asr, dict):
+                    asr.setdefault("source", "local_asr_llm")
                 text = str(asr.get("dialect_text") or asr.get("corrected_text")
                            or asr.get("mandarin") or "").strip()
                 if not text:
@@ -617,43 +621,45 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         hotwords = db_.personal_corrections()
 
         if speaker == "other":
-            # 2a) 对方（沪语使用者）：B 的理解 -> understanding（内含普通话释义、词条、建议回复）
-            try:
-                result = await provider_.understand(
-                    text, history, spans, hotwords=hotwords,
-                    scene_description=effective_scene,
-                    acoustic_candidates=(asr.get("acoustic_candidates")
-                                         if isinstance(asr, dict) else None),
-                    mandarin_override=(ast_translation if engine_used == "bailian_ast" else None),
-                )
-                understanding = result["understanding"]
-                mode = result.get("mode")
-                mandarin = result.get("mandarin")
-                corrected = result.get("corrected_text")
-                corrections = result.get("corrections") or []
-                original_text = text
-                if asr is None:
-                    # 文字输入的沪语：补一个轻量 asr 块，前端与接口消费者可以统一读取普通话释义
-                    asr = {
-                        "dialect_text": original_text, "normalized_text": original_text,
-                        "mandarin": mandarin or "", "language": None, "confidence": None,
-                        "low_conf_spans": [], "timing_ms": None, "source": "text_input",
-                    }
-                elif mandarin and engine_used != "bailian_ast":
-                    # 按 B 的接入说明：把 B 返回的 asr.mandarin 合并进已有 ASR 对象
-                    asr["mandarin"] = mandarin
-                asr["corrected_text"] = corrected or original_text
-                asr["corrections"] = corrections
-                if engine_used == "bailian_ast" and isinstance(asr, dict):
-                    # 百炼 AST 的译文是本轮最终普通话结果；本地 B 只负责场景/回复/词条理解
-                    if ast_translation:
-                        asr["mandarin"] = ast_translation
+            if engine_used == "bailian_ast":
+                # 纯百炼 AST 对照模式：不调用本地 B / DeepSeek / 规则层，只呈现转写与普通话译文。
+                understanding = None
+                mode = "bailian_ast"
+                if isinstance(asr, dict):
+                    asr["corrected_text"] = text
+                    asr["corrections"] = []
+                    asr["mandarin"] = ast_translation or ast_transcript or ""
+            else:
+                # 2a) 对方（沪语使用者）：B 的理解 -> understanding（内含普通话释义、词条、建议回复）
+                try:
+                    result = await provider_.understand(
+                        text, history, spans, hotwords=hotwords,
+                        scene_description=effective_scene,
+                        acoustic_candidates=(asr.get("acoustic_candidates")
+                                             if isinstance(asr, dict) else None),
+                    )
+                    understanding = result["understanding"]
+                    mode = result.get("mode")
+                    mandarin = result.get("mandarin")
+                    corrected = result.get("corrected_text")
+                    corrections = result.get("corrections") or []
+                    original_text = text
+                    if asr is None:
+                        # 文字输入的沪语：补一个轻量 asr 块，前端与接口消费者可以统一读取普通话释义
+                        asr = {
+                            "dialect_text": original_text, "normalized_text": original_text,
+                            "mandarin": mandarin or "", "language": None, "confidence": None,
+                            "low_conf_spans": [], "timing_ms": None, "source": "text_input",
+                        }
                     elif mandarin:
+                        # 按 B 的接入说明：把 B 返回的 asr.mandarin 合并进已有 ASR 对象
                         asr["mandarin"] = mandarin
-                if corrected and corrected != original_text:
-                    text = corrected  # 以语境纠错后的文本作为本轮正式文本（原句保留在 asr.dialect_text）
-            except ProviderError as exc:
-                error = exc.to_dict()
+                    asr["corrected_text"] = corrected or original_text
+                    asr["corrections"] = corrections
+                    if corrected and corrected != original_text:
+                        text = corrected  # 以语境纠错后的文本作为本轮正式文本（原句保留在 asr.dialect_text）
+                except ProviderError as exc:
+                    error = exc.to_dict()
         else:
             # 2b) 我（普通话使用者）：B 的翻译 cmn2wu -> generation.wu_text（稍后由 /api/tts 合成沪语音频）
             try:

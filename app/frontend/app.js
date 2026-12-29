@@ -7,7 +7,7 @@
     other: ['阿姨，今朝还有豇豆炒肉伐？', '请问有 gang 豆炒肉伐？', '搿个几钿一份？'],
     me: ['这个小笼多少钱一份？', '来两碗牛肉面，不要放香菜。', '谢谢你！'],
   };
-  const MODE_LABELS = { rules: '规则词典', llm: 'LLM 生成', rules_fallback: '规则兜底' };
+  const MODE_LABELS = { rules: '规则词典', llm: 'LLM 生成', rules_fallback: '规则兜底', bailian_ast: '百炼 AST' };
   const STYLE_LABELS = { polite: '礼貌', casual: '日常' };
   const LANGUAGE_LABELS = { shanghainese: '沪语', mandarin: '普通话', code_mixed: '沪普混说' };
   const COMM_SCENE_LABELS = { hospital: '医院问诊' };
@@ -798,6 +798,10 @@
       ? turn.understanding.explanations : [];
     const terms = exps.map((e) => e.term).filter(Boolean);
     const asr = turn.asr || null;
+    const engineKey = asr && asr.source === 'bailian_ast' ? 'ast' : (asr && asr.source === 'text_input' ? 'text' : 'local');
+    const engineLabel = engineKey === 'ast' ? '百炼 AST 纯直译'
+      : (engineKey === 'text' ? '文字输入 · 本地理解' : '本地 ASR+LLM');
+    const isAst = engineKey === 'ast';
     const lowSpans = asr && Array.isArray(asr.low_conf_spans) ? asr.low_conf_spans.filter((s) => s && s.term) : [];
     const corrections = asr && Array.isArray(asr.corrections) ? asr.corrections.filter((c) => c && c.from && c.to) : [];
     const appliedCorrections = corrections.filter((c) => c.applied);
@@ -821,14 +825,14 @@
     const showCorrection = typeof draft === 'string';
 
     return `
-      <article class="turn turn--other" data-turn="${esc(uid)}">
+      <article class="turn turn--other turn--engine-${engineKey}" data-turn="${esc(uid)}">
         <header class="turn-head">
           <span class="who who-other">🧑‍🍳 对方 · 沪语</span>
           <span class="turn-time">${esc(time)}</span>
           <span class="turn-tools">${inputAudioButton(turn)}</span>
         </header>
         <div class="bubble bubble-other">
-          <div class="bubble-label">听到的沪语转写 ${(turn.corrected_text || appliedCorrections.length) ? '<span class="tag tag-corrected">已纠正</span>' : ''}</div>
+          <div class="bubble-label"><span class="engine-pill engine-pill--${engineKey}">${engineLabel}</span>${isAst ? 'AST 输出的沪语转写' : '听到的沪语转写'} ${(turn.corrected_text || appliedCorrections.length) ? '<span class="tag tag-corrected">已纠正</span>' : ''}</div>
           <p class="transcript">${highlightTerms(text, terms, uid, lowSpans)}</p>
           ${(appliedCorrections.length || (asr && asr.dialect_text && asr.dialect_text !== text)) ? `<div class="correction-box">
             <div class="correction-title">🔧 已按语境纠错</div>
@@ -840,12 +844,13 @@
           ${metaBits.length ? `<div class="bubble-meta">${metaBits.map((b) => `<span>${esc(b)}</span>`).join('')}</div>` : ''}
           ${lowSpans.length ? `<div class="lowconf-row"><span class="lowconf-title">低置信片段</span>${lowSpans.map((s) => `<span class="lowconf-pill" title="声学后验概率，不是词条/理解置信度">${esc(s.term)} · ${esc(confLabel(s.confidence))}</span>`).join('')}<span class="lowconf-hint">声学后验偏低，请核对原话或向对方确认</span></div>` : ''}
         </div>
-        ${mandarin ? `<div class="meaning"><span class="meaning-tag">普通话释义</span><span class="meaning-text">${esc(mandarin)}</span></div>` : ''}
+        ${mandarin ? `<div class="meaning"><span class="meaning-tag">${isAst ? '百炼 AST 普通话译文' : '普通话释义'}</span><span class="meaning-text">${esc(mandarin)}</span></div>` : ''}
+        ${isAst ? '<p class="engine-note engine-note--ast">纯 AST 对照：本句只展示百炼 AST 的转写与译文，不调用本地 ASR、读音纠错、LLM 理解、场景判断或建议回复。</p>' : ''}
         ${errorBlock}
         ${turn.understanding ? renderUnderstanding(turn, turn.understanding) : ''}
         <div class="turn-foot">
           <span class="spacer"></span>
-          <button type="button" class="link-btn" data-action="correct" data-turn-id="${esc(uid)}">✎ 纠正转写</button>
+          ${isAst ? '' : `<button type="button" class="link-btn" data-action="correct" data-turn-id="${esc(uid)}">✎ 纠正转写</button>`}
           <button type="button" class="link-btn" data-copy-text="${esc(text)}">复制原文</button>
         </div>
         ${showCorrection ? renderCorrectionForm(turn, draft) : ''}
@@ -879,9 +884,9 @@
     if (state.speaker === 'me') {
       text = '当前“我说普通话”始终走本地链路生成沪语表达';
     } else if (state.engine === 'bailian_ast') {
-      text = '百炼 AST：直接把对方语音翻译成普通话（实验，需网络；不提供读音证据）';
+      text = '百炼 AST：纯直译对照，不经过本地纠错、LLM 或建议回复';
     } else {
-      text = '本地：保留沪语原文、读音纠错与证据，可离线';
+      text = '本地 ASR+LLM：保留原文、读音纠错、场景理解与建议回复';
     }
     hint.textContent = text;
     hint.classList.toggle('is-ast', state.speaker !== 'me' && state.engine === 'bailian_ast');

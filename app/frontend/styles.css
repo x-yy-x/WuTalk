@@ -892,3 +892,19 @@ button:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visib
 .engine-hint.is-ast { color: #7a5310; font-weight: 600; }
 
 .undo-btn:not(:disabled) { color: var(--vermilion-deep); }
+
+
+/* ============================== 引擎区分标识 ============================== */
+.engine-btn[data-engine="local"].is-active { background: var(--jade-soft); color: var(--jade-deep); }
+.engine-btn[data-engine="bailian_ast"].is-active { background: #fff2d9; color: #7a5310; }
+.turn--engine-local .bubble-other { border-left: 4px solid var(--jade); }
+.turn--engine-ast .bubble-other { border-color: #e3c48a; border-left: 4px solid #c5922f; background: #fffaf0; }
+.engine-pill {
+  display: inline-flex; align-items: center; border-radius: 999px;
+  padding: 2px 9px; font-size: 11px; font-weight: 700; letter-spacing: 0; white-space: nowrap;
+}
+.engine-pill--local { background: var(--jade-soft); color: var(--jade-deep); }
+.engine-pill--ast { background: #fff2d9; color: #7a5310; border: 1px solid #eed29d; }
+.engine-pill--text { background: var(--paper-deep); color: var(--ink-soft); }
+.engine-note { margin: -2px 2px 0; font-size: 11.5px; line-height: 1.5; }
+.engine-note--ast { color: #7a5310; }
