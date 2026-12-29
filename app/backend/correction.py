@@ -73,6 +73,12 @@ def _scene_terms() -> dict[str, set[str]]:
 
 
 _CJK_SPACE_RE = re.compile(r"(?<=[\u4e00-\u9fff])\s+(?=[\u4e00-\u9fff])")
+# “侬好” followed (possibly after 再/就/才/侪/都/了/以后/之后) by a verb/action
+# phrase signals “弄好” (done/finished), not the greeting “你好”.
+_CONTEXT_YOUHAO_RE = re.compile(
+    r"侬好(?=(?:(?:再|就|才|侪|都|了|以后|之后)\s*)*"
+    r"(?:坐下来|坐下|坐|做|弄|收作|整理|清爽|嘎讪胡|聊|去|来))"
+)
 
 
 def tidy_text(text: str) -> str:
@@ -178,6 +184,19 @@ def analyze_corrections(
                     "confidence": "high" if score >= AUTO_APPLY_THRESHOLD else "medium",
                     "score": score, "applied": False,
                 })
+
+    # 2a2) context-dependent homophone disambiguation:
+    # “侬好” is normally a greeting, but before an action/completion predicate
+    # (e.g. 侬好再坐下来 / 侬好侪坐下来) it is usually the verb phrase “弄好”
+    # (“finished / done”).  Keep greeting usages untouched.
+    for match in _CONTEXT_YOUHAO_RE.finditer(text):
+        candidates.append({
+            "from": "侬好", "to": "弄好",
+            "start": match.start(), "end": match.end(),
+            "reason": "context_homophone",
+            "evidence": ["context:侬好后接动作或完成语境", "lexicon:弄好"],
+            "confidence": "high", "score": 0.88, "applied": False,
+        })
 
     # 2b) phonetic recall from canonical readings (no variant mapping table).
     # Existing hotword/rule candidates keep priority: skip phonetic candidates

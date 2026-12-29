@@ -342,3 +342,43 @@ def test_mandarin_override_replaces_translation(client):
     }).json()
     assert r["asr"]["mandarin"] == "【百炼AST译文】我们坐下来聊天。"
     assert r["understanding"]["suggested_response"]
+
+
+def test_merge_llm_context_correction_applies_canonical_homophone(monkeypatch):
+    from app.backend.understanding_service import merge_llm_corrections
+
+    class Corr:
+        from_ = "侬好"
+        to = "弄好"
+        reason = "llm_context"
+        confidence = "high"
+        evidence = ["llm:context"]
+
+    class Model:
+        corrections = [Corr()]
+
+    original = "做事体勿要淘浆糊，花头勿要太多，侬好侪坐下来嘎讪胡。"
+    corrected, corrs = merge_llm_corrections(original, {"corrections": []}, Model())
+    assert corrected == "做事体勿要淘浆糊，花头勿要太多，弄好侪坐下来嘎讪胡。"
+    c = next(x for x in corrs if x["from"] == "侬好" and x["to"] == "弄好")
+    assert c["reason"] == "llm_context" and c["applied"] is True
+    assert "llm:context" in c["evidence"]
+
+
+def test_context_correction_rejects_length_change():
+    from app.backend.understanding_service import merge_llm_corrections
+
+    class Corr:
+        from_ = "侬好"
+        to = "侬弄好"
+        reason = "llm_context"
+        confidence = "high"
+        evidence = ["llm:context"]
+
+    class Model:
+        corrections = [Corr()]
+
+    original = "做事体勿要淘浆糊，花头勿要太多，侬好侪坐下来嘎讪胡。"
+    corrected, corrs = merge_llm_corrections(original, {"corrections": []}, Model())
+    assert corrected == original
+    assert not any(c.get("reason") == "llm_context" for c in corrs)

@@ -359,3 +359,23 @@ def test_no_false_rewrites_for_suffix_or_existing_target():
     assert not res["auto_corrected"]
     # 得伐 is a substring of canonical 晓得伐; 作业 must not become 昨日 which already appears.
     assert all(not c.get("applied") for c in res["corrections"])
+
+
+def test_context_homophone_youhao_to_nonghao_only_in_action_context():
+    for text in (
+        "做事体勿要淘浆糊，花头勿要太多，侬好再坐下来嘎讪胡。",
+        "做事体勿要淘浆糊，花头勿要太多，侬好侪坐下来嘎讪胡。",
+    ):
+        res = analyze_corrections(text)
+        assert "弄好" in res["corrected_text"] and "侬好" not in res["corrected_text"]
+        c = next(x for x in res["corrections"] if x["from"] == "侬好")
+        assert c["to"] == "弄好" and c["reason"] == "context_homophone" and c["applied"] is True
+    # Greetings must remain greetings.
+    for text in ("侬好，今朝天气老好额。", "侬好伐？", "侬好！"):
+        assert analyze_corrections(text)["corrected_text"] == text
+
+
+def test_history_does_not_promote_weak_phonetic_false_positive():
+    res = analyze_corrections("侬好，今朝天气老好额。", history=["有眼事体还没清爽"])
+    assert res["corrected_text"] == "侬好，今朝天气老好额。"
+    assert not any(c.get("applied") for c in res["corrections"])

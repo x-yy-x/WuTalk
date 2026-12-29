@@ -279,19 +279,35 @@ def merge_llm_corrections(original, corr, model):
             if len(frm) > 12 or len(to) > 12 or frm not in original:
                 continue
             conf = getattr(item, "confidence", "medium") or "medium"
+            if conf not in ("high", "medium", "low"):
+                conf = "medium"
             if llm_confidence_score(conf) < threshold:
+                continue
+            llm_reason = str(getattr(item, "reason", "") or "").strip().lower()
+            llm_evidence = list(getattr(item, "evidence", []) or [])
+            is_context = (llm_reason in ("llm_context", "context", "context_correction")
+                          or "llm:context" in llm_evidence)
+            if is_context and len(to) != len(frm):
+                # 上下文同音纠错必须逐字替换，禁止借机加字/删字（如 侬好→侬弄好）。
                 continue
             start = original.find(frm)
             end = start + len(frm)
             if any(_spans_overlap(start, end, s, e) for s, e in existing_spans if isinstance(s, int) and isinstance(e, int)):
                 continue
+            applied = bool(is_context and conf in ("high", "medium"))
+            if is_context:
+                reason = "llm_context"
+                evidence = list(dict.fromkeys(["llm:context"] + llm_evidence))
+            else:
+                reason = "llm_speculation"
+                evidence = list(dict.fromkeys(["llm:inference"] + llm_evidence))
             corrections.append({
                 "from": frm, "to": to, "start": start, "end": end,
-                "reason": "llm_speculation",
-                "evidence": list(dict.fromkeys(["llm:inference"] + list(getattr(item, "evidence", []) or []))),
-                "confidence": conf if conf in ("high", "medium", "low") else "medium",
+                "reason": reason,
+                "evidence": evidence,
+                "confidence": conf,
                 "score": round(llm_confidence_score(conf), 2),
-                "applied": False,
+                "applied": applied,
             })
             existing_pairs.add((frm, to))
             existing_spans.append((start, end))

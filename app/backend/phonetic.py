@@ -507,7 +507,10 @@ def phonetic_candidates(
                 if sim < MIN_SIMILARITY:
                     continue
                 prior = _term_prior(term)
-                appears = (term in text) or (term in history_text)
+                # History bonus only applies to already-strong phonetic matches;
+                # otherwise a common word in history (e.g. 事体) can drag in a
+                # weak match (e.g. 朝天→事体) and cause a high-confidence false fix.
+                appears = ((term in text) or (term in history_text)) and sim >= 0.85
                 score = 0.65 * sim + 0.20 * prior + (0.15 if appears else 0.0)
                 score = round(min(score, 0.99), 3)
                 if score < 0.5:
